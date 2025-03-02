@@ -151,7 +151,7 @@ def delete_book(id):
 def index():
     app_data['interface'] = ""
     return render_template('index.html', app_data=app_data)
-
+'''
 # Server-Side Rendered HTML views using different UI frameworks
 @app.route("/ssr/classic")
 def show_classic():
@@ -179,7 +179,7 @@ def show_quotes_vue():
     app_data['interface'] = "(vue)"
     # Render quote_objects "server-side" using Jinja 2 template system
     return render_template('vue.html', app_data=app_data)
-
+'''
 ##################
 # RUN DEV SERVER #
 ##################
