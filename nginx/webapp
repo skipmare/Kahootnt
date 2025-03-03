@@ -1,9 +1,10 @@
 server {
     listen 80;
     server_name 35.240.2.78 team9.ua-ppdb.me;
-
+    
+    root /home/app/PPDB_G9/src/templates;
+    index index.html;
     location / {
-        include proxy_params;
-        proxy_pass http://unix:/home/app/PPDB_G9/src/webapp.sock;
+	try_files $uri /index.html;
     }
 }
