@@ -5,7 +5,7 @@
 
   color-scheme: light dark;
   color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  background-color: purple;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -28,11 +28,16 @@ body {
   place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  background-image: url("assets/background.png")
 }
 
 h1 {
   font-size: 3.2em;
   line-height: 1.1;
+}
+
+p {
+	font-size: 1.2em;
 }
 
 button {
@@ -42,12 +47,12 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
+  background-color: lavender;
   cursor: pointer;
   transition: border-color 0.25s;
 }
 button:hover {
-  border-color: #646cff;
+  border-color: RGB(70,23,143);
 }
 button:focus,
 button:focus-visible {
@@ -66,3 +71,25 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+
+
+ /* unvisited link */
+p a:link {
+  color: RGB(70,23,143);
+}
+
+/* visited link */
+p a:visited {
+  color: RGB(70,23,143);
+}
+
+/* mouse over link */
+p a:hover {
+  color: white;
+  box-shadow: inset 1000px 0 0 0 RGB(70,23,143);
+}
+
+/* selected link */
+p a:active {
+  color: RGB(70,23,143);
+} 
