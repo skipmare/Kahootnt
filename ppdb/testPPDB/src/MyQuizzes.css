@@ -1,0 +1,50 @@
+.quiz-list {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.quiz-item {
+  background-color: rgba(255, 255, 255, 0.1);
+  padding: 1rem;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.quiz-name {
+  font-weight: bold;
+  font-size: 1.1em;
+}
+
+.quiz-actions button {
+  margin-left: 0.5rem;
+}
+
+.edit-btn, .delete-btn {
+  padding: 0.4em 0.8em;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.edit-btn {
+  background-color: #ffd700;
+  color: #333;
+}
+
+.delete-btn {
+  background-color: #ff4d4d;
+  color: white;
+}
+
+.edit-btn:hover {
+  background-color: #ffdb4d;
+}
+
+.delete-btn:hover {
+  background-color: #ff3333;
+}

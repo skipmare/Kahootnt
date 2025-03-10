@@ -7,6 +7,9 @@ import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from 'react
 import Home from './home.jsx';
 import Links from './links.jsx'
 import Header from './Header.jsx'
+import Manager from './manager.jsx'
+import CreateQuiz from './createquiz.jsx'
+import MyQuizzes from "./MyQuizzes.jsx";
 
 
 function RedirectPage() {
@@ -132,9 +135,11 @@ function App() {
         <Route path="/host" element={<Empty />} />
         <Route path="/profile" element={<Empty />} />
         <Route path="/join" element={<Empty />} />
-        <Route path="/manager" element={<Empty />} />
+        <Route path="/manager" element={<Manager />} />
         <Route path="/browse" element={<Empty />} />
         <Route path="/links" element={<Links />} />
+        <Route path="/create-quiz" element={<CreateQuiz />} />
+        <Route path="/my-quizzes" element={<MyQuizzes />} />
       </Routes>
     </Router>
   );
