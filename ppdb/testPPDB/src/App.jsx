@@ -10,6 +10,7 @@ import Header from './Header.jsx'
 import Manager from './manager.jsx'
 import CreateQuiz from './createquiz.jsx'
 import MyQuizzes from "./MyQuizzes.jsx";
+import BrowseQuizzes  from "./BrowseQuizzes.jsx";
 
 
 function RedirectPage() {
@@ -140,6 +141,7 @@ function App() {
         <Route path="/links" element={<Links />} />
         <Route path="/create-quiz" element={<CreateQuiz />} />
         <Route path="/my-quizzes" element={<MyQuizzes />} />
+        <Route path={"/Browse-Quiz"} element={<BrowseQuizzes />} />
       </Routes>
     </Router>
   );
