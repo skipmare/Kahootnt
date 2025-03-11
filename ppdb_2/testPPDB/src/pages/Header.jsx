@@ -1,7 +1,7 @@
 import React from 'react';
-import kalogo from './assets/favicon.ico'
+import kalogo from './../assets/favicon.ico'
 import { Link } from 'react-router-dom';
-import './Header.css';
+import './../Header.css';
 
 const Header = () => {
   return (

@@ -71,7 +71,10 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
-
+#code {
+	color: rgb(255,255,255);
+	box-shadow: inset 1000px 0 0 0 RGB(70,23,143);
+}
 
  /* unvisited link */
 p a:link {

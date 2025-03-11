@@ -1,5 +1,5 @@
 import React from 'react';
-import Header from './Header.jsx'
+import Header from './pages/Header.jsx'
 import { Link } from 'react-router-dom';
 function Links() {
   return (
@@ -15,6 +15,7 @@ function Links() {
       <p>Go to <Link to="/host">the host page</Link></p>
       <p>Go to <Link to="/profile">the profile page</Link></p>
       <p>Go to <Link to="/join">the join page</Link></p>
+      <p>Go to <Link to="/join/example">example joined page</Link></p>
       <p>Go to <Link to="/manager">the manage quizzes page</Link></p>
       <p>Go to <Link to="/browse">the browse quizzes page</Link></p>
       <p>Go to <Link to="/links">this page</Link></p>
