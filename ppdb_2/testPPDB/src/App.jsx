@@ -11,6 +11,7 @@ import CreateQuiz from './pages/CreateQuiz.jsx'
 import MyQuizzes from "./pages/MyQuizzes.jsx";
 import BrowseQuizzes  from "./pages/BrowseQuizzes.jsx";
 import Join from "./pages/join.jsx";
+import Profile from "./pages/Profile.jsx";
 
 function Redir({thelink}) {
 
@@ -65,7 +66,7 @@ function App() {
         <Route path="/signup" element={<Redir thelink="home" />} />
         <Route path="/host" element={<Empty />} />
         <Route path="/host/:code" element={<Host />} />
-        <Route path="/profile" element={<Empty />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/join/:code" element={<Join />} />
         <Route path="/manager" element={<Manager />} />
         <Route path="/browse" element={<BrowseQuizzes />} />

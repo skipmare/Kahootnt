@@ -1,0 +1,258 @@
+import React from "react";
+import Header from "./Header";
+import { useNavigate } from "react-router-dom";
+import styles from "./Profile.module.css";
+
+export default function Profile() {
+      const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false);
+      const [showResetConfirmation, setShowResetConfirmation] = React.useState(false);
+      const [isEditing, setIsEditing] = React.useState(false);
+      const [passwordError, setPasswordError] = React.useState("");
+      const [emailError, setEmailError] = React.useState("");
+      const navigate = useNavigate();
+
+      const [userStats, setUserStats] = React.useState({
+          username: "DemoUser",
+          email: "DemoUser@gmail.com",
+          gamesPlayed: 42,
+          gamesWon: 23,
+          winRate: "54.8%",
+          lastPlayed: "2023-06-15"
+      });
+
+      const [editableInfo, setEditableInfo] = React.useState({
+        username: userStats.username,
+        email: userStats.email,
+        password: "",
+        confirmPassword: ""
+      });
+
+      const handleDeleteAccount = () => {
+        setShowDeleteConfirmation(true);
+      };
+
+      const confirmDelete = () => {
+        console.log("Account deleted"); // vervind met backend
+        navigate("/home");
+        setShowDeleteConfirmation(false);
+      };
+
+      const handleEdit = () => {
+        console.log("Editing profile");
+        setIsEditing(true);
+      };
+
+      const handleInputChange = (field, value) => {
+        setEditableInfo({
+          ...editableInfo,
+          [field]: value
+        });
+      };
+
+      const cancelEdit = () => {
+        console.log("Cancel edit");
+        setIsEditing(false);
+        setEditableInfo({
+          username: userStats.username,
+          email: userStats.email,
+          password: "",
+          confirmPassword: ""
+        })
+        setPasswordError("");
+        setEmailError("");
+      };
+
+      const handleSave = () => {
+        if (editableInfo.password) {
+          if (editableInfo.password !== editableInfo.confirmPassword) {
+            setPasswordError("Passwords don't match");
+            return;
+          }
+        }
+
+        if (!validateEmail(editableInfo.email)) {
+          setEmailError("Please enter a valid email address");
+          return;
+        }
+
+        setEditableInfo(prevInfo => ({
+          ...prevInfo,
+          password: "",
+          confirmPassword: ""
+        }));
+
+        setPasswordError("");
+        setUserStats(prevStats => ({ //verbind met backend
+          ...prevStats,
+          username: editableInfo.username,
+          email: editableInfo.email,
+          password: "",
+        }));
+
+        if (editableInfo.password) {
+          console.log("Password updated");
+        }
+
+        console.log("Profile updated:", editableInfo);
+        setIsEditing(false);
+      };
+
+      const handleResetStats = () => {
+        console.log("Stats reset");
+        setShowResetConfirmation(true);
+      };
+
+      const confirmReset = () => {
+        console.log("Stats reset confirmed");
+        setUserStats(prevStats => ({
+          ...prevStats,
+          gamesPlayed: 0,
+          gamesWon: 0,
+          winRate: "0%",
+          lastPlayed: "Never"
+        }));
+        setShowResetConfirmation(false);
+      };
+
+      const validateEmail = (email) => {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+      };
+
+      return(
+            <div>
+              <Header />
+
+              <main className={styles["profile-container"]}>
+                <h1 className={styles["profile-heading"]}>Hello {userStats.username}!</h1>
+
+                <div className={styles["boxes-container"]}>
+                  <div className={styles["settings-box"]}>
+                    <h2>Settings</h2>
+
+                    <div className={styles["settings-list"]}>
+                      <div className={styles["settings-item"]}>
+                        <span className={styles["settings-label"]}>Username</span>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editableInfo.username}
+                            onChange={(e) => handleInputChange("username", e.target.value)}
+                            className={styles["settings-value"]}
+                          />
+                        ) : (
+                          <span className={styles["settings-value"]}>{userStats.username}</span>
+                        )}
+                      </div>
+                      <div className={styles["settings-item"]}>
+                        <span className={styles["settings-label"]}>Email</span>
+                        {isEditing ? (
+                          <input
+                            type="email"
+                            value={editableInfo.email}
+                            onChange={(e) => handleInputChange("email", e.target.value)}
+                            className={styles["settings-value"]}
+                          />
+                        ) : (
+                          <span className={styles["settings-value"]}>{userStats.email}</span>
+                        )}
+                      </div>
+                      {isEditing && emailError && (
+                        <div className={styles["settings-item"]} style={{color: "red"}}>
+                          {emailError}
+                        </div>
+                      )}
+                      <div className={styles["settings-item"]}>
+                        <span className={styles["settings-label"]}>Password</span>
+                        {isEditing ? (
+                          <input
+                            type="password"
+                            value={editableInfo.passworzd}
+                            onChange={(e) => handleInputChange("password", e.target.value)}
+                            placeholder="New password"
+                            className={styles["settings-value"]}
+                          />
+                        ) : (
+                          <span className={styles["settings-value"]}>●●●●●●●●●●●●●●●</span>
+                        )}
+                      </div>
+                      {isEditing && (
+                        <div className={styles["settings-item"]}>
+                          <span className={styles["settings-label"]}>Confirm Password</span>
+                          <input
+                            type="password"
+                            value={editableInfo.confirmPassword}
+                            onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
+                            placeholder="Confirm password"
+                            className={styles["settings-value"]}
+                          />
+                        </div>
+                      )}
+                      {isEditing && passwordError && (
+                        <div className={styles["settings-item"]} style={{color: "red"}}>
+                          {passwordError}
+                        </div>
+                      )}
+                    </div>
+                    {!isEditing ? (
+                      <button className={`${styles["button"]} ${styles["yellow-btn"]}`} onClick={() => handleEdit()}>✏️ Edit</button>
+                    ) : (
+                      <div className={styles["edit-buttons"]}>
+                        <button className={`${styles["button"]} ${styles["green-btn"]}`} onClick={() => handleSave()}>️✅ Save</button>
+                        <button className={styles["button"]} onClick={() => cancelEdit()}>️❌ Cancel</button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={styles["stats-box"]}>
+                    <h2>Stats</h2>
+                    <div className={styles["stats-grid"]}>
+                      <div className={styles["stat-item"]}>
+                        <span className={styles["stat-label"]}>Games Played</span>
+                        <span className={styles["stat-value"]}>{userStats.gamesPlayed}</span>
+                      </div>
+                      <div className={styles["stat-item"]}>
+                        <span className={styles["stat-label"]}>Games Won</span>
+                        <span className={styles["stat-value"]}>{userStats.gamesWon}</span>
+                      </div>
+                      <div className={styles["stat-item"]}>
+                        <span className={styles["stat-label"]}>Win Rate</span>
+                        <span className={styles["stat-value"]}>{userStats.winRate}</span>
+                      </div>
+                      <div className={styles["stat-item"]}>
+                        <span className={styles["stat-label"]}>Last Played</span>
+                        <span className={styles["stat-value"]}>{userStats.lastPlayed}</span>
+                      </div>
+                    </div>
+                    <button onClick={handleResetStats} className={`${styles["button"]} ${styles["red-btn"]}`}>🗑️ Reset Stats</button>
+                  </div>
+                </div>
+
+
+                <button
+                  onClick={handleDeleteAccount}
+                  className={`${styles["button"]} ${styles["red-btn"]}`}
+                >
+                  🗑️ Delete Account
+                </button>
+
+                {showDeleteConfirmation && (
+                  <div className={styles["popup"]}>
+                    <p>Are you sure you want to delete your account? This action cannot be undone.</p>
+                    <button className={`${styles["button"]} ${styles["red-btn"]}`} onClick={confirmDelete}>Yes, Delete</button>
+                    <button className={styles.button} onClick={() => setShowDeleteConfirmation(false)}>Cancel</button>
+                  </div>
+                )}
+
+                {showResetConfirmation && (
+                  <div className={styles["popup"]}>
+                    <p>Are you sure you want to reset your statistics? This action cannot be undone.</p>
+                    <button className={`${styles["button"]} ${styles["red-btn"]}`} onClick={confirmReset}>Yes, Reset</button>
+                    <button className={styles.button} onClick={() => setShowResetConfirmation(false)}>Cancel</button>
+                  </div>
+                )}
+
+              </main>
+            </div>
+      )
+}
