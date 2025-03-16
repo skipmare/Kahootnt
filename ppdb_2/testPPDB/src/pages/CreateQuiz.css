@@ -46,7 +46,7 @@
   font-weight: bold;
   text-align: center;
   margin-bottom: 15px;
-  color: #e0e0e0;
+  color: black;
 }
 
 /* Input field styling */
@@ -60,7 +60,7 @@
   border-radius: 8px;
   font-size: 16px;
   background: rgba(255, 255, 255, 0.05);
-  color: white;
+  color: black;
   transition: 0.3s;
   resize: none;
 }
