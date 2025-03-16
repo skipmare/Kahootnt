@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS "Answers" (
      qu_id bigint NOT NULL,
      u_id varchar(255) NOT NULL,
      a_ans varchar(255),
+     a_correct boolean NOT NULL,
      PRIMARY KEY (a_id, qu_id, qz_id, u_id),
      FOREIGN KEY (qu_id, qz_id, u_id)
          REFERENCES questions(qu_id, qz_id, u_id) ON DELETE CASCADE ON UPDATE CASCADE
