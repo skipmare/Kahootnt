@@ -41,7 +41,7 @@
   color: #888;
 }
 
-@media (prefers-color-scheme: dark) { // Temp fix for dark mode, look for beter one if possible
+@media (prefers-color-scheme: dark) { /*Temp fix for dark mode, look for beter one if possible*/
 html, body {
   background-color: white !important;
   color: black !important;
