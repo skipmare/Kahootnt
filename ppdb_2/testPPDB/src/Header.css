@@ -20,7 +20,7 @@ header {
 
 nav ul {
   list-style-type: none; /* Remove bullet points from the list */
-  padding: 0;
+  padding: 10px;
   display: flex;
 }
 
@@ -42,12 +42,20 @@ nav a {
   color: white;
   margin: 0 auto;
   padding: 0.5rem;
-  transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+  /*transition: color .3s ease-in-out, box-shadow .3s ease-in-out;*/
+  will-change: filter;
+  transition: filter 300ms;
 }
 
 nav a:hover {
-  box-shadow: inset 100px 0 0 0 RGB(103,58,183);
+  /*box-shadow: inset 75px 0 0 0 RGB(131, 90, 203);*/
+  filter: drop-shadow(0 0 2em #646cffaa);
   color: white;
   /* Change text color on hover (you can choose any color you like) */
 }
 
+.icon {
+  width: 60px;
+  height: auto;
+  margin-right: 20px;
+}

@@ -1,5 +1,6 @@
 import React from 'react';
 import kalogo from './../assets/favicon.ico'
+import profile from './../assets/person-symbolic.svg'
 import { Link } from 'react-router-dom';
 import './../Header.css';
 
@@ -15,7 +16,7 @@ const Header = () => {
       <nav>
         <ul>
           <Link to="/profile">
-          profile
+            <img src={profile} className="icon" alt="profile" />
           </Link>
         </ul>
       </nav>
