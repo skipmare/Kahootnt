@@ -1,6 +1,6 @@
 .profile-container {
   max-width: 1200px;
-  width: 80vw;
+  /*width: 80vw;*/
   margin: 0 auto;
   padding: 20px;
   display: flex;
@@ -34,6 +34,10 @@
   backdrop-filter: blur(10px);
 }
 
+.edit-buttons {
+  display: flex;
+}
+
 .settings-box, .stats-box {
   width: 100%;
   display: flex;
@@ -47,6 +51,7 @@
     flex-direction: row;
     align-items: stretch;
     justify-content: space-between;
+    width: 80vw;
   }
 
   .settings-box, .stats-box {
