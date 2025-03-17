@@ -82,6 +82,7 @@ export default function Profile() {
         }));
 
         setPasswordError("");
+        setEmailError("");
         setUserStats(prevStats => ({ //verbind met backend
           ...prevStats,
           username: editableInfo.username,
