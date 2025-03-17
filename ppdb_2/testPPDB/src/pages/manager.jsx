@@ -30,5 +30,6 @@ export default function Manager() {
         </button>
       </main>
     </div>
+
   );
 }
