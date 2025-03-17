@@ -103,7 +103,7 @@ export default function Profile() {
         setShowResetConfirmation(true);
       };
 
-      const confirmReset = () => {
+      const confirmReset = () => { /* ask for current password, also with editing password */
         console.log("Stats reset confirmed");
         setUserStats(prevStats => ({
           ...prevStats,
