@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom"; // Import navigate hook
 import "./CreateQuiz.css"; // Import CSS styles
+import axios from "axios";  // Import axios
 
 export default function CreateQuiz() {
   const navigate = useNavigate(); // For navigating back
@@ -53,77 +54,121 @@ export default function CreateQuiz() {
     );
   };
 
-  const handleSubmit = () => {
-    if (!quizName.trim()) {
-      alert("Quiz name cannot be empty.");
+const handleSubmit = async () => {
+  if (!quizName.trim()) {
+    alert("Quiz name cannot be empty.");
+    return;
+  }
+
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i];
+
+    // Check that question text is filled
+    if (!q.question.trim()) {
+      alert(`Question ${i + 1} cannot be empty.`);
       return;
     }
 
-    const quizData = { quizName, questions };
-    console.log("Quiz Data Submitted:", quizData);
+    // Check that all options are filled
+    for (let j = 0; j < q.options.length; j++) {
+      if (!q.options[j].trim()) {
+        alert(`All options for Question ${i + 1} must be filled.`);
+        return;
+      }
+    }
 
-    setSubmittedQuiz(quizName);
-    setQuizName("");
-    setQuestions([]);
-    setShowForm(false);
-  };
+    // Check that a correct answer is selected
+    if (!q.answer.trim()) {
+      alert(`Please select a correct answer for Question ${i + 1}.`);
+      return;
+    }
+
+    // Optional: Ensure correct answer is actually one of the options
+    if (!q.options.includes(q.answer)) {
+      alert(`The selected correct answer for Question ${i + 1} is invalid.`);
+      return;
+    }
+  }
+
+  const quizData = { quizName, questions };
+
+  try {
+    const response = await axios.post("http://localhost:5000/api/create_quiz", quizData, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (response.status === 200) {
+      console.log(response.data.message);
+      setSubmittedQuiz(quizName);
+      setQuizName("");
+      setQuestions([]);
+      setShowForm(false);
+    } else {
+      console.error(response.data.message);
+    }
+  } catch (error) {
+    console.error("Error submitting quiz:", error);
+  }
+};
 
   return (
-      <div className="quiz-container">
-          {/* Go Back Button */}
+    <div className="quiz-container">
+      {/* Go Back Button */}
 
-          <div className="quiz-card">
-              {!showForm && (
-                  <button onClick={createNewQuiz} className="create-quiz-btn">
-                      Create New Quiz
-                  </button>
-              )}
-
-              {showForm && (
-                  <>
-                      <h2 className="quiz-title">Create a Quiz</h2>
-                      <input
-                          type="text"
-                          placeholder="Enter Quiz Name"
-                          value={quizName}
-                          onChange={(e) => setQuizName(e.target.value)}
-                          className="quiz-input"
-                      />
-
-                      <button onClick={addQuestion} className="add-question-btn">
-                          + Add Question
-                      </button>
-
-                      {questions.map((q, qIndex) => (
-                          <QuestionInput
-                              key={qIndex}
-                              qIndex={qIndex}
-                              question={q}
-                              updateQuestion={updateQuestion}
-                              updateOption={updateOption}
-                              setCorrectAnswer={setCorrectAnswer}
-                          />
-                      ))}
-
-                      {questions.length > 0 && (
-                          <button onClick={handleSubmit} className="submit-btn">
-                              Submit Quiz
-                          </button>
-                      )}
-                  </>
-              )}
-          </div>
-          <button onClick={() => navigate("/manager")} className="go-back-btn">
-              ⬅ Go Back
+      <div className="quiz-card">
+        {!showForm && (
+          <button onClick={createNewQuiz} className="create-quiz-btn">
+            Create New Quiz
           </button>
+        )}
 
-          {submittedQuiz && (
-              <div className="popup">
-                  <p>Quiz "{submittedQuiz}" submitted successfully!</p>
-                  <button onClick={() => setSubmittedQuiz(null)}>Close</button>
-              </div>
-          )}
+        {showForm && (
+          <>
+            <h2 className="quiz-title">Create a Quiz</h2>
+            <input
+              type="text"
+              placeholder="Enter Quiz Name"
+              value={quizName}
+              onChange={(e) => setQuizName(e.target.value)}
+              className="quiz-input"
+            />
+
+            <button onClick={addQuestion} className="add-question-btn">
+              + Add Question
+            </button>
+
+            {questions.map((q, qIndex) => (
+              <QuestionInput
+                key={qIndex}
+                qIndex={qIndex}
+                question={q}
+                updateQuestion={updateQuestion}
+                updateOption={updateOption}
+                setCorrectAnswer={setCorrectAnswer}
+              />
+            ))}
+
+            {questions.length > 0 && (
+              <button onClick={handleSubmit} className="submit-btn">
+                Submit Quiz
+              </button>
+            )}
+          </>
+        )}
       </div>
+      <button onClick={() => navigate("/manager")} className="go-back-btn">
+        ⬅ Go Back
+      </button>
+
+      {submittedQuiz && (
+        <div className="popup">
+          <p>Quiz "{submittedQuiz}" submitted successfully!</p>
+          <button onClick={() => setSubmittedQuiz(null)}>Close</button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -171,9 +216,9 @@ function OptionInput({
     <div className="option-row">
       <input
         type="radio"
-        name={`correct-${qIndex}`}
+        name={`correct-${qIndex}`} // Ensure each question has a unique name
         checked={selectedAnswer === option}
-        onChange={() => setCorrectAnswer(qIndex, option)}
+        onChange={() => setCorrectAnswer(qIndex, option)} // Update the answer when selected
         className="option-radio"
       />
       <input

@@ -1,75 +1,77 @@
-from flask import Flask, jsonify, request, render_template
-from config import config_data as config
+# Import necessary libraries
+from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
+from flask_cors import CORS
+from config import config_data as config
 import psycopg
-from sqlalchemy import inspect
+from sqlalchemy import text
 
-
+# Set up debug mode and host configuration
 DEBUG = False
 HOST = "127.0.0.1" if DEBUG else "0.0.0.0"
 
 # Initialize the Flask app
 app = Flask(__name__)
+CORS(app)  # Enable Cross-Origin Resource Sharing (CORS)
 
-# Configure global application data
+# Configure global application data (app_name, interface)
 app_data = {}
 app_data['app_name'] = config['app_name']
 app_data['interface'] = config['interface']
 
-# Configure the database
+# Configure the database URI using credentials from the config
 db_username = config['db_username']
 db_password = config['db_password']
 db_host = config['db_host']
 db_port = config['db_port']
 db_name = config['db_name']
 app.config['SQLALCHEMY_DATABASE_URI'] = f'postgresql://{db_username}:{db_password}@{db_host}:{db_port}/{db_name}'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False  # Disable modification tracking to save resources
 
-# Initialize the database
+# Initialize the SQLAlchemy object to interact with the database
 db = SQLAlchemy(app)
 
+# Define the 'User' model for the users table
 class User(db.Model):
-    __tablename__ = 'users'  # Explicitly specify the correct table name
+    __tablename__ = 'users'
+    username = db.Column(db.String(255), primary_key=True)  # Primary key for the username
+    password = db.Column(db.String(255), nullable=False)  # Password for the user
 
-    username = db.Column(db.String(255), primary_key=True)  # Username
-    password = db.Column(db.String(255), nullable=False) # Password
-
+# Define the 'Quiz' model for the quizzes table
 class Quiz(db.Model):
     __tablename__ = 'quizzes'
+    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
+    q_name = db.Column(db.String(255), nullable=False)  # Quiz name
+    u_id = db.Column(db.String(255), db.ForeignKey('users.username'), nullable=False)  # User ID (foreign key)
+    q_desc = db.Column(db.String(255))  # Quiz description
+    public = db.Column(db.Boolean, nullable=False)  # Flag if quiz is public
 
-    qz_id = db.Column(db.BigInteger, nullable=False) # Quiz ID
-    q_name = db.Column(db.String(255), nullable=False) # Quiz name
-    u_id = db.Column(db.String(255), db.ForeignKey('users.username'), nullable=False) # User ID
-    q_desc = db.Column(db.String(255)) # Quiz description
-    public = db.Column(db.Boolean, nullable=False) # Public quiz or not
+    user = db.relationship('User', backref='quizzes', lazy=True)  # Relationship to User
 
-    user = db.relationship('User', backref='quizzes', lazy=True) # User
-
-    __table_args__ = (
-        db.PrimaryKeyConstraint('qz_id', 'u_id'),
-    )
+    # Define primary key constraint (quiz_id and user_id combination)
+    __table_args__ = (db.PrimaryKeyConstraint('qz_id', 'u_id'),)
 
     def __repr__(self):
         return f"<Quiz {self.q_name} - {self.u_id}>"
 
+# Define the 'Question' model for the questions table
 class Question(db.Model):
     __tablename__ = 'questions'
+    qu_id = db.Column(db.BigInteger, nullable=False)  # Question ID
+    u_id = db.Column(db.String(255), nullable=False)  # User ID
+    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
 
-    qu_id = db.Column(db.BigInteger, nullable=False) # Question ID
-    u_id = db.Column(db.String(255), nullable=False) # User ID
-    qz_id = db.Column(db.BigInteger, nullable=False) # Quiz ID
-
-    q_desc = db.Column(db.String(255)) # Question description
-    q_ques = db.Column(db.String(255)) # Question text
+    q_desc = db.Column(db.String(255))  # Description of the question
+    q_ques = db.Column(db.String(255))  # The question text
 
     __table_args__ = (
-        db.PrimaryKeyConstraint('qu_id', 'qz_id', 'u_id'),
+        db.PrimaryKeyConstraint('qu_id', 'qz_id', 'u_id'),  # Primary key constraint
         db.ForeignKeyConstraint(
             ['qz_id', 'u_id'],
             ['quizzes.qz_id', 'quizzes.u_id'],
             ondelete='CASCADE',
             onupdate='CASCADE'
-        ),
+        ),  # Foreign key constraint linking to quizzes table
     )
 
     quiz = db.relationship('Quiz', backref='questions', lazy=True)
@@ -77,156 +79,256 @@ class Question(db.Model):
     def __repr__(self):
         return f"<Question {self.qu_id} from Quiz {self.qz_id} by {self.u_id}>"
 
+# Define the 'Answer' model for the answers table
 class Answer(db.Model):
-    __tablename__ = 'Answers'
+    __tablename__ = 'answers'
+    a_id = db.Column(db.BigInteger, nullable=False)  # Answer ID
+    qu_id = db.Column(db.BigInteger, nullable=False)  # Question ID
+    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
+    u_id = db.Column(db.String(255), nullable=False)  # User ID
 
-    a_id = db.Column(db.BigInteger, nullable=False) # Answer ID
-    qu_id = db.Column(db.BigInteger, nullable=False) # Question ID
-    qz_id = db.Column(db.BigInteger, nullable=False) # Quiz ID
-    u_id = db.Column(db.String(255), nullable=False) # User ID
-
-    a_ans = db.Column(db.String(255)) # Answer text
-    a_correct = db.Column(db.Boolean, nullable=False) # Correct answer
+    a_ans = db.Column(db.String(255))  # Answer text
+    a_correct = db.Column(db.Boolean, nullable=False)  # Flag to indicate if this is the correct answer
 
     __table_args__ = (
-        db.PrimaryKeyConstraint('a_id', 'qu_id', 'qz_id', 'u_id'),
+        db.PrimaryKeyConstraint('a_id', 'qu_id', 'qz_id', 'u_id'),  # Primary key constraint (combining multiple fields)
         db.ForeignKeyConstraint(
             ['qu_id', 'qz_id', 'u_id'],
             ['questions.qu_id', 'questions.qz_id', 'questions.u_id'],
             ondelete='CASCADE',
             onupdate='CASCADE'
-        ),
+        ),  # Foreign key constraint linking to questions table
     )
 
-    question = db.relationship('Question', backref='answers', lazy=True) # Question
+    question = db.relationship('Question', backref='answers', lazy=True)
 
     def __repr__(self):
         return f"<Answer {self.a_id} (Correct: {self.a_correct}) to Question {self.qu_id} (Quiz {self.qz_id}, User {self.u_id})>"
 
 
-class Statistic(db.Model):
-    __tablename__ = 'statistics'
 
-    u_id = db.Column(db.String(255), db.ForeignKey('users.username', ondelete='CASCADE', onupdate='CASCADE'),
-                     primary_key=True, unique=True) # User ID
-    corect_answers = db.Column(db.BigInteger, nullable=False)  # Amount of correct answers
-    quizzes_won = db.Column(db.BigInteger, nullable=False) #  Amount of quizzes won
-    quizzes_played = db.Column(db.BigInteger, nullable=False) # Amount of quizzes played
-
-    user = db.relationship('User', backref=db.backref('statistics', cascade='all, delete-orphan', uselist=False)) # User
-
-    def __repr__(self):
-        return f"<Statistic for {self.u_id}: Correct={self.corect_answers}, Won={self.quizzes_won}, Played={self.quizzes_played}>"
-
-class UserSetting(db.Model):
-    __tablename__ = 'user_settings'
-
-    u_set_id = db.Column(db.String(255), db.ForeignKey('users.username', ondelete='CASCADE', onupdate='CASCADE'),
-                         primary_key=True, unique=True) # User ID
-    theme = db.Column(db.Boolean, nullable=False) # Dark theme
-
-    user = db.relationship('User', backref=db.backref('settings', cascade='all, delete-orphan', uselist=False)) # User
-
-    def __repr__(self):
-        return f"<UserSetting for {self.u_set_id}: Theme={'Dark' if self.theme else 'Light'}>"
-
-class Collaborator(db.Model):
-    __tablename__ = 'collaborators' # Explicitly specify the correct table name
-
-    u_id = db.Column(db.String(255), nullable=False) # Collaborator's username
-    qz_id = db.Column(db.BigInteger, nullable=False) # Quiz ID
-
-    __table_args__ = (
-        db.PrimaryKeyConstraint('u_id', 'qz_id'),
-        db.ForeignKeyConstraint(
-            ['qz_id', 'u_id'],
-            ['quizzes.qz_id', 'quizzes.u_id'],
-            ondelete='CASCADE',
-            onupdate='CASCADE',
-            name='qz_id'
-        ),
-    )
-
-    quiz = db.relationship('Quiz', backref='collaborators', lazy=True) # Quiz
-
-    def __repr__(self):
-        return f"<Collaborator {self.u_id} on Quiz {self.qz_id}>"
-
-# Load SQL before app runs
+# Helper function to load SQL schema if needed
 def load_sql():
     try:
-        sql_file_path = '../sql/schema.sql'
+        sql_file_path = '../sql/schema.sql'  # Path to SQL schema
         with open(sql_file_path, 'r') as file:
             sql_script = file.read()
         with psycopg.connect(
-            dbname=db_name,
-            user=db_username,
-            password=db_password,
-            host=db_host,
-            port=db_port
+                dbname=db_name,
+                user=db_username,
+                password=db_password,
+                host=db_host,
+                port=db_port
         ) as conn:
             with conn.cursor() as cursor:
-                cursor.execute(sql_script)
+                cursor.execute(sql_script)  # Execute the SQL script
                 conn.commit()
         print("SQL script executed successfully.")
     except Exception as e:
         print(f"Error executing SQL script: {e}")
 
-# Initialize the database and load the SQL before the app starts
-with app.app_context():
-    # Drop and recreate the database schema
-    db.drop_all()
-    load_sql()
-    db.create_all()
+# Helper function to get the next available question ID
+def get_next_question_id():
+    result = db.session.execute(text("SELECT COALESCE(MAX(qu_id), 0) FROM questions"))
+    max_id = result.scalar()
+    return max_id + 1
 
-    db.session.commit()
+# Helper function to get the next available quiz ID
+def get_next_quiz_id():
+    result = db.session.execute(text("SELECT COALESCE(MAX(qz_id), 0) FROM quizzes"))
+    return result.scalar() + 1
 
+# Helper function to get the next available answer ID
+def get_next_answer_id():
+    result = db.session.execute(text("SELECT COALESCE(MAX(a_id), 0) FROM answers"))
+    return result.scalar() + 1
 
+# Route to create a new quiz
+@app.route('/api/create_quiz', methods=['POST'])
+def create_quiz():
+    try:
+        quiz_data = request.get_json()  # Get the quiz data from the request body
+        if not quiz_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
 
-############
-# REST API #
-############
+        quiz_name = quiz_data.get("quizName")
+        questions = quiz_data.get("questions", [])  # Get questions (default to empty list if none provided)
+        u_id = "test_user"  # Replace with actual logged-in user
 
-########
-# VIEW #
-########
+        # Insert the quiz into the database
+        new_quiz = Quiz(
+            qz_id=get_next_quiz_id(),
+            q_name=quiz_name,
+            u_id=u_id,
+            q_desc="Autogenerated quiz",
+            public=True
+        )
+        db.session.add(new_quiz)
 
-# Home route (renders index page)
-@app.route('/')
-def index():
-    app_data['interface'] = ""
-    return render_template('index.html', app_data=app_data)
-'''
-# Server-Side Rendered HTML views using different UI frameworks
-@app.route("/ssr/classic")
-def show_classic():
-    app_data['interface'] = "(pure html/classic)"
+        # Insert questions and answers
+        for question in questions:
+            qu_id = get_next_question_id()
+            q_text = question["question"]
+            options = question["options"]
+            correct_answer = question["answer"]
 
-    books = Books.query.all()
-    books_data = [{'id': b.id, 'title': b.title, 'author': b.author} for b in books]
-    # Render quote_objects "server-side" using Jinja 2 template system
-    return render_template('classic.html', app_data=app_data, books=books_data)
+            # Add the question to the database
+            new_question = Question(
+                qu_id=qu_id,
+                qz_id=new_quiz.qz_id,
+                u_id=u_id,
+                q_ques=q_text,
+                q_desc=""
+            )
+            db.session.add(new_question)
 
-@app.route("/ssr/ajax")
-def show_quotes_ajax():
-    app_data['interface'] = "(ajax)"
-    # Render quote_objects "server-side" using Jinja 2 template system
-    return render_template('ajax.html', app_data=app_data)
+            # Add the answers to the database
+            for option in options:
+                existing_answer = Answer.query.filter_by(qu_id=qu_id, qz_id=new_quiz.qz_id, u_id=u_id, a_ans=option).first()
+                if existing_answer:
+                    continue  # Skip if answer already exists
 
-@app.route("/ssr/react")
-def show_quotes_react():
-    app_data['interface'] = "(react)"
-    # Render quote_objects "server-side" using Jinja 2 template system
-    return render_template('react.html', app_data=app_data)
+                a_id = get_next_answer_id()
+                is_correct = (option == correct_answer)
 
-@app.route("/ssr/vue")
-def show_quotes_vue():
-    app_data['interface'] = "(vue)"
-    # Render quote_objects "server-side" using Jinja 2 template system
-    return render_template('vue.html', app_data=app_data)
-'''
+                new_answer = Answer(
+                    a_id=a_id,
+                    qu_id=qu_id,
+                    qz_id=new_quiz.qz_id,
+                    u_id=u_id,
+                    a_ans=option,
+                    a_correct=is_correct
+                )
+                db.session.add(new_answer)
+
+        db.session.commit()  # Commit the transaction
+        return jsonify({"message": "Quiz created successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error creating quiz: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "Failed to create quiz."}), 500  # Return error response
+
+# Route to get all quizzes available for browsing
+@app.route('/api/get_Browse_Quizzes', methods=['GET'])
+def get_Browse_Quizzes():
+    quizzes = Quiz.query.all()  # Get all quizzes from the database
+    result = []
+
+    for quiz in quizzes:
+        quiz_data = {
+            'id': quiz.qz_id,
+            'name': quiz.q_name,
+            'questions': []
+        }
+
+        for question in quiz.questions:
+            # Get answers for each question
+            answers = [answer.a_ans for answer in question.answers]
+            correct_answer = next((answer.a_ans for answer in question.answers if answer.a_correct), None)
+
+            question_data = {
+                'name': question.q_ques,
+                'question': question.q_ques,
+                'answers': answers,
+                'correctAnswer': correct_answer
+            }
+
+            quiz_data['questions'].append(question_data)
+
+        result.append(quiz_data)
+
+    return jsonify(result)  # Return the list of quizzes as a JSON response
+
+# Route to get quizzes created by the logged-in user
+@app.route('/api/get_my_quizzes', methods=['GET'])
+def get_my_quizzes():
+    try:
+        u_id = "test_user"  # Replace with actual logged-in user ID
+        quizzes = Quiz.query.filter_by(u_id=u_id).all()  # Get quizzes created by the user
+        result = []
+
+        for quiz in quizzes:
+            quiz_data = {
+                'id': quiz.qz_id,
+                'name': quiz.q_name,
+                'questions': []
+            }
+
+            for question in quiz.questions:
+                answers = [answer.a_ans for answer in question.answers]
+                correct_answer = next((answer.a_ans for answer in question.answers if answer.a_correct), None)
+                question_data = {
+                    'question': question.q_ques,
+                    'answers': answers,
+                    'correctAnswer': correct_answer
+                }
+                quiz_data['questions'].append(question_data)
+
+            result.append(quiz_data)
+
+        return jsonify(result), 200  # Return user's quizzes in JSON format
+
+    except Exception as e:
+        print(f"Error: {e}")
+        return jsonify({"message": "Failed to retrieve quizzes."}), 500  # Return error if any issue occurs
+
+# Route to delete a quiz by its ID
+@app.route('/api/delete_quiz/<int:quiz_id>', methods=['DELETE'])
+def delete_quiz(quiz_id):
+    try:
+        quiz = Quiz.query.filter_by(qz_id=quiz_id).first()  # Find quiz by ID
+
+        if not quiz:
+            return jsonify({"message": "Quiz not found."}), 404  # Return error if quiz is not found
+
+        # Manually delete related questions and answers
+        questions = Question.query.filter_by(qz_id=quiz_id).all()
+        for question in questions:
+            answers = Answer.query.filter_by(qu_id=question.qu_id, qz_id=quiz_id).all()
+            for answer in answers:
+                db.session.delete(answer)
+            db.session.delete(question)
+
+        db.session.delete(quiz)  # Delete the quiz
+        db.session.commit()  # Commit the changes
+
+        return jsonify({"message": "Quiz and related questions and answers deleted successfully."}), 200
+
+    except Exception as e:
+        print(f"Error: {e}")
+        db.session.rollback()  # Rollback in case of error
+        return jsonify({"message": "Failed to delete quiz."}), 500  # Return error if deletion fails
+
+# Function to drop all tables
+def drop_all():
+    db.session.execute(text('DROP TABLE IF EXISTS answers CASCADE;'))
+    db.session.execute(text('DROP TABLE IF EXISTS questions CASCADE;'))
+    db.session.execute(text('DROP TABLE IF EXISTS collaborators CASCADE;'))
+    db.session.execute(text('DROP TABLE IF EXISTS statistics CASCADE;'))
+    db.session.execute(text('DROP TABLE IF EXISTS user_settings CASCADE;'))
+
+    # Drop parent tables afterwards
+    db.session.execute(text('DROP TABLE IF EXISTS quizzes CASCADE;'))
+    db.session.execute(text('DROP TABLE IF EXISTS users CASCADE;'))
 ##################
 # RUN DEV SERVER #
 ##################
 if __name__ == "__main__":
-    app.run(HOST, debug=DEBUG)
+    print("Starting development server...")
+    with app.app_context():
+        db.drop_all()
+        load_sql()  # Optional - if you're loading from an SQL schema
+
+
+        db.create_all()  # Create database tables
+        print("Adding test user...")
+        users = User(username='test_user', password='test_password')
+        db.session.add(users)
+
+        db.session.commit()
+
+        for answer in Answer.query.all():
+            print(answer.a_id, answer.a_ans, answer.a_correct)
+
+    app.run(HOST, debug=DEBUG)  # Run the Flask application

@@ -8,49 +8,25 @@ const BrowseQuizzes = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedQuiz, setSelectedQuiz] = useState(null); // Track the selected quiz
 
-  useEffect(() => {
-    // Mock quiz data
-    const mockQuizzes = [
-      {
-        id: 1,
-        name: "General Knowledge Quiz",
-        questions: [
-          {
-            name: "Capital of France",
-            question: "What is the capital of France?",
-            answers: ["Paris", "London", "Berlin", "Madrid"],
-            correctAnswer: "Paris",
-          },
-          {
-            name: "Simple Math",
-            question: "What is 2 + 2?",
-            answers: ["3", "4", "5", "6"],
-            correctAnswer: "4",
-          },
-        ],
-      },
-      {
-        id: 2,
-        name: "Math Quiz",
-        questions: [
-          {
-            name: "Multiplication",
-            question: "What is 3 * 3?",
-            answers: ["6", "7", "8", "9"],
-            correctAnswer: "9",
-          },
-          {
-            name: "Division",
-            question: "What is 12 / 4?",
-            answers: ["2", "3", "4", "5"],
-            correctAnswer: "3",
-          },
-        ],
-      },
-    ];
+useEffect(() => {
+  // Fetch quizzes from the backend API
+  fetch('http://localhost:5000/api/get_Browse_Quizzes')
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      return response.json(); // Parse the JSON data
+    })
+    .then((data) => {
+      console.log("Fetched Quizzes:", data); // Log the fetched quizzes
+      setQuizzes(data); // Set quizzes state
+    })
+    .catch((error) => {
+      console.error('Error fetching quizzes:', error);
+    });
+}, []);
 
-    setQuizzes(mockQuizzes);
-  }, []);
+
 
   const filteredQuizzes = quizzes.filter((quiz) =>
     quiz.name.toLowerCase().includes(searchQuery.toLowerCase())

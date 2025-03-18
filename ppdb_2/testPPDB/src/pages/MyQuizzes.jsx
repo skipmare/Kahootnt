@@ -1,52 +1,90 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import "./MyQuizzes.css";
 
 export default function MyQuizzes() {
   const navigate = useNavigate();
 
-  const [quizzes, setQuizzes] = useState([
-    {
-      id: 1,
-      name: "JavaScript Basics",
-      questions: [
-        {
-          question: "What is a closure?",
-          options: ["Function inside function", "Loop", "Variable", "None"],
-          answer: "Function inside function",
-        },
-      ],
-    },
-    {
-      id: 2,
-      name: "React Intermediate",
-      questions: [],
-    },
-  ]);
-
+  const [quizzes, setQuizzes] = useState([]);
   const [editingQuizId, setEditingQuizId] = useState(null);
   const [editingQuizData, setEditingQuizData] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
 
+  // Fetch quizzes from backend
+  useEffect(() => {
+    const fetchQuizzes = async () => {
+      try {
+        const response = await axios.get("http://localhost:5000/api/get_my_quizzes");
+        const formattedQuizzes = response.data.map((quiz, idx) => ({
+          id: quiz.id || idx,
+          name: quiz.name,
+          questions: quiz.questions.map((q) => ({
+            question: q.question,
+            options: q.answers,
+            answer: q.correctAnswer,
+          })),
+        }));
+        setQuizzes(formattedQuizzes);
+      } catch (error) {
+        console.error("Error fetching quizzes:", error);
+      }
+    };
+
+    fetchQuizzes();
+  }, []);
+
   const handleEdit = (quizId) => {
     const quizToEdit = quizzes.find((q) => q.id === quizId);
     setEditingQuizId(quizId);
-    setEditingQuizData({ ...quizToEdit }); // clone quiz for editing
+    setEditingQuizData({ ...quizToEdit });
   };
 
-  const handleDelete = (quizId) => {
+const handleDelete = async (quizId) => {
+  try {
+    await axios.delete(`http://localhost:5000/api/delete_quiz/${quizId}`);
     setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
-  };
+  } catch (error) {
+    console.error("Failed to delete quiz:", error);
+    alert("There was an error deleting the quiz.");
+  }
+};
 
-  const handleSave = () => {
-    setQuizzes((prev) =>
-      prev.map((quiz) =>
-        quiz.id === editingQuizId ? editingQuizData : quiz
-      )
-    );
-    setEditingQuizId(null);
-    setEditingQuizData(null);
-  };
+
+const handleSave = async () => {
+  try {
+    // Step 1: Create a new quiz with the updated data
+    const createResponse = await axios.post("http://localhost:5000/api/create_quiz", {
+      quizName: editingQuizData.name,
+      questions: editingQuizData.questions.map((q) => ({
+        question: q.question,
+        options: q.options,
+        answer: q.answer,
+      })),
+    });
+
+    // Step 2: If quiz creation was successful, delete the current quiz
+    if (createResponse.status === 200) {
+      // Step 3: Delete the old quiz
+      await axios.delete(`http://localhost:5000/api/delete_quiz/${editingQuizData.id}`);
+
+      // Step 4: After the old quiz is deleted, refresh the page after 100ms
+      setTimeout(() => {
+        // Refresh the page after the state update and deletion
+        window.location.reload();
+      }, 100);
+
+      alert("Quiz updated successfully.");
+    }
+  } catch (error) {
+    console.error("Failed to update quiz:", error);
+    alert("There was an error updating your quiz.");
+  }
+};
+
+
+
+
 
   const handleChangeQuestion = (index, value) => {
     const updatedQuestions = [...editingQuizData.questions];
