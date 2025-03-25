@@ -105,6 +105,36 @@ class Answer(db.Model):
     def __repr__(self):
         return f"<Answer {self.a_id} (Correct: {self.a_correct}) to Question {self.qu_id} (Quiz {self.qz_id}, User {self.u_id})>"
 
+#define the 'User_Settings' model for the user_settings table
+class User_Settings(db.Model):
+    __tablename__ = 'user_settings'
+    u_set_id = db.Column(db.String(255), nullable=False) # User ID
+    theme = db.Column(db.Boolean, nullable=False) # Boolean to indicate light or dark mode
+    #there will be more settings in later versions
+
+    __table_args__ = (
+        db.PrimaryKeyConstraint('u_set_id'),
+        db.ForeignKeyConstraint(['u_set_id'], ['users.username'],
+        ondelete='CASCADE',
+        onupdate='CASCADE'),  # Foreign key constraint linking to users table
+    )
+
+
+#define the 'Statistics' model for the statistics table
+class Statistics(db.Model):
+    __tablename__ = 'statistics'
+    u_id = db.Column(db.String(255), nullable=False) # User ID
+    correct_answers = db.Column(db.BigInteger, nullable=False) # Amount of correct answers
+    quizzes_won = db.Column(db.BigInteger, nullable=False) # Amount of quizzes won
+    quizzes_played = db.Column(db.BigInteger, nullable=False) # Amount of quizzes played
+
+    __table_args__ = (
+        db.PrimaryKeyConstraint('u_id'),
+        db.ForeignKeyConstraint(['u_id'], ['users.username'],
+                                ondelete='CASCADE',
+                                onupdate='CASCADE'),  # Foreign key constraint linking to users table
+    )
+
 
 
 # Helper function to load SQL schema if needed
@@ -311,6 +341,57 @@ def drop_all():
     # Drop parent tables afterwards
     db.session.execute(text('DROP TABLE IF EXISTS quizzes CASCADE;'))
     db.session.execute(text('DROP TABLE IF EXISTS users CASCADE;'))
+
+# Route to get user settings by user ID
+@app.route('/api/get_user_settings', methods=['GET'])
+def get_user_settings(u_id="test_user"):
+    try:
+        user_settings = User_Settings.query.filter_by(u_set_id=u_id).first()
+        result=[]
+
+        if not user_settings:
+            return jsonify({"message": "User settings not found."}), 404  # Return error if user settings is not found
+
+        user_settings_data = {
+            'id': user_settings.u_set_id,
+            'theme': user_settings.theme
+        }
+
+        result.append(user_settings_data)
+
+        return jsonify(result), 200  # Return user_settings in JSON format
+
+    except Exception as e:
+        print(f"Error: {e}")
+        db.session.rollback()  # Rollback in case of error
+        return jsonify({"message": "Failed to get user settings"}), 500  # Return error if any issue occurs
+
+@app.route('/api/get_statistics', methods=['GET'])
+def get_statistics(u_id="test_user"):
+    try:
+        statistics = Statistics.query.filter_by(u_id=u_id).first()
+        result=[]
+
+        if not statistics:
+            return jsonify({"message": "Statistics not found."}), 404  # Return error if statistics is not found
+
+        statistics_data = {
+            'id': statistics.u_id,
+            'correct_answers': statistics.correct_answers,
+            'quizzes_won': statistics.quizzes_won,
+            'quizzes_played': statistics.quizzes_played
+        }
+
+        result.append(statistics_data)
+
+        return jsonify(result), 200  # Return user_settings in JSON format
+
+    except Exception as e:
+        print(f"Error: {e}")
+        db.session.rollback()  # Rollback in case of error
+        return jsonify({"message": "Failed to get user settings"}), 500  # Return error if any issue occurs
+
+
 ##################
 # RUN DEV SERVER #
 ##################
