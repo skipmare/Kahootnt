@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./BrowseQuizzes.css";
+import Header from "./Header.jsx";
 
 const BrowseQuizzes = () => {
   const navigate = useNavigate();
@@ -51,6 +52,7 @@ useEffect(() => {
 
   return (
     <div className="quiz-container">
+      <Header />
       {selectedQuiz ? (
         // Display the selected quiz's details
         <div className="quiz-card">

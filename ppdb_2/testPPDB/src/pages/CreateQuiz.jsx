@@ -1,7 +1,8 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom"; // Import navigate hook
 import "./CreateQuiz.css"; // Import CSS styles
-import axios from "axios";  // Import axios
+import axios from "axios";
+import Header from "./Header.jsx";  // Import axios
 
 export default function CreateQuiz() {
   const navigate = useNavigate(); // For navigating back
@@ -116,9 +117,10 @@ const handleSubmit = async () => {
 };
 
   return (
+
     <div className="quiz-container">
       {/* Go Back Button */}
-
+      <Header />
       <div className="quiz-card">
         {!showForm && (
           <button onClick={createNewQuiz} className="create-quiz-btn">
@@ -203,6 +205,7 @@ function QuestionInput({
 }) {
   return (
     <div className="question-block">
+
       <textarea
         placeholder={`Question ${qIndex + 1}`}
         value={question.question}

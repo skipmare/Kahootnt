@@ -5,8 +5,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;  /* Centering content vertically */
   gap: 2rem;
-  min-height: 100vh;
+  min-height: 100vh; /* Ensure it takes full viewport height */
 }
 
 .manager-heading {
@@ -37,4 +38,10 @@
 .home-button:hover {
   background-color: #ffffff33;
   transform: scale(1.03);
+}
+/* Prevent page scrolling */
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden; /* Disable scrolling */
 }

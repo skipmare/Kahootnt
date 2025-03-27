@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./MyQuizzes.css";
+import Header from "./Header.jsx";
 
 export default function MyQuizzes() {
   const navigate = useNavigate();
@@ -124,6 +125,7 @@ export default function MyQuizzes() {
 
   return (
     <div className="quiz-container">
+      <Header />
       <div className="quiz-card">
         <h2>My Quizzes</h2>
 
