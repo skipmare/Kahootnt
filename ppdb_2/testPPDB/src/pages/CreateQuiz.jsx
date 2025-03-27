@@ -9,6 +9,7 @@ export default function CreateQuiz() {
   const [quizName, setQuizName] = useState("");
   const [questions, setQuestions] = useState([]);
   const [submittedQuiz, setSubmittedQuiz] = useState(null);
+  const [isPublic, setIsPublic] = useState(true); // Default to Public
 
   const createNewQuiz = () => {
     setQuizName("");
@@ -90,7 +91,8 @@ const handleSubmit = async () => {
     }
   }
 
-  const quizData = { quizName, questions };
+  const quizData = { quizName, questions, isPublic }; // Include privacy setting
+
 
   try {
     const response = await axios.post("http://localhost:5000/api/create_quiz", quizData, {
@@ -125,37 +127,56 @@ const handleSubmit = async () => {
         )}
 
         {showForm && (
-          <>
-            <h2 className="quiz-title">Create a Quiz</h2>
-            <input
-              type="text"
-              placeholder="Enter Quiz Name"
-              value={quizName}
-              onChange={(e) => setQuizName(e.target.value)}
-              className="quiz-input"
-            />
-
-            <button onClick={addQuestion} className="add-question-btn">
-              + Add Question
-            </button>
-
-            {questions.map((q, qIndex) => (
-              <QuestionInput
-                key={qIndex}
-                qIndex={qIndex}
-                question={q}
-                updateQuestion={updateQuestion}
-                updateOption={updateOption}
-                setCorrectAnswer={setCorrectAnswer}
+            <>
+              <h2 className="quiz-title">Create a Quiz</h2>
+              <input
+                  type="text"
+                  placeholder="Enter Quiz Name"
+                  value={quizName}
+                  onChange={(e) => setQuizName(e.target.value)}
+                  className="quiz-input"
               />
-            ))}
 
-            {questions.length > 0 && (
-              <button onClick={handleSubmit} className="submit-btn">
-                Submit Quiz
+
+              <div className="privacy-toggle">
+                <span style={{color: isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
+                  Private
+                </span>
+                <label className="switch">
+                  <input
+                      type="checkbox"
+                      checked={isPublic}
+                      onChange={() => setIsPublic(!isPublic)}
+                  />
+                  <span className="slider"></span>
+                </label>
+                <span style={{color: isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
+                  Public
+                </span>
+              </div>
+
+
+              <button onClick={addQuestion} className="add-question-btn">
+                + Add Question
               </button>
-            )}
-          </>
+
+              {questions.map((q, qIndex) => (
+                  <QuestionInput
+                      key={qIndex}
+                      qIndex={qIndex}
+                      question={q}
+                      updateQuestion={updateQuestion}
+                      updateOption={updateOption}
+                      setCorrectAnswer={setCorrectAnswer}
+                  />
+              ))}
+
+              {questions.length > 0 && (
+                  <button onClick={handleSubmit} className="submit-btn">
+                    Submit Quiz
+                  </button>
+              )}
+            </>
         )}
       </div>
       <button onClick={() => navigate("/manager")} className="go-back-btn">
@@ -163,8 +184,8 @@ const handleSubmit = async () => {
       </button>
 
       {submittedQuiz && (
-        <div className="popup">
-          <p>Quiz "{submittedQuiz}" submitted successfully!</p>
+          <div className="popup">
+            <p>Quiz "{submittedQuiz}" submitted successfully!</p>
           <button onClick={() => setSubmittedQuiz(null)}>Close</button>
         </div>
       )}

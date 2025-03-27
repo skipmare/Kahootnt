@@ -172,3 +172,82 @@
   color: white;
   background-color: RGB(70, 23, 143);
 }
+/* CSS for the privacy toggle */
+
+/* Privacy Toggle Container */
+.privacy-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 20px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: white;
+}
+
+/* Switch Container */
+.switch {
+  position: relative;
+  width: 60px;
+  height: 30px;
+  display: inline-block;
+}
+
+/* Hide Default Checkbox */
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Toggle Slider */
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 30px;
+  transition: 0.4s;
+  box-shadow: inset 0px 0px 5px rgba(255, 255, 255, 0.2);
+}
+
+/* Toggle Knob */
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 24px;
+  width: 24px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.4s;
+}
+
+/* Active State (Public) */
+input:checked + .slider {
+  background: linear-gradient(45deg, #646cff, #535bf2);
+  box-shadow: 0px 0px 8px rgba(100, 108, 255, 0.7);
+}
+
+input:checked + .slider:before {
+  transform: translateX(30px);
+}
+
+/* Smooth Text Color Change */
+.privacy-toggle span {
+  transition: color 0.3s ease;
+}
+
+/* Change Text Color When Public is Active */
+input:checked ~ .privacy-toggle span:first-child {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+input:checked ~ .privacy-toggle span:last-child {
+  color: #646cff;
+}

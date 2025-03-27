@@ -5,7 +5,6 @@ import "./MyQuizzes.css";
 
 export default function MyQuizzes() {
   const navigate = useNavigate();
-
   const [quizzes, setQuizzes] = useState([]);
   const [editingQuizId, setEditingQuizId] = useState(null);
   const [editingQuizData, setEditingQuizData] = useState(null);
@@ -19,6 +18,7 @@ export default function MyQuizzes() {
         const formattedQuizzes = response.data.map((quiz, idx) => ({
           id: quiz.id || idx,
           name: quiz.name,
+          isPublic: quiz.isPublic || false, // Add isPublic from backend
           questions: quiz.questions.map((q) => ({
             question: q.question,
             options: q.answers,
@@ -37,51 +37,49 @@ export default function MyQuizzes() {
   const handleEdit = (quizId) => {
     const quizToEdit = quizzes.find((q) => q.id === quizId);
     setEditingQuizId(quizId);
-    setEditingQuizData({ ...quizToEdit });
+    setEditingQuizData({
+      ...quizToEdit,
+      isPublic: quizToEdit.isPublic || false // Ensure isPublic is set
+    });
   };
 
-const handleDelete = async (quizId) => {
-  try {
-    await axios.delete(`http://localhost:5000/api/delete_quiz/${quizId}`);
-    setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
-  } catch (error) {
-    console.error("Failed to delete quiz:", error);
-    alert("There was an error deleting the quiz.");
-  }
-};
-
-
-const handleSave = async () => {
-  try {
-    // Step 1: Create a new quiz with the updated data
-    const createResponse = await axios.post("http://localhost:5000/api/create_quiz", {
-      quizName: editingQuizData.name,
-      questions: editingQuizData.questions.map((q) => ({
-        question: q.question,
-        options: q.options,
-        answer: q.answer,
-      })),
-    });
-
-    // Step 2: If quiz creation was successful, delete the current quiz
-    if (createResponse.status === 200) {
-      // Step 3: Delete the old quiz
-      await axios.delete(`http://localhost:5000/api/delete_quiz/${editingQuizData.id}`);
-
-      // Step 4: After the old quiz is deleted, refresh the page after 100ms
-      setTimeout(() => {
-        // Refresh the page after the state update and deletion
-        window.location.reload();
-      }, 100);
-
-      alert("Quiz updated successfully.");
+  const handleDelete = async (quizId) => {
+    try {
+      await axios.delete(`http://localhost:5000/api/delete_quiz/${quizId}`);
+      setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
+    } catch (error) {
+      console.error("Failed to delete quiz:", error);
+      alert("There was an error deleting the quiz.");
     }
-  } catch (error) {
-    console.error("Failed to update quiz:", error);
-    alert("There was an error updating your quiz.");
-  }
-};
+  };
 
+  const handleSave = async () => {
+    try {
+      // Include isPublic in the quiz data
+      const createResponse = await axios.post("http://localhost:5000/api/create_quiz", {
+        quizName: editingQuizData.name,
+        isPublic: editingQuizData.isPublic,
+        questions: editingQuizData.questions.map((q) => ({
+          question: q.question,
+          options: q.options,
+          answer: q.answer,
+        })),
+      });
+
+      if (createResponse.status === 200) {
+        await axios.delete(`http://localhost:5000/api/delete_quiz/${editingQuizData.id}`);
+
+        setTimeout(() => {
+          window.location.reload();
+        }, 100);
+
+        alert("Quiz updated successfully.");
+      }
+    } catch (error) {
+      console.error("Failed to update quiz:", error);
+      alert("There was an error updating your quiz.");
+    }
+  };
 
 
 
@@ -142,47 +140,71 @@ const handleSave = async () => {
             <div className="quiz-list">
               {filteredQuizzes.length > 0 ? (
                 filteredQuizzes.map((quiz) => (
-                  <div className="quiz-item" key={quiz.id}>
-                    <span className="quiz-name">{quiz.name}</span>
-                    <div className="quiz-actions">
-                      <button
-                        className="edit-btn"
-                        onClick={() => handleEdit(quiz.id)}
-                      >
-                        ✏️ Edit
-                      </button>
-                      <button
-                        className="delete-btn"
-                        onClick={() => handleDelete(quiz.id)}
-                      >
-                        🗑️ Delete
-                      </button>
+                    <div className="quiz-item" key={quiz.id}>
+                      <div className="quiz-info">
+                        <span className="quiz-name">{quiz.name}</span>
+                        <span
+                            className="quiz-visibility-badge"
+                            style={{
+                              color: quiz.isPublic ? "#646cff" : "#ff4747",
+                              background: quiz.isPublic ? "rgba(100, 108, 255, 0.1)" : "rgba(255, 71, 71, 0.1)"
+                            }}
+                        >
+      {quiz.isPublic ? "Public" : "Private"}
+    </span>
+                      </div>
+                      <div className="quiz-actions">
+                        <button className="edit-btn" onClick={() => handleEdit(quiz.id)}>
+                          ✏️ Edit
+                        </button>
+                        <button className="delete-btn" onClick={() => handleDelete(quiz.id)}>
+                          🗑️ Delete
+                        </button>
+                      </div>
                     </div>
-                  </div>
                 ))
               ) : (
-                <p>No quizzes found.</p>
+                  <p>No quizzes found.</p>
               )}
             </div>
           </>
         ) : (
-          <>
-            <input
-              type="text"
-              value={editingQuizData.name}
-              onChange={(e) => handleQuizNameChange(e.target.value)}
-              className="quiz-input"
-              placeholder="Quiz name"
-            />
+            <>
+              <input
+                  type="text"
+                  value={editingQuizData.name}
+                  onChange={(e) => handleQuizNameChange(e.target.value)}
+                  className="quiz-input"
+                  placeholder="Quiz name"
+              />
+
+              {/* Add Privacy Toggle */}
+              <div className="privacy-toggle">
+              <span style={{color: editingQuizData.isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
+                Private
+              </span>
+                <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={editingQuizData.isPublic}
+                  onChange={() => setEditingQuizData({
+                    ...editingQuizData,
+                    isPublic: !editingQuizData.isPublic
+                  })}
+                />
+                <span className="slider"></span>
+              </label>
+              <span style={{color: editingQuizData.isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
+                Public
+              </span>
+            </div>
 
             {editingQuizData.questions.map((q, qIndex) => (
               <div key={qIndex} className="question-block">
                 <textarea
                   placeholder={`Question ${qIndex + 1}`}
                   value={q.question}
-                  onChange={(e) =>
-                    handleChangeQuestion(qIndex, e.target.value)
-                  }
+                  onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
                   className="question-input"
                 />
 
@@ -192,18 +214,14 @@ const handleSave = async () => {
                       type="radio"
                       name={`correct-${qIndex}`}
                       checked={q.answer === option}
-                      onChange={() =>
-                        handleSetCorrectAnswer(qIndex, option)
-                      }
+                      onChange={() => handleSetCorrectAnswer(qIndex, option)}
                       className="option-radio"
                     />
                     <input
                       type="text"
                       placeholder={`Option ${optIndex + 1}`}
                       value={option}
-                      onChange={(e) =>
-                        handleChangeOption(qIndex, optIndex, e.target.value)
-                      }
+                      onChange={(e) => handleChangeOption(qIndex, optIndex, e.target.value)}
                       className="option-input"
                     />
                   </div>
