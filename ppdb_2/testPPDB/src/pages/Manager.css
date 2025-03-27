@@ -9,7 +9,6 @@
   justify-content: center;  /* Centering content vertically */
   gap: 2rem;
   width: 100%; /* Ensure container is full width */
-  overflow: hidden; /* Prevent scrolling within the manager container */
   box-sizing: border-box; /* Ensure proper box sizing for padding */
 }
 
