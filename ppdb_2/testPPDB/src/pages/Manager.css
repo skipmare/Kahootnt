@@ -1,5 +1,6 @@
 /* Manager.css */
 
+/* Manager Container */
 .manager-container {
   padding-top: 7rem;
   display: flex;
@@ -7,14 +8,18 @@
   align-items: center;
   justify-content: center;  /* Centering content vertically */
   gap: 2rem;
-  min-height: 100vh; /* Ensure it takes full viewport height */
+  width: 100%; /* Ensure container is full width */
+  overflow: hidden; /* Prevent scrolling within the manager container */
+  box-sizing: border-box; /* Ensure proper box sizing for padding */
 }
 
+/* Heading */
 .manager-heading {
   font-size: 2.5rem;
   color: black;
 }
 
+/* Button container */
 .manager-buttons {
   display: flex;
   flex-direction: column;
@@ -23,6 +28,7 @@
   max-width: 300px;
 }
 
+/* Home button styling */
 .home-button {
   margin-top: 2rem;
   padding: 0.8rem 1.2rem;
@@ -35,13 +41,8 @@
   transition: all 0.2s;
 }
 
+/* Hover effect on home button */
 .home-button:hover {
   background-color: #ffffff33;
   transform: scale(1.03);
-}
-/* Prevent page scrolling */
-html, body {
-  height: 100%;
-  margin: 0;
-  overflow: hidden; /* Disable scrolling */
 }

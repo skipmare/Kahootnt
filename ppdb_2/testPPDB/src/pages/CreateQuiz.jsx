@@ -118,93 +118,95 @@ const handleSubmit = async () => {
 
   return (
 
-    <div className="quiz-container">
-      {/* Go Back Button */}
-      <Header />
-      <div className="quiz-card">
-        {!showForm && (
-          <button onClick={createNewQuiz} className="create-quiz-btn">
-            Create New Quiz
-          </button>
-        )}
+      <div className="quiz-container">
+        {/* Wrap the header with a wrapper div */}
+        <div className="headwrapper">
+          <Header/>
+        </div>
+        <div className="quiz-card">
+          {!showForm && (
+              <button onClick={createNewQuiz} className="create-quiz-btn">
+                Create New Quiz
+              </button>
+          )}
 
-        {showForm && (
-            <>
-              <h2 className="quiz-title">Create a Quiz</h2>
-              <input
-                  type="text"
-                  placeholder="Enter Quiz Name"
-                  value={quizName}
-                  onChange={(e) => setQuizName(e.target.value)}
-                  className="quiz-input"
-              />
+          {showForm && (
+              <>
+                <h2 className="quiz-title">Create a Quiz</h2>
+                <input
+                    type="text"
+                    placeholder="Enter Quiz Name"
+                    value={quizName}
+                    onChange={(e) => setQuizName(e.target.value)}
+                    className="quiz-input"
+                />
 
 
-              <div className="privacy-toggle">
+                <div className="privacy-toggle">
                 <span style={{color: isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
                   Private
                 </span>
-                <label className="switch">
-                  <input
-                      type="checkbox"
-                      checked={isPublic}
-                      onChange={() => setIsPublic(!isPublic)}
-                  />
-                  <span className="slider"></span>
-                </label>
-                <span style={{color: isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
+                  <label className="switch">
+                    <input
+                        type="checkbox"
+                        checked={isPublic}
+                        onChange={() => setIsPublic(!isPublic)}
+                    />
+                    <span className="slider"></span>
+                  </label>
+                  <span style={{color: isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
                   Public
                 </span>
-              </div>
+                </div>
 
 
-              <button onClick={addQuestion} className="add-question-btn">
-                + Add Question
-              </button>
+                <button onClick={addQuestion} className="add-question-btn">
+                  + Add Question
+                </button>
 
-              {questions.map((q, qIndex) => (
-                  <QuestionInput
-                      key={qIndex}
-                      qIndex={qIndex}
-                      question={q}
-                      updateQuestion={updateQuestion}
-                      updateOption={updateOption}
-                      setCorrectAnswer={setCorrectAnswer}
-                  />
-              ))}
+                {questions.map((q, qIndex) => (
+                    <QuestionInput
+                        key={qIndex}
+                        qIndex={qIndex}
+                        question={q}
+                        updateQuestion={updateQuestion}
+                        updateOption={updateOption}
+                        setCorrectAnswer={setCorrectAnswer}
+                    />
+                ))}
 
-              {questions.length > 0 && (
-                  <button onClick={handleSubmit} className="submit-btn">
-                    Submit Quiz
-                  </button>
-              )}
-            </>
+                {questions.length > 0 && (
+                    <button onClick={handleSubmit} className="submit-btn">
+                      Submit Quiz
+                    </button>
+                )}
+              </>
+          )}
+        </div>
+        <button onClick={() => navigate("/manager")} className="go-back-btn">
+          ⬅ Go Back
+        </button>
+
+        {submittedQuiz && (
+            <div className="popup">
+              <p>Quiz "{submittedQuiz}" submitted successfully!</p>
+              <button onClick={() => setSubmittedQuiz(null)}>Close</button>
+            </div>
         )}
       </div>
-      <button onClick={() => navigate("/manager")} className="go-back-btn">
-        ⬅ Go Back
-      </button>
-
-      {submittedQuiz && (
-          <div className="popup">
-            <p>Quiz "{submittedQuiz}" submitted successfully!</p>
-          <button onClick={() => setSubmittedQuiz(null)}>Close</button>
-        </div>
-      )}
-    </div>
   );
 }
 
 // QuestionInput component
 function QuestionInput({
-  qIndex,
-  question,
-  updateQuestion,
-  updateOption,
-  setCorrectAnswer,
-}) {
+                         qIndex,
+                         question,
+                         updateQuestion,
+                         updateOption,
+                         setCorrectAnswer,
+                       }) {
   return (
-    <div className="question-block">
+      <div className="question-block">
 
       <textarea
         placeholder={`Question ${qIndex + 1}`}

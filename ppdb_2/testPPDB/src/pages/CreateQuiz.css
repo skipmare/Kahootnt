@@ -22,6 +22,7 @@
   justify-content: center;
   min-height: 20vh;
   padding: 20px;
+  padding-top: 180px;
 }
 
 /* Card styling */
@@ -251,3 +252,4 @@ input:checked ~ .privacy-toggle span:first-child {
 input:checked ~ .privacy-toggle span:last-child {
   color: #646cff;
 }
+
