@@ -21,9 +21,6 @@ const Header = () => {
         </ul>
       </nav>
     </header>
-    <p id="blank">blah</p>
-    <p id="blank">blah</p>
-    <p id="blank">blah</p>
     </div>
   );
 };
