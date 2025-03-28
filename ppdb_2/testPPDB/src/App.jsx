@@ -60,10 +60,8 @@ function App() {
       <Routes>
         <Route path="/home" element={<Home />} />
         <Route path="/" element={<Redir thelink="home" />} />
-        <Route path="/login/:thelink" element={<Login />} />
-        <Route path="/login" element={<Redir thelink="home" />} />
-        <Route path="/signup/:thelink" element={<Signup />} />
-        <Route path="/signup" element={<Redir thelink="home" />} />
+        <Route path="/login/*" element={<Login />} />
+        <Route path="/signup/*" element={<Signup />} />
         <Route path="/host" element={<Empty />} />
         <Route path="/host/:code" element={<Host />} />
         <Route path="/profile" element={<Profile />} />

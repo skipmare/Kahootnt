@@ -10,8 +10,8 @@ function Links() {
       <h1>Welcome to the link page!</h1>
       <p>Go to <Link to="/">page redirects to home</Link></p>
       <p>Go to <Link to="/home">the real home page</Link></p>
-      <p>Go to <Link to="/login">the login page</Link></p>
-      <p>Go to <Link to="/signup">the signup page</Link></p>
+      <p>Go to <Link to="/login/links">the login page</Link></p>
+      <p>Go to <Link to="/signup/links">the signup page</Link></p>
       <p>Go to <Link to="/host">unused host page</Link></p>
       <p>Go to <Link to="/host/testppdb">example of a host page</Link></p>
       <p>Go to <Link to="/profile">the profile page</Link></p>

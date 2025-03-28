@@ -39,7 +39,9 @@ h1 {
 p {
 	font-size: 1.2em;
 }
-
+#tiny {
+ font-size: 0.5em;
+}
 button {
   border-radius: 8px;
   border: 1px solid transparent;
@@ -50,6 +52,9 @@ button {
   background-color: lavender;
   cursor: pointer;
   transition: border-color 0.25s;
+}
+#tiny {
+ font-size: 0.5em;
 }
 button:hover {
   border-color: RGB(70,23,143);

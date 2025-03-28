@@ -36,6 +36,9 @@ class User(db.Model):
     __tablename__ = 'users'
     username = db.Column(db.String(255), primary_key=True)  # Primary key for the username
     password = db.Column(db.String(255), nullable=False)  # Password for the user
+    email = db.Column(db.String(255), nullable=False)  # Email for the user
+    session_id = db.Column(db.String(255), nullable=True)  # Email for the user
+
 
 # Define the 'Quiz' model for the quizzes table
 class Quiz(db.Model):
@@ -411,6 +414,113 @@ def get_statistics(u_id="test_user"):
         return jsonify({"message": "Failed to get user settings"}), 500  # Return error if any issue occurs
 
 
+# Route to create a new user
+@app.route('/api/create_user', methods=['POST'])
+def create_user():
+    try:
+        user_data = request.get_json()  # Get the quiz data from the request body
+        if not user_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        username = user_data.get("name")
+        email = user_data.get("email")
+        password = user_data.get("password")
+
+        new_user = User(
+            username=username,
+            password=password,
+            email=email
+        )
+        db.session.add(new_user)
+        db.session.commit()  # Commit the transaction
+        return jsonify({"message": "User created successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error creating User: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "Failed to create User."}), 500  # Return error response
+
+# Route to log in
+@app.route('/api/log_in', methods=['POST'])
+def log_in():
+    try:
+        login_data = request.get_json()  # Get the quiz data from the request body
+        if not login_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        identifier = login_data.get("identifier")
+        session_id = login_data.get("session_id")
+        password = login_data.get("password")
+
+        missing_fields = []
+        if not identifier:
+            return jsonify({"message": "missing identifier."}), 400  # Return error if no JSON is provided
+        if not password:
+            return jsonify({"message": "missing password."}), 400  # Return error if no JSON is provided
+        if not session_id:
+            return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
+
+        if missing_fields:
+            return jsonify({
+                "message": "Missing required fields",
+                "fields": missing_fields
+            }), 400
+        user = db.session.execute(db.select(User).filter_by(username=identifier)).scalar_one()
+        #user = User.query.filter_by(username=identifier).first()
+        if not user:
+            print("email")
+            user = db.session.execute(db.select(User).filter_by(email=identifier)).scalar_one()
+        if not user:
+            return jsonify({"message": "User not found"}), 404  # Return error response
+        print(user.email)
+
+        if user.password!=password:
+            return jsonify({"message": "Incorrect password"}), 401  # Return error response
+
+        user.session_id=session_id
+        db.session.commit()  # Commit the transaction
+        print(session_id)
+        user2 = db.session.execute(db.select(User).filter_by(session_id=session_id)).scalar_one()
+        if user2:
+            print(user2.username)
+            print("yes")
+        else:
+            print("no")
+
+        return jsonify({"message": "Logged in successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error Logging in: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "Failed to log in."}), 500  # Return error response
+
+# Route to check if logged in
+@app.route('/api/isloggedin', methods=['POST'])
+def isloggedin():
+    try:
+        if not request.is_json:
+            return jsonify({"message": "no JSON provided."}), 415  # Return error if no JSON is provided
+        login_data = request.get_json()  # Get the quiz data from the request body
+        if not login_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        session_id = login_data.get("session_id")
+
+        if not session_id:
+            return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
+        print(session_id)
+        user = db.session.query(User).filter_by(session_id=session_id).first()
+        print(user)
+        if not user:
+            return jsonify({"message": "invalid session_id"}), 404  # Return error response
+        name=user.username
+        return jsonify({"message": name}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error Fetching user data: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "Failed to log in."}), 500  # Return error response
+
 ##################
 # RUN DEV SERVER #
 ##################
@@ -425,7 +535,7 @@ if __name__ == "__main__":
         db.create_all()  # Create database tables
 
         print("Adding test user...")
-        users = User(username='test_user', password='test_password')
+        users = User(username='test_user', password='test_password', email='fake@email.com', session_id='a')
         db.session.add(users)
         db.session.commit()
 
