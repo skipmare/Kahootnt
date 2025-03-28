@@ -559,6 +559,8 @@ def isloggedin():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
+        db.reflect()
+        db.drop_all()
 
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
