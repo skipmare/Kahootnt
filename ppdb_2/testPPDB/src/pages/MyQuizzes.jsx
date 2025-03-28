@@ -11,15 +11,29 @@ export default function MyQuizzes() {
   const [editingQuizData, setEditingQuizData] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
 
+  // Function to get session_id from cookies
+  const getCookieValue = (cookieName) => {
+    return document.cookie.split("; ")
+      .find(row => row.startsWith(`${cookieName}=`))
+      ?.split('=')[1];
+  };
+
   // Fetch quizzes from backend
   useEffect(() => {
     const fetchQuizzes = async () => {
+      const session_id = getCookieValue("session_id"); // Get session_id from cookies
+
+      if (!session_id) {
+        alert("You must be logged in to view your quizzes.");
+        return;
+      }
+
       try {
-        const response = await axios.get("http://localhost:5000/api/get_my_quizzes");
+        const response = await axios.get(`http://localhost:5000/api/get_my_quizzes?session_id=${session_id}`);
         const formattedQuizzes = response.data.map((quiz, idx) => ({
           id: quiz.id || idx,
           name: quiz.name,
-          isPublic: quiz.isPublic || false, // Add isPublic from backend
+          isPublic: quiz.isPublic || false,
           questions: quiz.questions.map((q) => ({
             question: q.question,
             options: q.answers,
@@ -45,8 +59,19 @@ export default function MyQuizzes() {
   };
 
   const handleDelete = async (quizId) => {
+    const session_id = getCookieValue("session_id");
+
+    if (!session_id) {
+      alert("You must be logged in to delete a quiz.");
+      return;
+    }
+
     try {
-      await axios.delete(`http://localhost:5000/api/delete_quiz/${quizId}`);
+      await axios.delete(`http://localhost:5000/api/delete_quiz/${quizId}`, {
+        headers: {
+          "Authorization": `Bearer ${session_id}`, // Add session_id in headers for DELETE
+        },
+      });
       setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
     } catch (error) {
       console.error("Failed to delete quiz:", error);
@@ -55,8 +80,14 @@ export default function MyQuizzes() {
   };
 
   const handleSave = async () => {
+    const session_id = getCookieValue("session_id");
+
+    if (!session_id) {
+      alert("You must be logged in to save a quiz.");
+      return;
+    }
+
     try {
-      // Include isPublic in the quiz data
       const createResponse = await axios.post("http://localhost:5000/api/create_quiz", {
         quizName: editingQuizData.name,
         isPublic: editingQuizData.isPublic,
@@ -65,10 +96,15 @@ export default function MyQuizzes() {
           options: q.options,
           answer: q.answer,
         })),
+        session_id, // Include session_id
       });
 
       if (createResponse.status === 200) {
-        await axios.delete(`http://localhost:5000/api/delete_quiz/${editingQuizData.id}`);
+        await axios.delete(`http://localhost:5000/api/delete_quiz/${editingQuizData.id}`, {
+          headers: {
+            "Authorization": `Bearer ${session_id}`,
+          },
+        });
 
         setTimeout(() => {
           window.location.reload();
@@ -81,9 +117,6 @@ export default function MyQuizzes() {
       alert("There was an error updating your quiz.");
     }
   };
-
-
-
 
   const handleChangeQuestion = (index, value) => {
     const updatedQuestions = [...editingQuizData.questions];
@@ -152,8 +185,8 @@ export default function MyQuizzes() {
                               background: quiz.isPublic ? "rgba(100, 108, 255, 0.1)" : "rgba(255, 71, 71, 0.1)"
                             }}
                         >
-      {quiz.isPublic ? "Public" : "Private"}
-    </span>
+                          {quiz.isPublic ? "Public" : "Private"}
+                        </span>
                       </div>
                       <div className="quiz-actions">
                         <button className="edit-btn" onClick={() => handleEdit(quiz.id)}>
@@ -182,63 +215,63 @@ export default function MyQuizzes() {
 
               {/* Add Privacy Toggle */}
               <div className="privacy-toggle">
-              <span style={{color: editingQuizData.isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
-                Private
-              </span>
+                <span style={{color: editingQuizData.isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
+                  Private
+                </span>
                 <label className="switch">
-                <input
-                  type="checkbox"
-                  checked={editingQuizData.isPublic}
-                  onChange={() => setEditingQuizData({
-                    ...editingQuizData,
-                    isPublic: !editingQuizData.isPublic
-                  })}
-                />
-                <span className="slider"></span>
-              </label>
-              <span style={{color: editingQuizData.isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
-                Public
-              </span>
-            </div>
-
-            {editingQuizData.questions.map((q, qIndex) => (
-              <div key={qIndex} className="question-block">
-                <textarea
-                  placeholder={`Question ${qIndex + 1}`}
-                  value={q.question}
-                  onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
-                  className="question-input"
-                />
-
-                {q.options.map((option, optIndex) => (
-                  <div key={optIndex} className="option-row">
-                    <input
-                      type="radio"
-                      name={`correct-${qIndex}`}
-                      checked={q.answer === option}
-                      onChange={() => handleSetCorrectAnswer(qIndex, option)}
-                      className="option-radio"
-                    />
-                    <input
-                      type="text"
-                      placeholder={`Option ${optIndex + 1}`}
-                      value={option}
-                      onChange={(e) => handleChangeOption(qIndex, optIndex, e.target.value)}
-                      className="option-input"
-                    />
-                  </div>
-                ))}
+                  <input
+                    type="checkbox"
+                    checked={editingQuizData.isPublic}
+                    onChange={() => setEditingQuizData({
+                      ...editingQuizData,
+                      isPublic: !editingQuizData.isPublic
+                    })}
+                  />
+                  <span className="slider"></span>
+                </label>
+                <span style={{color: editingQuizData.isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
+                  Public
+                </span>
               </div>
-            ))}
 
-            <button onClick={handleAddQuestion} className="add-question-btn">
-              + Add Question
-            </button>
+              {editingQuizData.questions.map((q, qIndex) => (
+                <div key={qIndex} className="question-block">
+                  <textarea
+                    placeholder={`Question ${qIndex + 1}`}
+                    value={q.question}
+                    onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
+                    className="question-input"
+                  />
 
-            <button onClick={handleSave} className="submit-btn">
-              Save Quiz
-            </button>
-          </>
+                  {q.options.map((option, optIndex) => (
+                    <div key={optIndex} className="option-row">
+                      <input
+                        type="radio"
+                        name={`correct-${qIndex}`}
+                        checked={q.answer === option}
+                        onChange={() => handleSetCorrectAnswer(qIndex, option)}
+                        className="option-radio"
+                      />
+                      <input
+                        type="text"
+                        placeholder={`Option ${optIndex + 1}`}
+                        value={option}
+                        onChange={(e) => handleChangeOption(qIndex, optIndex, e.target.value)}
+                        className="option-input"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ))}
+
+              <button onClick={handleAddQuestion} className="add-question-btn">
+                + Add Question
+              </button>
+
+              <button onClick={handleSave} className="submit-btn">
+                Save Quiz
+              </button>
+            </>
         )}
       </div>
 

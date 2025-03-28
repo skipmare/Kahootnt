@@ -56,6 +56,12 @@ export default function CreateQuiz() {
     );
   };
 
+const getCookieValue = (cookieName) => {
+    return document.cookie.split('; ')
+      .find(row => row.startsWith(`${cookieName}=`))
+      ?.split('=')[1];
+  };
+
 const handleSubmit = async () => {
   if (!quizName.trim()) {
     alert("Quiz name cannot be empty.");
@@ -65,13 +71,11 @@ const handleSubmit = async () => {
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
 
-    // Check that question text is filled
     if (!q.question.trim()) {
       alert(`Question ${i + 1} cannot be empty.`);
       return;
     }
 
-    // Check that all options are filled
     for (let j = 0; j < q.options.length; j++) {
       if (!q.options[j].trim()) {
         alert(`All options for Question ${i + 1} must be filled.`);
@@ -79,21 +83,25 @@ const handleSubmit = async () => {
       }
     }
 
-    // Check that a correct answer is selected
     if (!q.answer.trim()) {
       alert(`Please select a correct answer for Question ${i + 1}.`);
       return;
     }
 
-    // Optional: Ensure correct answer is actually one of the options
     if (!q.options.includes(q.answer)) {
       alert(`The selected correct answer for Question ${i + 1} is invalid.`);
       return;
     }
   }
 
-  const quizData = { quizName, questions, isPublic }; // Include privacy setting
+  const session_id = getCookieValue("session_id"); // Get session_id from cookies
 
+  if (!session_id) {
+    alert("You must be logged in to create a quiz.");
+    return;
+  }
+
+  const quizData = { quizName, questions, isPublic, session_id }; // Include session_id
 
   try {
     const response = await axios.post("http://localhost:5000/api/create_quiz", quizData, {
@@ -115,6 +123,7 @@ const handleSubmit = async () => {
     console.error("Error submitting quiz:", error);
   }
 };
+
 
   return (
 

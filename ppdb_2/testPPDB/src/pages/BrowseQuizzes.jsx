@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";  // Import axios
 import "./BrowseQuizzes.css";
 import Header from "./Header.jsx";
 
@@ -9,25 +10,32 @@ const BrowseQuizzes = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedQuiz, setSelectedQuiz] = useState(null); // Track the selected quiz
 
-useEffect(() => {
-  // Fetch quizzes from the backend API
-  fetch('http://localhost:5000/api/get_Browse_Quizzes')
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-      return response.json(); // Parse the JSON data
-    })
-    .then((data) => {
-      console.log("Fetched Quizzes:", data); // Log the fetched quizzes
-      setQuizzes(data); // Set quizzes state
-    })
-    .catch((error) => {
-      console.error('Error fetching quizzes:', error);
-    });
-}, []);
+  useEffect(() => {
+    // Get session_id from cookies
+    const session_id = getCookieValue("session_id");
 
+    if (!session_id) {
+      console.error("Session ID is missing");
+      return;
+    }
 
+    // Pass session_id as a query parameter
+    axios
+      .get(`http://localhost:5000/api/get_Browse_Quizzes?session_id=${session_id}`)
+      .then((response) => {
+        console.log("Fetched Quizzes:", response.data);
+        setQuizzes(response.data);
+      })
+      .catch((error) => {
+        console.error("Error fetching quizzes:", error);
+      });
+  }, []);
+
+  const getCookieValue = (cookieName) => {
+    return document.cookie.split('; ')
+      .find(row => row.startsWith(`${cookieName}=`))
+      ?.split('=')[1];
+  };
 
   const filteredQuizzes = quizzes.filter((quiz) =>
     quiz.name.toLowerCase().includes(searchQuery.toLowerCase())

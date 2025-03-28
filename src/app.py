@@ -5,6 +5,7 @@ from flask_cors import CORS
 from config import config_data as config
 import psycopg
 from sqlalchemy import text
+from flask import session
 
 # Set up debug mode and host configuration
 DEBUG = False
@@ -190,11 +191,23 @@ def create_quiz():
         quiz_name = quiz_data.get("quizName")
         questions = quiz_data.get("questions", [])
         is_public = quiz_data.get("isPublic", False)  # Get privacy status (default: private)
-        u_id = "test_user"  # Replace with actual logged-in user
+        session_id = quiz_data.get("session_id")  # Get session ID from request
+
+        if not session_id:
+            return jsonify({"message": "Missing session ID."}), 401
+
+        # Find the user by session_id
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session. Please log in again."}), 403
+
+        u_id = user.username  # Get the username
 
         # **DEBUGGING: Print received data**
         print("Received Quiz Data:")
         print(quiz_data)
+        print(f"Creating quiz for user: {u_id}")
 
         # Insert new quiz into the database
         new_quiz = Quiz(
@@ -253,50 +266,71 @@ def create_quiz():
         return jsonify({"message": "Failed to create quiz.", "error": str(e)}), 500
 
 
+
 # Route to get all quizzes available for browsing
 @app.route('/api/get_Browse_Quizzes', methods=['GET'])
 def get_Browse_Quizzes():
-    # Get current user ID (replace with your actual authentication logic)
-    current_user_id = "test_user"  # In reality, get this from session/token
+    # Get session_id from the headers (or cookies)
 
-    # Query: quizzes where either public=True OR owner is current user
-    quizzes = Quiz.query.filter(
-        (Quiz.public == True) | (Quiz.u_id == current_user_id)
-    ).all()
+    # Python example (Flask) - how to retrieve query params
+    session_id = request.args.get('session_id')
+    if not session_id:
+        return jsonify({"message": "Session ID is missing"}), 400
 
-    result = []
+    try:
+        # Retrieve the user corresponding to the session_id from the 'users' table
+        user = User.query.filter_by(session_id=session_id).first()  # Assuming session_id is a field in the User model
 
-    for quiz in quizzes:
-        quiz_data = {
-            'id': quiz.qz_id,
-            'name': quiz.q_name,
-            'isPublic': quiz.public,  # Include public status
-            'isOwner': (quiz.u_id == current_user_id),  # Add ownership flag
-            'questions': []
-        }
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 400
 
-        for question in quiz.questions:
-            answers = [answer.a_ans for answer in question.answers]
-            correct_answer = next(
-                (answer.a_ans for answer in question.answers if answer.a_correct),
-                None
-            )
+        current_user_id = user.username  # Use the user's ID to query quizzes
 
-            quiz_data['questions'].append({
-                'text': question.q_ques,
-                'answers': answers,
-                'correctAnswer': correct_answer
-            })
+        # Query quizzes where public=True OR the quiz owner is the current user
+        quizzes = Quiz.query.filter(
+            (Quiz.public == True) | (Quiz.u_id == current_user_id)
+        ).all()
 
-        result.append(quiz_data)
+        result = []
 
-    return jsonify(result)
+        for quiz in quizzes:
+            quiz_data = {
+                'id': quiz.qz_id,
+                'name': quiz.q_name,
+                'isPublic': quiz.public,  # Include public status
+                'isOwner': (quiz.u_id == current_user_id),  # Flag to indicate ownership
+                'questions': []
+            }
+
+            for question in quiz.questions:
+                answers = [answer.a_ans for answer in question.answers]
+                correct_answer = next(
+                    (answer.a_ans for answer in question.answers if answer.a_correct),
+                    None
+                )
+
+                quiz_data['questions'].append({
+                    'text': question.q_ques,
+                    'answers': answers,
+                    'correctAnswer': correct_answer
+                })
+
+            result.append(quiz_data)
+
+        return jsonify(result), 200
+
+    except Exception as e:
+        print(f"Error: {e}")
+        return jsonify({"message": "Failed to retrieve quizzes"}), 500
 
 # Route to get quizzes created by the logged-in user
 @app.route('/api/get_my_quizzes', methods=['GET'])
 def get_my_quizzes():
     try:
-        u_id = "test_user"  # Replace with actual logged-in user ID
+        session_id = request.args.get('session_id')
+        user = User.query.filter_by(session_id=session_id).first()  # Assuming session_id is a field in the User model
+
+        u_id = user.username  # Replace with actual logged-in user ID
         quizzes = Quiz.query.filter_by(u_id=u_id).all()  # Get quizzes created by the user
         result = []
 
@@ -508,9 +542,7 @@ def isloggedin():
 
         if not session_id:
             return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
-        print(session_id)
         user = db.session.query(User).filter_by(session_id=session_id).first()
-        print(user)
         if not user:
             return jsonify({"message": "invalid session_id"}), 404  # Return error response
         name=user.username
@@ -527,17 +559,9 @@ def isloggedin():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        # Drop all tables with cascade
-        db.reflect()
-        db.drop_all()
 
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
-
-        print("Adding test user...")
-        users = User(username='test_user', password='test_password', email='fake@email.com', session_id='a')
-        db.session.add(users)
-        db.session.commit()
 
         for answer in Answer.query.all():
             print(answer.a_id, answer.a_ans, answer.a_correct)
