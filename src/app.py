@@ -553,6 +553,25 @@ def isloggedin():
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "Failed to log in."}), 500  # Return error response
 
+@app.route('/api/get_username', methods=['GET'])
+def get_username():
+    try:
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        return jsonify({"username": user.username}), 200
+
+    except Exception as e:
+        print(f"Error fetching username: {e}")
+        return jsonify({"message": "Failed to fetch username", "error": str(e)}), 500
+
+
 ##################
 # RUN DEV SERVER #
 ##################
@@ -564,6 +583,12 @@ if __name__ == "__main__":
 
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
+
+        #for tests
+        #print("Adding test user...")
+        #users = User(username='test_user', password='test_password', email='fake@email.com', session_id='a')
+        #db.session.add(users)
+        #db.session.commit()
 
         for answer in Answer.query.all():
             print(answer.a_id, answer.a_ans, answer.a_correct)

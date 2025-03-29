@@ -58,6 +58,10 @@ const BrowseQuizzes = () => {
     navigate("/home"); // Navigate to the home page (adjust the path as necessary)
   };
 
+  const handleStartQuiz = (quizId) => {
+    navigate(`/host/${quizId}`); // Navigate to the start quiz page with the selected quiz ID
+  };
+
   return (
     <div className="quiz-container">
       <Header />
@@ -116,7 +120,7 @@ const BrowseQuizzes = () => {
                     </button>
                     <button
                       className="start-quiz-btn"
-                      onClick={() => console.log(`Starting quiz: ${quiz.name}`)}
+                      onClick={() => handleStartQuiz(quiz.id)}
                     >
                       Start Quiz
                     </button>
