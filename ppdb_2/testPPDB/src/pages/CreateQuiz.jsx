@@ -83,6 +83,19 @@ const handleSubmit = async () => {
       }
     }
 
+    // Identify duplicate options
+    const optionCounts = q.options.reduce((acc, option) => {
+      acc[option] = (acc[option] || 0) + 1;
+      return acc;
+    }, {});
+
+    const duplicates = Object.keys(optionCounts).filter((option) => optionCounts[option] > 1);
+
+    if (duplicates.length > 0) {
+      alert(`Question ${i + 1} has duplicate options: ${duplicates.join(", ")}`);
+      return;
+    }
+
     if (!q.answer.trim()) {
       alert(`Please select a correct answer for Question ${i + 1}.`);
       return;
@@ -94,14 +107,14 @@ const handleSubmit = async () => {
     }
   }
 
-  const session_id = getCookieValue("session_id"); // Get session_id from cookies
+  const session_id = getCookieValue("session_id");
 
   if (!session_id) {
     alert("You must be logged in to create a quiz.");
     return;
   }
 
-  const quizData = { quizName, questions, isPublic, session_id }; // Include session_id
+  const quizData = { quizName, questions, isPublic, session_id };
 
   try {
     const response = await axios.post("http://localhost:5000/api/create_quiz", quizData, {
@@ -123,6 +136,8 @@ const handleSubmit = async () => {
     console.error("Error submitting quiz:", error);
   }
 };
+
+
 
 
   return (
