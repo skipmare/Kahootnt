@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";  // Import axios
+import random from "random";  // Import random
 import "./BrowseQuizzes.css";
 import Header from "./Header.jsx";
 
@@ -58,8 +59,8 @@ const BrowseQuizzes = () => {
     navigate("/home"); // Navigate to the home page (adjust the path as necessary)
   };
 
-  const handleStartQuiz = (quizId) => {
-    navigate(`/host/${quizId}`); // Navigate to the start quiz page with the selected quiz ID
+  const handleStartQuiz = (code) => {
+    navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
   };
 
   return (
@@ -120,7 +121,7 @@ const BrowseQuizzes = () => {
                     </button>
                     <button
                       className="start-quiz-btn"
-                      onClick={() => handleStartQuiz(quiz.id)}
+                      onClick={() => handleStartQuiz(random.int(10000000, 99999999))}
                     >
                       Start Quiz
                     </button>
