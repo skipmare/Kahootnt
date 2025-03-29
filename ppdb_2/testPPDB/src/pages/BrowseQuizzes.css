@@ -23,7 +23,7 @@
   margin-left: 0.5rem;
 }
 
-.edit-btn, .delete-btn {
+.edit-btn, .delete-btn, start-btn {
   padding: 0.4em 0.8em;
   border: none;
   border-radius: 6px;
@@ -47,6 +47,11 @@
 
 .delete-btn:hover {
   background-color: #ff3333;
+}
+
+.start-btn {
+  background-color: #0324a9;
+  color: white;
 }
 
 /* Adjust spacing for the Go Home button with the original style */

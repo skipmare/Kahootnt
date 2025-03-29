@@ -120,10 +120,10 @@ const BrowseQuizzes = () => {
                       View Questions
                     </button>
                     <button
-                      className="start-quiz-btn"
+                      className="start-btn"
                       onClick={() => handleStartQuiz(random.int(10000000, 99999999))}
                     >
-                      Start Quiz
+                      🚀 Start
                     </button>
                   </div>
                 </div>

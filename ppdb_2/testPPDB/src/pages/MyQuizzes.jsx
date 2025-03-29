@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./MyQuizzes.css";
 import Header from "./Header.jsx";
+import random from "random";
 
 export default function MyQuizzes() {
   const navigate = useNavigate();
@@ -218,6 +219,10 @@ export default function MyQuizzes() {
     quiz.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleStartQuiz = (code) => {
+    navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
+  };
+
   return (
     <div className="quiz-container">
       <Header />
@@ -251,6 +256,9 @@ export default function MyQuizzes() {
                         </span>
                       </div>
                       <div className="quiz-actions">
+                        <button className="start-btn" onClick={() => handleStartQuiz(random.int(10000000, 99999999))}>
+                          🚀 Start
+                        </button>
                         <button className="edit-btn" onClick={() => handleEdit(quiz.id)}>
                           ✏️ Edit
                         </button>
