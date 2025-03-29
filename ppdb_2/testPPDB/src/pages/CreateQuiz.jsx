@@ -168,11 +168,6 @@ const handleSubmit = async () => {
                 </span>
                 </div>
 
-
-                <button onClick={addQuestion} className="add-question-btn">
-                  + Add Question
-                </button>
-
                 {questions.map((q, qIndex) => (
                     <QuestionInput
                         key={qIndex}
@@ -182,14 +177,20 @@ const handleSubmit = async () => {
                         updateOption={updateOption}
                         setCorrectAnswer={setCorrectAnswer}
                     />
-                ))}
 
+
+                ))}
+                <button onClick={addQuestion} className="add-question-btn">
+                  + Add Question
+                </button>
                 {questions.length > 0 && (
                     <button onClick={handleSubmit} className="submit-btn">
                       Submit Quiz
                     </button>
                 )}
+
               </>
+
           )}
         </div>
         <button onClick={() => navigate("/manager")} className="go-back-btn">
