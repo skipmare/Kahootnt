@@ -84,43 +84,100 @@ export default function MyQuizzes() {
 
 
   const handleSave = async () => {
-    const session_id = getCookieValue("session_id");
+  // Step 1: Validate the quiz data
+  if (!editingQuizData.name.trim()) {
+    alert("Quiz name cannot be empty.");
+    return;
+  }
 
-    if (!session_id) {
-      alert("You must be logged in to save a quiz.");
+  for (let i = 0; i < editingQuizData.questions.length; i++) {
+    const q = editingQuizData.questions[i];
+
+    if (!q.question.trim()) {
+      alert(`Question ${i + 1} cannot be empty.`);
       return;
     }
 
-    try {
-      const createResponse = await axios.post("http://localhost:5000/api/create_quiz", {
-        quizName: editingQuizData.name,
-        isPublic: editingQuizData.isPublic,
-        questions: editingQuizData.questions.map((q) => ({
-          question: q.question,
-          options: q.options,
-          answer: q.answer,
-        })),
-        session_id, // Include session_id
+    for (let j = 0; j < q.options.length; j++) {
+      if (!q.options[j].trim()) {
+        alert(`All options for Question ${i + 1} must be filled.`);
+        return;
+      }
+    }
+
+    // Step 2: Check for duplicate options
+    const optionCounts = q.options.reduce((acc, option) => {
+      acc[option] = (acc[option] || 0) + 1;
+      return acc;
+    }, {});
+
+    const duplicates = Object.keys(optionCounts).filter((option) => optionCounts[option] > 1);
+
+    if (duplicates.length > 0) {
+      alert(`Question ${i + 1} has duplicate options: ${duplicates.join(", ")}`);
+      return;
+    }
+
+    // Step 3: Ensure there is a valid answer and it exists in the options
+    if (!q.answer.trim()) {
+      alert(`Please select a correct answer for Question ${i + 1}.`);
+      return;
+    }
+
+    if (!q.options.includes(q.answer)) {
+      alert(`The selected correct answer for Question ${i + 1} is invalid.`);
+      return;
+    }
+  }
+
+  // Step 4: Get the session ID to confirm the user is logged in
+  const session_id = getCookieValue("session_id");
+
+  if (!session_id) {
+    alert("You must be logged in to save a quiz.");
+    return;
+  }
+
+  // Step 5: Prepare the quiz data for submission
+  const quizData = {
+    quizName: editingQuizData.name,
+    questions: editingQuizData.questions.map((q) => ({
+      question: q.question,
+      options: q.options,
+      answer: q.answer,
+    })),
+    isPublic: editingQuizData.isPublic,
+    session_id, // Include session_id
+  };
+
+  // Step 6: Make API request to save the quiz
+  try {
+    const createResponse = await axios.post("http://localhost:5000/api/create_quiz", quizData, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (createResponse.status === 200) {
+      // Step 7: If the quiz is created successfully, delete the old quiz and refresh the page
+      await axios.delete(`http://localhost:5000/api/delete_quiz/${editingQuizData.id}`, {
+        headers: {
+          "Authorization": `Bearer ${session_id}`,
+        },
       });
 
-      if (createResponse.status === 200) {
-        await axios.delete(`http://localhost:5000/api/delete_quiz/${editingQuizData.id}`, {
-          headers: {
-            "Authorization": `Bearer ${session_id}`,
-          },
-        });
+      setTimeout(() => {
+        window.location.reload();
+      }, 100);
 
-        setTimeout(() => {
-          window.location.reload();
-        }, 100);
-
-        alert("Quiz updated successfully.");
-      }
-    } catch (error) {
-      console.error("Failed to update quiz:", error);
-      alert("There was an error updating your quiz.");
+      alert("Quiz updated successfully.");
     }
-  };
+  } catch (error) {
+    console.error("Failed to update quiz:", error);
+    alert("There was an error updating your quiz.");
+  }
+};
+
 
   const handleChangeQuestion = (index, value) => {
     const updatedQuestions = [...editingQuizData.questions];
