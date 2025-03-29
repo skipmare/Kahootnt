@@ -59,25 +59,29 @@ export default function MyQuizzes() {
   };
 
   const handleDelete = async (quizId) => {
+    const isConfirmed = window.confirm("Are you sure you want to delete this quiz?");
+    if (!isConfirmed) return;
+
     const session_id = getCookieValue("session_id");
 
     if (!session_id) {
-      alert("You must be logged in to delete a quiz.");
-      return;
+        alert("You must be logged in to delete a quiz.");
+        return;
     }
 
     try {
-      await axios.delete(`http://localhost:5000/api/delete_quiz/${quizId}`, {
-        headers: {
-          "Authorization": `Bearer ${session_id}`, // Add session_id in headers for DELETE
-        },
-      });
-      setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
+        await axios.delete(`http://localhost:5000/api/delete_quiz/${quizId}`, {
+            headers: {
+                "Authorization": `Bearer ${session_id}`,
+            },
+        });
+        setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
     } catch (error) {
-      console.error("Failed to delete quiz:", error);
-      alert("There was an error deleting the quiz.");
+        console.error("Failed to delete quiz:", error);
+        alert("There was an error deleting the quiz.");
     }
-  };
+};
+
 
   const handleSave = async () => {
     const session_id = getCookieValue("session_id");
