@@ -43,9 +43,9 @@ export default function Profile() {
          if (!session_id) return;
 
          try {
-            const response = await axios.get(`http://localhost:5000/api/get_statistics?session_id=${session_id}`);
+            const response = await axios.get(`/api/get_statistics?session_id=${session_id}`);
             const data = response.data;
-            const response2 = await axios.get(`http://localhost:5000/api/get_user?session_id=${session_id}`);
+            const response2 = await axios.get(`/api/get_user?session_id=${session_id}`);
             const data2 = response2.data;
             if (response.status === 200 && response2.status === 200) {
               setUserStats({
