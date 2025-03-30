@@ -16,6 +16,7 @@ const Spacer = ({ height = '20px' }) => (
 );
 
 const Header = () => {
+    const [showLogoutMenu, setShowLogoutMenu] = React.useState(false);
   const [name, setName] = useState('');
 
   const navigate = useNavigate();
@@ -40,6 +41,7 @@ const Header = () => {
             if (response.status === 200) {
               console.log(`Hello ${response.data.message}`);
               setName(response.data.message);
+
               return true
             } else if (response.status === 404) {
               console.log(response.data.message);
@@ -50,6 +52,13 @@ const Header = () => {
             return false
         }
     };
+    const handleCancel = () => {
+        setShowLogoutMenu(false);
+    };
+    const handleLogout = () => {
+        document.cookie = 'session_id=; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/';
+        navigate('/login');
+    }
   useEffect(() => {
       async function wrapit() {
     const currentPath = location.pathname;
@@ -75,6 +84,24 @@ const Header = () => {
 }
     wrapit();
   }, [location]);
+
+  if (location.pathname.split('/')[1] === 'login' || location.pathname.split('/')[1] === 'signup'){
+      return (
+          <div>
+            <header>
+              <div id="logo">
+                  <img src={kalogo} className="logo" alt="Our logo" />
+              </div>
+              <nav>
+                <ul>
+                    <img src={profile} className="icon" alt="profile" />
+                </ul>
+              </nav>
+            </header>
+            <Spacer height="150px" />
+          </div>
+          )
+      }
   return (
   <div>
     <header>
@@ -84,12 +111,17 @@ const Header = () => {
         </Link>
       </div>
       <nav>
-        <ul>
-          <Link to="/profile">
-            <img src={profile} className="icon" alt="profile" />
+          <Link to="/profile" className="profile-link">
             <p>{name}</p>
+            <img src={profile} className="icon" alt="profile" />
           </Link>
-        </ul>
+          <button onClick={()=>{setShowLogoutMenu(true)}}>log out</button>
+            {showLogoutMenu && (
+              <div className="popup">
+                  <p>are you sure you want to log out?</p>
+                  <p><button onClick={handleCancel}>no</button> <button onClick={handleLogout}>yes</button></p>
+              </div>
+          )}
       </nav>
     </header>
     <Spacer height="150px" />

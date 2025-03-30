@@ -460,6 +460,13 @@ def create_user():
         email = user_data.get("email")
         password = user_data.get("password")
 
+        user = db.session.execute(db.select(User).filter_by(username=username)).first()
+        if user:
+            return jsonify({"message": "username already taken!"}), 404  # Return error response
+        user = db.session.execute(db.select(User).filter_by(email=email)).first()
+        if user:
+            return jsonify({"message": "email already taken!"}), 404  # Return error response
+
         new_user = User(
             username=username,
             password=password,
