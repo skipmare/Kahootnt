@@ -23,7 +23,7 @@ export default function Host() {
 
       try {
         const response = await axios.get(
-          `http://localhost:5000/api/get_username?session_id=${session_id}`
+          `/api/get_username?session_id=${session_id}`
         );
         setUsername(response.data.username);
       } catch (error) {

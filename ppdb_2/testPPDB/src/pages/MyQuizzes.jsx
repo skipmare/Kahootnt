@@ -30,7 +30,7 @@ export default function MyQuizzes() {
       }
 
       try {
-        const response = await axios.get(`http://localhost:5000/api/get_my_quizzes?session_id=${session_id}`);
+        const response = await axios.get(`/api/get_my_quizzes?session_id=${session_id}`);
         const formattedQuizzes = response.data.map((quiz, idx) => ({
           id: quiz.id || idx,
           name: quiz.name,
@@ -71,7 +71,7 @@ export default function MyQuizzes() {
     }
 
     try {
-        await axios.delete(`http://localhost:5000/api/delete_quiz/${quizId}`, {
+        await axios.delete(`/api/delete_quiz/${quizId}`, {
             headers: {
                 "Authorization": `Bearer ${session_id}`,
             },
@@ -153,7 +153,7 @@ export default function MyQuizzes() {
 
   // Step 6: Make API request to save the quiz
   try {
-    const createResponse = await axios.post("http://localhost:5000/api/create_quiz", quizData, {
+    const createResponse = await axios.post("/api/create_quiz", quizData, {
       headers: {
         "Content-Type": "application/json",
       },
@@ -161,7 +161,7 @@ export default function MyQuizzes() {
 
     if (createResponse.status === 200) {
       // Step 7: If the quiz is created successfully, delete the old quiz and refresh the page
-      await axios.delete(`http://localhost:5000/api/delete_quiz/${editingQuizData.id}`, {
+      await axios.delete(`/api/delete_quiz/${editingQuizData.id}`, {
         headers: {
           "Authorization": `Bearer ${session_id}`,
         },

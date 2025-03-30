@@ -117,7 +117,7 @@ const handleSubmit = async () => {
   const quizData = { quizName, questions, isPublic, session_id };
 
   try {
-    const response = await axios.post("http://localhost:5000/api/create_quiz", quizData, {
+    const response = await axios.post("/api/create_quiz", quizData, {
       headers: {
         "Content-Type": "application/json",
       },

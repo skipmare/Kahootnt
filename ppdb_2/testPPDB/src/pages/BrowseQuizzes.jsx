@@ -22,7 +22,7 @@ const BrowseQuizzes = () => {
 
     // Pass session_id as a query parameter
     axios
-      .get(`http://localhost:5000/api/get_Browse_Quizzes?session_id=${session_id}`)
+      .get(`/api/get_Browse_Quizzes?session_id=${session_id}`)
       .then((response) => {
         console.log("Fetched Quizzes:", response.data);
         setQuizzes(response.data);

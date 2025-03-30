@@ -63,7 +63,7 @@ async function makeSession({identifier, password}){
 
 	const userData = { identifier, password, session_id }
     try {
-    const response = await axios.post("http://localhost:5000/api/log_in", userData, {
+    const response = await axios.post("/api/log_in", userData, {
       headers: {
         "Content-Type": "application/json",
       },
@@ -199,7 +199,7 @@ const [name, setName] = React.useState("");
     //backend linking, also log in
     const userData = { name, password, email }
     try {
-    const response = await axios.post("http://localhost:5000/api/create_user", userData, {
+    const response = await axios.post("/api/create_user", userData, {
       headers: {
         "Content-Type": "application/json",
       },

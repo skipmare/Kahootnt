@@ -33,7 +33,7 @@ const Header = () => {
         }
         const userData = { session_id }
         try {
-            const response = await axios.post("http://localhost:5000/api/isloggedin", userData, {
+            const response = await axios.post("/api/isloggedin", userData, {
                 headers: {
                     "Content-Type": "application/json",
                 },
