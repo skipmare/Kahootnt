@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import Header from "./Header";
+import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import styles from "./Profile.module.css";
 
@@ -12,20 +13,65 @@ export default function Profile() {
       const navigate = useNavigate();
 
       const [userStats, setUserStats] = React.useState({
-          username: "DemoUser",
-          email: "DemoUser@gmail.com",
-          gamesPlayed: 42,
-          gamesWon: 23,
-          winRate: "54.8%",
-          lastPlayed: "2023-06-15"
+          username: "",
+          email: "",
+          gamesPlayed: 0,
+          gamesWon: 0,
+          winRate: "0%",
+          correctAnswers: 0
       });
 
       const [editableInfo, setEditableInfo] = React.useState({
-        username: userStats.username,
-        email: userStats.email,
-        password: "",
-        confirmPassword: ""
+          username: userStats.username,
+          email: userStats.email,
+          password: "",
+          confirmPassword: ""
       });
+
+      const getCookieValue = (cookieName) => {
+    return document.cookie
+      .split("; ")
+      .find((row) => row.startsWith(`${cookieName}=`))
+      ?.split("=")[1];
+  };
+
+      useEffect(() => {
+        // Fetch user data from the backend
+        const fetchUserData = async () => {
+
+         const session_id = getCookieValue("session_id");
+         if (!session_id) return;
+
+         try {
+            const response = await axios.get(`http://localhost:5000/api/get_statistics?session_id=${session_id}`);
+            const data = response.data;
+            const response2 = await axios.get(`http://localhost:5000/api/get_user?session_id=${session_id}`);
+            const data2 = response2.data;
+            if (response.status === 200 && response2.status === 200) {
+              setUserStats({
+                username: data2.username,
+                email: data2.email,
+                gamesPlayed: data.quizzes_played,
+                gamesWon: data.quizzes_won,
+                winRate: data.quizzes_played === 0 ? "0%" : (data.quizzes_won / data.quizzes_played * 100).toFixed(2) + "%",                correctAnswers: data.correct_answers,
+              });
+
+              setEditableInfo({
+                username: data2.username,
+                email: data2.email,
+                password: "",
+                confirmPassword: ""
+              });
+            } else {
+              console.error("Failed to fetch user data:", data.message);
+            }
+          } catch (error) {
+            console.error("Error fetching user data:", error);
+          }
+        };
+
+        fetchUserData();
+      }, []);
 
       const handleDeleteAccount = () => {
         setShowDeleteConfirmation(true);
@@ -110,7 +156,7 @@ export default function Profile() {
           gamesPlayed: 0,
           gamesWon: 0,
           winRate: "0%",
-          lastPlayed: "Never"
+          correctAnswers: 0
         }));
         setShowResetConfirmation(false);
       };
@@ -221,8 +267,8 @@ export default function Profile() {
                         <span className={styles["stat-value"]}>{userStats.winRate}</span>
                       </div>
                       <div className={styles["stat-item"]}>
-                        <span className={styles["stat-label"]}>Last Played</span>
-                        <span className={styles["stat-value"]}>{userStats.lastPlayed}</span>
+                        <span className={styles["stat-label"]}>Correct Answers</span>
+                        <span className={styles["stat-value"]}>{userStats.correctAnswers}</span>
                       </div>
                     </div>
                     <button onClick={handleResetStats} className={`${styles["button"]} ${styles["red-btn"]}`}>🗑️ Reset Stats</button>

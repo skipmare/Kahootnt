@@ -6,6 +6,7 @@ from config import config_data as config
 import psycopg
 from sqlalchemy import text
 from flask import session
+from flask_cors import cross_origin
 
 # Set up debug mode and host configuration
 DEBUG = False
@@ -423,10 +424,19 @@ def get_user_settings(u_id="test_user"):
         return jsonify({"message": "Failed to get user settings"}), 500  # Return error if any issue occurs
 
 @app.route('/api/get_statistics', methods=['GET'])
-def get_statistics(u_id="test_user"):
+def get_statistics():
     try:
-        statistics = Statistics.query.filter_by(u_id=u_id).first()
-        result=[]
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+
+        statistics = Statistics.query.filter_by(u_id=user.username).first()
 
         if not statistics:
             return jsonify({"message": "Statistics not found."}), 404  # Return error if statistics is not found
@@ -438,21 +448,19 @@ def get_statistics(u_id="test_user"):
             'quizzes_played': statistics.quizzes_played
         }
 
-        result.append(statistics_data)
-
-        return jsonify(result), 200  # Return user_settings in JSON format
+        return jsonify(statistics_data), 200  # Return user_settings in JSON format
 
     except Exception as e:
         print(f"Error: {e}")
         db.session.rollback()  # Rollback in case of error
-        return jsonify({"message": "Failed to get user settings"}), 500  # Return error if any issue occurs
+        return jsonify({"message": "Failed to get statistics"}), 500  # Return error if any issue occurs
 
 
 # Route to create a new user
 @app.route('/api/create_user', methods=['POST'])
 def create_user():
     try:
-        user_data = request.get_json()  # Get the quiz data from the request body
+        user_data = request.get_json()  # Get the user data from the request body
         if not user_data:
             return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
 
@@ -473,6 +481,20 @@ def create_user():
             email=email
         )
         db.session.add(new_user)
+        db.session.commit()
+
+        new_statistics = Statistics(
+            u_id=username,
+            correct_answers=0,
+            quizzes_won=0,
+            quizzes_played=0
+        )
+        new_user_settings = User_Settings(
+            u_set_id=username,
+            theme=False
+        )
+        db.session.add(new_statistics)
+        db.session.add(new_user_settings)
         db.session.commit()  # Commit the transaction
         return jsonify({"message": "User created successfully."}), 200  # Return success response
 
@@ -480,7 +502,6 @@ def create_user():
         print(f"Error creating User: {e}")
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "Failed to create User."}), 500  # Return error response
-
 # Route to log in
 @app.route('/api/log_in', methods=['POST'])
 def log_in():
@@ -560,6 +581,30 @@ def isloggedin():
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "Failed to log in."}), 500  # Return error response
 
+@app.route('/api/get_user', methods=['GET'])
+def get_user():
+    try:
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        user_data = {
+            'username': user.username,
+            'email': user.email,
+            'password': user.password
+        }
+
+        return jsonify(user_data), 200  # Return user_settings in JSON format
+
+    except Exception as e:
+        print(f"Error fetching username: {e}")
+        return jsonify({"message": "Failed to fetch username", "error": str(e)}), 500
+
 @app.route('/api/get_username', methods=['GET'])
 def get_username():
     try:
@@ -579,6 +624,7 @@ def get_username():
         return jsonify({"message": "Failed to fetch username", "error": str(e)}), 500
 
 
+
 ##################
 # RUN DEV SERVER #
 ##################
@@ -591,11 +637,16 @@ if __name__ == "__main__":
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
-        #for tests
-        #print("Adding test user...")
-        #users = User(username='test_user', password='test_password', email='fake@email.com', session_id='a')
-        #db.session.add(users)
-        #db.session.commit()
+        # for tests
+        '''
+        print("Adding test user...")
+        users = User(username='DemoUser', password='test_password', email='fake@email.com', session_id='a')
+        statistics = Statistics(u_id='DemoUser', correct_answers=123, quizzes_won=23, quizzes_played=42)
+        db.session.add(users)
+        db.session.commit()
+        db.session.add(statistics)
+        db.session.commit()
+        '''
 
         for answer in Answer.query.all():
             print(answer.a_id, answer.a_ans, answer.a_correct)
