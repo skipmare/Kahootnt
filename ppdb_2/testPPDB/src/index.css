@@ -5,7 +5,7 @@
 
   color-scheme: light dark;
   color: rgba(255, 255, 255, 0.87);
-  background-color: purple;
+  background-color: RGB(70,23,143);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -30,7 +30,7 @@ body {
   min-height: 100vh;
   background-image: url("assets/kabackground.png");
   background-position: center;
-
+  background-color:  RGB(70,23,143);
 }
 
 h1 {

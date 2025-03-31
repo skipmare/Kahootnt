@@ -143,10 +143,18 @@ async function makeSession({identifier, password}) {
             return "Mismatch of username/email and password";
         }
     } catch (error) {
-        console.error("Error logging in:", error);
-        return "Mismatch of username/email and password";
+            if (error.response) {
+                console.error(error.response.data.message || error.response.statusText);
+                return (error.response.data.message || error.response.statusText);
+            } else if (error.request) {
+                console.error("No response received from server");
+                return ("No response received from server");
+            } else {
+                console.error(error.message);
+                return (error.message);
+            }
+        }
     }
-}
 function getLink() {
     const location = useLocation();
     const currentPath = location.pathname;
@@ -182,7 +190,7 @@ export function Login() {
             console.log(document.cookie);
             navigate(url);  // Navigate to the next page after successful login
         } else {
-            setError("Mismatch of username/email and password");  // Show error message if login fails
+            setError(result);  // Show error message if login fails
         }
     }
 

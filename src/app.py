@@ -4,7 +4,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from config import config_data as config
 import psycopg
-from sqlalchemy import text
+from sqlalchemy import text, exists, or_
 from flask import session
 from flask_cors import cross_origin
 
@@ -464,14 +464,14 @@ def create_user():
             return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
 
         username = user_data.get("name")
-        email = user_data.get("email")
+        email = user_data.get("email").lower()
         password = user_data.get("password")
 
-        user = db.session.execute(db.select(User).filter_by(username=username)).first()
-        if user:
+        user_exists = db.session.query(exists().where(User.username == username)).scalar()
+        if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
-        user = db.session.execute(db.select(User).filter_by(email=email)).first()
-        if user:
+        user_exists = db.session.query(exists().where(User.email == email)).scalar()
+        if user_exists:
             return jsonify({"message": "email already taken!"}), 404  # Return error response
 
         new_user = User(
@@ -520,33 +520,23 @@ def log_in():
             return jsonify({"message": "missing password."}), 400  # Return error if no JSON is provided
         if not session_id:
             return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
-
         if missing_fields:
             return jsonify({
                 "message": "Missing required fields",
                 "fields": missing_fields
             }), 400
-        user = db.session.execute(db.select(User).filter_by(username=identifier)).scalar_one()
+        user_exists = db.session.query(exists().where(db.or_(User.username == identifier, User.email == identifier))).scalar()
+        if not user_exists:
+            return jsonify({"message": "User with identifier \""+identifier+"\" does not exist!"}), 404  # Return error response
+        thisuser = db.session.query(User).filter_by(username=identifier).first()
         #user = User.query.filter_by(username=identifier).first()
-        if not user:
-            print("email")
-            user = db.session.execute(db.select(User).filter_by(email=identifier)).scalar_one()
-        if not user:
-            return jsonify({"message": "User not found"}), 404  # Return error response
-        print(user.email)
-
-        if user.password!=password:
+        if not thisuser:
+            thisuser = db.session.query(User).filter_by(email=identifier).scalar_one()
+        if thisuser.password != password:
             return jsonify({"message": "Incorrect password"}), 401  # Return error response
-
-        user.session_id=session_id
+        thisuser.session_id = session_id
         db.session.commit()  # Commit the transaction
         print(session_id)
-        user2 = db.session.execute(db.select(User).filter_by(session_id=session_id)).scalar_one()
-        if user2:
-            print(user2.username)
-            print("yes")
-        else:
-            print("no")
 
         return jsonify({"message": "Logged in successfully."}), 200  # Return success response
 
