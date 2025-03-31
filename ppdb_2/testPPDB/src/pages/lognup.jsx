@@ -23,32 +23,97 @@ export function TextBox({query, text, setText, placeholder }) {
     </div>
   );
 }
-function PasswordBox({text, setText }){
-    const [type, setType] = useState('password');
-    const [buttext, setButtext] = useState('show');
+function PasswordBox({ text, setText, isSignup }) {
+    const [type, setType] = useState("password");
+    const [buttext, setButtext] = useState("show");
+    const [criteria, setCriteria] = useState({
+        length: false,
+        number: false,
+        special: false,
+        noSpaces: true
+    });
+    const [isFocused, setIsFocused] = useState(false); // Track focus state
+
     const handleToggle = () => {
-        if (type==='password'){
-            setType('text')
-            setButtext('hide')
+        if (type === "password") {
+            setType("text");
+            setButtext("hide");
         } else {
-            setType('password')
-            setButtext('show')
+            setType("password");
+            setButtext("show");
         }
-    }
-    const whitespace = "   ";
+    };
+
+    const handleChange = (e) => {
+        const value = e.target.value;
+        setText(value);
+        setCriteria({
+            length: value.length >= 8 && value.length <= 20,
+            number: /[0-9]/.test(value),
+            special: /[!@#$%^&*()_+\-={};':"\\|,.<>?/]/.test(value),
+            noSpaces: !/\s/.test(value)
+        });
+
+        // Show criteria box when typing starts and it's a signup
+        if (isSignup && value.length > 0) {
+            setShowCriteria(true);
+        }
+    };
+
+    const handleFocus = () => {
+        setIsFocused(true); // Field is focused
+        if (isSignup) {
+            setShowCriteria(true); // Show criteria when focused if it's a signup
+        }
+    };
+
+    const handleBlur = () => {
+        setIsFocused(false); // Field lost focus
+        if (isSignup) {
+            setShowCriteria(false); // Hide criteria when focus is lost
+        }
+    };
+
+    const showCriteriaBox = () => {
+        return !(criteria.length && criteria.number && criteria.special && criteria.noSpaces);
+    };
+
     return (
-     <p>
-         <label htmlFor="textbox">Password: </label>
-         <input
-              type={type}
-              placeholder="Password"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              autoComplete="current-password"
-         />
-         {whitespace}
-         <button onClick={handleToggle} id="tiny">{buttext}</button>
-     </p>
+        <div className="password-box-container">
+            <label htmlFor="textbox">Password: </label>
+            <input
+                type={type}
+                placeholder="Password"
+                value={text}
+                onChange={handleChange}
+                onFocus={handleFocus} // Track focus
+                onBlur={handleBlur} // Track blur
+                autoComplete="current-password"
+            />
+            <button onClick={handleToggle} className="password-toggle-btn">
+                {buttext}
+            </button>
+
+            {/* Floating Box - Show only if focused and criteria are not fully met */}
+            {isSignup && isFocused && showCriteriaBox() && (
+                <div className="password-criteria-box show">
+                    <ul className="password-criteria">
+                        <li className={criteria.length ? "green" : "red"}>
+                            8-20 characters
+                        </li>
+                        <li className={criteria.number ? "green" : "red"}>
+                            Contains a number
+                        </li>
+                        <li className={criteria.special ? "green" : "red"}>
+                            Contains a special character
+                        </li>
+                        <li className={criteria.noSpaces ? "green" : "red"}>
+                            No spaces
+                        </li>
+                    </ul>
+                </div>
+            )}
+        </div>
     );
 }
 async function makeSession({identifier, password}){
@@ -138,115 +203,86 @@ export function Login() {
   );
 }
 export function Signup() {
-    const navigate=useNavigate();
-      const thelink = getLink();
-
+    const navigate = useNavigate();
+    const [name, setName] = React.useState("");
+    const [password, setPassword] = React.useState("");
+    const [email, setEmail] = React.useState("");
+    const [error, setError] = React.useState("");
+    const thelink = getLink();
     const url = `/${thelink}`;
-    console.log(url)
-const [name, setName] = React.useState("");
-  const [password, setPassword] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [error, setError] = React.useState("");
-  const handleSignup = async ()=>{
 
-      if (name.length < 4) {
-          setError("Username must be at least 4 characters long!")
-          return;
-      }
-      else if (name.length > 15) {
-          setError("Username must be less than 15 characters long!")
-          return;
-      }
-      else if (!email.includes("@")||!email.includes(".")){
-          setError("Email must contain \"@\" and \".\"")
-          return;
-      }
-      else if (password.length < 8) {
-          setError("Password must be at least 8 characters long!")
-          return;
-      }
-      else if (password.length > 20) {
-          setError("Password must be less than 20 characters long!")
-          return;
-      }
-      else if (!(password.includes("0")||password.includes("1")
-      ||password.includes("2")||password.includes("3")
-      ||password.includes("4")||password.includes("5")
-      ||password.includes("6")||password.includes("7")
-      ||password.includes("8")||password.includes("9"))) {
-          setError("Password must contain a number!")
-          return;
-      }
-      else if (password.includes(" ")) {
-          setError("Password must not contain spaces!")
-          return;
-      }
-      else if (password.includes(" ")) {
-          setError("Password must not contain spaces!")
-          return;
-      }
-      else if (!(password.includes("&")||password.includes("-")
-      ||password.includes("!")||password.includes("{")
-      ||password.includes("}")||password.includes("@")
-      ||password.includes("/")||password.includes("\\")
-      ||password.includes("(")||password.includes(")")
-      ||password.includes("$")||password.includes("%")
-      ||password.includes(".")||password.includes("\'"))) {
-          setError("Password must one of the special characters: !, {, }, (, ), -, @, /, \\, ., &, $, %")
-          return;
-      }
-    console.log(url)
-    //backend linking, also log in
-    const userData = { name, password, email }
-    try {
-    const response = await axios.post("/api/create_user", userData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const handleSignup = async () => {
+        if (name.length < 4) {
+            setError("Username must be at least 4 characters long!");
+            return;
+        } else if (name.length > 15) {
+            setError("Username must be less than 15 characters long!");
+            return;
+        } else if (!email.includes("@") || !email.includes(".")) {
+            setError("Email must contain \"@\" and \".\"");
+            return;
+        } else if (password.length < 8) {
+            setError("Password must be at least 8 characters long!");
+            return;
+        } else if (password.length > 20) {
+            setError("Password must be less than 20 characters long!");
+            return;
+        } else if (!/[0-9]/.test(password)) {
+            setError("Password must contain a number!");
+            return;
+        } else if (password.includes(" ")) {
+            setError("Password must not contain spaces!");
+            return;
+        } else if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+            setError("Password must contain a special character!");
+            return;
+        }
 
-    if (response.status === 200) {
-      console.log(response.data.message);
-      let y = await makeSession({ identifier: name, password: password });
-      if(y === "success"){
-          console.log(document.cookie);
-          navigate(url)
-      }else {
-          setError(y);
-      }
-    } else {
-      console.error(response.data.message);
-    }
-  } catch (error) {
-    if (error.response) {
-        // The request was made and the server responded with a status code
-        setError(error.response.data.message || error.response.statusText);
-    } else if (error.request) {
-        // The request was made but no response was received
-        setError('No response received from server');
-    } else {
-        // Something happened in setting up the request
-        setError(error.message);
-    }
-  }
-  console.log(url)
-  }
-  const logurl=`/login${url}`;
+        const userData = { name, password, email };
+        try {
+            const response = await axios.post("/api/create_user", userData, {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
 
-  return (
-  <div>
-    <div>
-      <Header />
-    </div>
-    <section>
-      <h1>Sign up!</h1>
-      <TextBox query="username" text={name} setText={setName} placeholder="Ka Hootn't" />
-      <TextBox query="email" text={email} setText={setEmail} placeholder="kahoot@nt.com" />
-      <PasswordBox text={password} setText={setPassword} />
-      <button onClick={handleSignup}>Sign up!</button>
-      <p>{error}</p>
-      <p>Already have an account? <Link to={logurl}><button>Log in here!</button></Link></p>
-    </section>
-    </div>
-  );
+            if (response.status === 200) {
+                console.log(response.data.message);
+                let y = await makeSession({ identifier: name, password });
+                if (y === "success") {
+                    navigate(url);
+                } else {
+                    setError(y);
+                }
+            } else {
+                console.error(response.data.message);
+            }
+        } catch (error) {
+            if (error.response) {
+                setError(error.response.data.message || error.response.statusText);
+            } else if (error.request) {
+                setError("No response received from server");
+            } else {
+                setError(error.message);
+            }
+        }
+    };
+
+    const logurl = `/login${url}`;
+
+    return (
+        <div>
+            <Header />
+            <section>
+                <h1>Sign up!</h1>
+                <TextBox query="username" text={name} setText={setName} placeholder="Ka Hootn't" />
+                <TextBox query="email" text={email} setText={setEmail} placeholder="kahoot@nt.com" />
+                {/* Pass isSignup={true} here */}
+                <PasswordBox text={password} setText={setPassword} isSignup={true} />
+                <button onClick={handleSignup}>Sign up!</button>
+                <p>{error}</p>
+                <p>Already have an account? <Link to={logurl}><button>Log in here!</button></Link></p>
+            </section>
+        </div>
+    );
 }
