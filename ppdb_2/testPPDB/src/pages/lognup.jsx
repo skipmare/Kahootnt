@@ -116,36 +116,36 @@ function PasswordBox({ text, setText, isSignup }) {
         </div>
     );
 }
-async function makeSession({identifier, password}){
+async function makeSession({identifier, password}) {
     console.log(identifier)
-	let session_id = `${identifier}_${new Date().toLocaleString()}`;
-	console.log(session_id);
-	session_id=session_id.replace(/\//g,'');
-	session_id=session_id.replace(/\ /g,'');
-	session_id=session_id.replace(/,/g,'');
-	session_id=session_id.replace(/:/g,'');
-	console.log(session_id);
+    let session_id = `${identifier}_${new Date().toLocaleString()}`;
+    console.log(session_id);
+    session_id=session_id.replace(/\//g,'');
+    session_id=session_id.replace(/\ /g,'');
+    session_id=session_id.replace(/,/g,'');
+    session_id=session_id.replace(/:/g,'');
+    console.log(session_id);
 
-	const userData = { identifier, password, session_id }
+    const userData = { identifier, password, session_id };
     try {
-    const response = await axios.post("/api/log_in", userData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+        const response = await axios.post("/api/log_in", userData, {
+            headers: {
+                "Content-Type": "application/json",
+            },
+        });
 
-    if (response.status === 200) {
-      console.log(response.data.message);
-    } else {
-      console.log(response.data.message);
-      return response.data.message
+        if (response.status === 200) {
+            console.log(response.data.message);
+            document.cookie = `session_id=${encodeURIComponent(session_id)}; expires=Thu, 23 Mar 2035 12:00:00 UTC; path=/`;
+            return "success";
+        } else {
+            console.log(response.data.message);
+            return "Mismatch of username/email and password";
+        }
+    } catch (error) {
+        console.error("Error logging in:", error);
+        return "Mismatch of username/email and password";
     }
-  } catch (error) {
-    console.error("Error logging in:", error);
-    return response.data.message
-  }
-    document.cookie = `session_id=${encodeURIComponent(session_id)}; expires=Thu, 23 Mar 2035 12:00:00 UTC; path=/`;
-	return "success";
 }
 function getLink() {
     const location = useLocation();
@@ -161,46 +161,48 @@ function getLink() {
     return thelink
 }
 export function Login() {
-    const navigate=useNavigate();
+    const navigate = useNavigate();
 
-  const thelink = getLink();
-  const [nameormail, setNameormail] = React.useState("");
-  const [password, setPassword] = React.useState("");
-  const [error, setError] = React.useState("");
+    const thelink = getLink();
+    const [nameormail, setNameormail] = React.useState("");
+    const [password, setPassword] = React.useState("");
+    const [error, setError] = React.useState("");  // Error message state
 
-  const getCookieValue = (cookieName) => {
-    return document.cookie.split('; ').find(row => row.startsWith(`${cookieName}=`))?.split('=')[1];
-  };
+    const getCookieValue = (cookieName) => {
+        return document.cookie.split('; ').find(row => row.startsWith(`${cookieName}=`))?.split('=')[1];
+    };
 
-  const url = `/${thelink}`;
-  console.log(url)
+    const url = `/${thelink}`;
+    console.log(url)
 
- const handleLogin = async () => {
-   let y = await makeSession({ identifier: nameormail, password: password });
-   console.log(y)
-   if(y === "success"){
-       console.log(document.cookie);
-       navigate(url)
-   }else {
-       setError(y);
-   }
-   let x = getCookieValue("session_id");
- }
-  const sigurl=`/signup${url}`;
-  return (
-  <div>
-    <div>
-      <Header />
-    </div>
-    <section>
-      <h1>Log in!</h1>
-      <TextBox query="username or email" text={nameormail} setText={setNameormail} placeholder="Ka Hootn't" />
-      <PasswordBox text={password} setText={setPassword} />
-      <button onClick={handleLogin}>Log in!</button>
-      <p>Don't have an account? <Link to={sigurl}><button>Sign up here!</button></Link></p>
-    </section>
-    </div>
-  );
+    const handleLogin = async () => {
+        let result = await makeSession({ identifier: nameormail, password: password });
+        console.log(result);
+        if(result === "success") {
+            console.log(document.cookie);
+            navigate(url);  // Navigate to the next page after successful login
+        } else {
+            setError("Mismatch of username/email and password");  // Show error message if login fails
+        }
+    }
+
+    const sigurl = `/signup${url}`;
+
+    return (
+        <div>
+            <div>
+                <Header />
+            </div>
+            <section>
+                <h1>Log in!</h1>
+                <TextBox query="username or email" text={nameormail} setText={setNameormail} placeholder="Ka Hootn't" />
+                <PasswordBox text={password} setText={setPassword} />
+                <button onClick={handleLogin}>Log in!</button>
+                {error && <p style={{ color: 'red' }}>{error}</p>} {/* Display error message if login fails */}
+                <p>Don't have an account? <Link to={sigurl}><button>Sign up here!</button></Link></p>
+            </section>
+        </div>
+    );
 }
 export function Signup() {
     const navigate = useNavigate();
