@@ -623,6 +623,28 @@ def get_username():
         print(f"Error fetching username: {e}")
         return jsonify({"message": "Failed to fetch username", "error": str(e)}), 500
 
+@app.route('/api/delete_user', methods=['DELETE'])
+def delete_user():
+    try:
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        db.session.delete(user)
+        db.session.commit()
+
+        return jsonify({"message": "User deleted successfully"}), 200
+
+    except Exception as e:
+        print(f"Error deleting user: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Failed to delete user", "error": str(e)}), 500
+
 
 
 ##################
@@ -638,7 +660,7 @@ if __name__ == "__main__":
         db.create_all()  # Create database tables
 
         # for tests
-        '''
+
         print("Adding test user...")
         users = User(username='DemoUser', password='test_password', email='fake@email.com', session_id='a')
         statistics = Statistics(u_id='DemoUser', correct_answers=123, quizzes_won=23, quizzes_played=42)
@@ -646,7 +668,7 @@ if __name__ == "__main__":
         db.session.commit()
         db.session.add(statistics)
         db.session.commit()
-        '''
+
 
         for answer in Answer.query.all():
             print(answer.a_id, answer.a_ans, answer.a_correct)

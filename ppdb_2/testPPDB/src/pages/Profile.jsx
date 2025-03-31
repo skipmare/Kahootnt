@@ -53,7 +53,8 @@ export default function Profile() {
                 email: data2.email,
                 gamesPlayed: data.quizzes_played,
                 gamesWon: data.quizzes_won,
-                winRate: data.quizzes_played === 0 ? "0%" : (data.quizzes_won / data.quizzes_played * 100).toFixed(2) + "%",                correctAnswers: data.correct_answers,
+                winRate: data.quizzes_played === 0 ? "0%" : (data.quizzes_won / data.quizzes_played * 100).toFixed(2) + "%",
+                correctAnswers: data.correct_answers,
               });
 
               setEditableInfo({
@@ -77,9 +78,22 @@ export default function Profile() {
         setShowDeleteConfirmation(true);
       };
 
-      const confirmDelete = () => {
-        console.log("Account deleted"); // vervind met backend
-        navigate("/home");
+      const confirmDelete = async () => {
+        const session_id = getCookieValue("session_id");
+        if(!session_id) return;
+
+        try {
+            const response = await axios.delete(`/api/delete_user?session_id=${session_id}`);
+            if (response.status === 200) {
+              console.log("Account deleted");
+                navigate("/login");
+            }
+        else {
+            console.error("Failed to delete account:", response.data.message);
+            }
+        } catch (error) {
+            console.error("Error deleting account:", error);
+        }
         setShowDeleteConfirmation(false);
       };
 
