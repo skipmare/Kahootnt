@@ -119,7 +119,7 @@ const Header = () => {
             {showLogoutMenu && (
               <div className="popup">
                   <p>are you sure you want to log out?</p>
-                  <p><button onClick={handleCancel}>no</button> <button onClick={handleLogout}>yes</button></p>
+                  <p><button onClick={handleLogout} style={{backgroundColor: "green"}}>yes</button> <button onClick={handleCancel}  style={{backgroundColor: "red"}}>no</button></p>
               </div>
           )}
       </nav>
