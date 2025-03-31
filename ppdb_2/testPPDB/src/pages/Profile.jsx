@@ -122,41 +122,66 @@ export default function Profile() {
         setEmailError("");
       };
 
-      const handleSave = () => {
-        if (editableInfo.password) {
-          if (editableInfo.password !== editableInfo.confirmPassword) {
+      const handleSave = async () => {
+    if (editableInfo.password) {
+        if (editableInfo.password !== editableInfo.confirmPassword) {
             setPasswordError("Passwords don't match");
             return;
-          }
         }
+    }
 
-        if (!validateEmail(editableInfo.email)) {
-          setEmailError("Please enter a valid email address");
-          return;
+    if (!validateEmail(editableInfo.email)) {
+        setEmailError("Please enter a valid email address");
+        return;
+    }
+
+    // Reset errors and prepare data
+    setEditableInfo(prevInfo => ({
+        ...prevInfo,
+        password: "", // Do not send password if it is empty
+        confirmPassword: ""
+    }));
+
+    setPasswordError("");
+    setEmailError("");
+
+    // Send the updated information to the backend
+    const session_id = getCookieValue("session_id");  // Get session ID from cookies
+    if (!session_id) return;
+
+    try {
+        const response = await axios.put(`/api/update_user?session_id=${session_id}`, {
+            username: editableInfo.username,
+            email: editableInfo.email,
+            password: editableInfo.password || undefined, // Only include password if provided
+        });
+
+        if (response.status === 200) {
+            // Update the UI after successful update
+            setUserStats(prevStats => ({
+                ...prevStats,
+                username: editableInfo.username,
+                email: editableInfo.email,
+            }));
+            if (editableInfo.password) {
+                console.log("Password updated");
+            }
+            console.log("Profile updated:", editableInfo);
+
+            // Force page reload to refresh the state with updated data
+            window.location.reload();  // This reloads the current page
+
+        } else {
+            console.error("Failed to update user:", response.data.message);
         }
+    } catch (error) {
+        console.error("Error updating user data:", error);
+    }
 
-        setEditableInfo(prevInfo => ({
-          ...prevInfo,
-          password: "",
-          confirmPassword: ""
-        }));
+    setIsEditing(false);
+};
 
-        setPasswordError("");
-        setEmailError("");
-        setUserStats(prevStats => ({ //verbind met backend
-          ...prevStats,
-          username: editableInfo.username,
-          email: editableInfo.email,
-          password: "",
-        }));
 
-        if (editableInfo.password) {
-          console.log("Password updated");
-        }
-
-        console.log("Profile updated:", editableInfo);
-        setIsEditing(false);
-      };
 
       const handleResetStats = () => {
         console.log("Stats reset");
