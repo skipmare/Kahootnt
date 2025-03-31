@@ -386,7 +386,6 @@ def delete_quiz(quiz_id):
         print(f"Error: {e}")
         db.session.rollback()  # Rollback in case of error
         return jsonify({"message": "Failed to delete quiz."}), 500  # Return error if deletion fails
-
 # Function to drop all tables
 def drop_all():
     db.session.execute(text('DROP TABLE IF EXISTS answers CASCADE;'))
@@ -646,6 +645,49 @@ def delete_user():
         return jsonify({"message": "Failed to delete user", "error": str(e)}), 500
 
 
+@app.route('/api/update_user', methods=['PUT'])
+def update_user():
+    try:
+        print("Received PUT request for updating user.")
+
+        # Get session_id from request args
+        session_id = request.args.get('session_id')
+        print(f"Session ID received: {session_id}")
+
+        if not session_id:
+            print("Session ID is missing.")
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        # Query user by session_id
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            print(f"No user found with session_id: {session_id}")
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        # Get user data from request body
+        user_data = request.get_json()
+        print(f"User data received: {user_data}")
+
+        if not user_data:
+            print("Invalid JSON received.")
+            return jsonify({"message": "Invalid JSON"}), 400
+
+        # Update user data
+        user.username = user_data.get('username', user.username)
+        user.email = user_data.get('email', user.email)
+        user.password = user_data.get('password', user.password)
+
+        # Commit changes to the database
+        db.session.commit()
+        print(f"User {user.username} updated successfully.")
+
+        return jsonify({"message": "User updated successfully"}), 200
+
+    except Exception as e:
+        print(f"Error updating user: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Failed to update user", "error": str(e)}), 500
+
 
 ##################
 # RUN DEV SERVER #
@@ -653,24 +695,13 @@ def delete_user():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        db.reflect()
-        db.drop_all()
 
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
-        # for tests
-
-        print("Adding test user...")
-        users = User(username='DemoUser', password='test_password', email='fake@email.com', session_id='a')
-        statistics = Statistics(u_id='DemoUser', correct_answers=123, quizzes_won=23, quizzes_played=42)
-        db.session.add(users)
-        db.session.commit()
-        db.session.add(statistics)
-        db.session.commit()
 
 
-        for answer in Answer.query.all():
-            print(answer.a_id, answer.a_ans, answer.a_correct)
+        for user in User.query.all():
+            print(user.username, user.password, user.email)
 
     app.run(HOST, debug=DEBUG)
