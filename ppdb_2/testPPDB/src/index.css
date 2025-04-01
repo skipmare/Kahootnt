@@ -103,3 +103,9 @@ p a:hover {
 p a:active {
   color: RGB(70,23,143);
 } 
+
+#error {
+    color: red;
+    font-weight: bold;
+    background-color: #e2d4ff;
+}

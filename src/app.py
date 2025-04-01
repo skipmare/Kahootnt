@@ -4,7 +4,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from config import config_data as config
 import psycopg
-from sqlalchemy import text, exists, or_
+from sqlalchemy import text, exists, or_, func
 from flask import session
 from flask_cors import cross_origin
 
@@ -466,16 +466,13 @@ def create_user():
         username = user_data.get("name")
         email = user_data.get("email").lower()
         password = user_data.get("password")
-        regex=""
-        for character in username:
-            regex+="("+character.upper()+"|"+character.lower()+")"
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
-        user_exists = db.session.query(exists().where(User.username.regexp_match(regex))).scalar()
+        user_exists = db.session.query(exists().where(func.lower(User.username) == func.lower(username))).scalar()
         if user_exists:
-            existing=db.session.query(User).filter(User.username.regexp_match(regex)).first()
+            existing=db.session.query(User).filter(func.lower(User.username) == func.lower(username)).first()
             return jsonify({"message": "username too similar to existing username \""+existing.username+"\"!"}), 404  # Return error response
         user_exists = db.session.query(exists().where(User.email == email)).scalar()
         if user_exists:

@@ -23,7 +23,7 @@ export function TextBox({query, text, setText, placeholder }) {
     </div>
   );
 }
-function PasswordBox({ text, setText, isSignup }) {
+function PasswordBox({ text, setText, isSignup, conf, setConf }) {
     const [type, setType] = useState("password");
     const [buttext, setButtext] = useState("show");
     const [criteria, setCriteria] = useState({
@@ -74,6 +74,10 @@ function PasswordBox({ text, setText, isSignup }) {
         }
     };
 
+    const handleConfChange = (event) => {
+        setConf(event.target.value);
+    };
+
     const showCriteriaBox = () => {
         return !(criteria.length && criteria.number && criteria.special && criteria.noSpaces);
     };
@@ -90,6 +94,20 @@ function PasswordBox({ text, setText, isSignup }) {
                 onBlur={handleBlur} // Track blur
                 autoComplete="current-password"
             />
+            {isSignup && (
+                <div>
+                    <label htmlFor="textbox">Confirm Password: </label>
+                    <input
+                        type={type}
+                        placeholder="Password"
+                        value={conf}
+                        onChange={handleConfChange}
+                        onFocus={handleFocus} // Track focus
+                        onBlur={handleBlur} // Track blur
+                        autoComplete="current-password"
+                    />
+                </div>
+            )}
             <button onClick={handleToggle} className="password-toggle-btn">
                 {buttext}
             </button>
@@ -206,7 +224,7 @@ export function Login() {
                 <TextBox query="username or email" text={nameormail} setText={setNameormail} placeholder="Ka Hootn't" />
                 <PasswordBox text={password} setText={setPassword} />
                 <button onClick={handleLogin}>Log in!</button>
-                {error && <p style={{ color: 'red' }}>{error}</p>} {/* Display error message if login fails */}
+                {error && <p id="error">{error}</p>} {/* Display error message if login fails */}
                 <p>Don't have an account? <Link to={sigurl}><button>Sign up here!</button></Link></p>
             </section>
         </div>
@@ -216,6 +234,7 @@ export function Signup() {
     const navigate = useNavigate();
     const [name, setName] = React.useState("");
     const [password, setPassword] = React.useState("");
+    const [conf, setConf] = React.useState("");
     const [email, setEmail] = React.useState("");
     const [error, setError] = React.useState("");
     const thelink = getLink();
@@ -245,6 +264,9 @@ export function Signup() {
             return;
         } else if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
             setError("Password must contain a special character!");
+            return;
+        } else if (password!=conf){
+            setError("Password and Confirmation do not match!");
             return;
         }
 
@@ -288,9 +310,9 @@ export function Signup() {
                 <TextBox query="username" text={name} setText={setName} placeholder="Ka Hootn't" />
                 <TextBox query="email" text={email} setText={setEmail} placeholder="kahoot@nt.com" />
                 {/* Pass isSignup={true} here */}
-                <PasswordBox text={password} setText={setPassword} isSignup={true} />
+                <PasswordBox text={password} setText={setPassword} isSignup={true} conf={conf} setConf={setConf} />
                 <button onClick={handleSignup}>Sign up!</button>
-                <p>{error}</p>
+                {error && <p id="error">{error}</p>} {/* Display error message if login fails */}
                 <p>Already have an account? <Link to={logurl}><button>Log in here!</button></Link></p>
             </section>
         </div>
