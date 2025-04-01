@@ -466,10 +466,17 @@ def create_user():
         username = user_data.get("name")
         email = user_data.get("email").lower()
         password = user_data.get("password")
+        regex=""
+        for character in username:
+            regex+="("+character.upper()+"|"+character.lower()+")"
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
+        user_exists = db.session.query(exists().where(User.username.regexp_match(regex))).scalar()
+        if user_exists:
+            existing=db.session.query(User).filter(User.username.regexp_match(regex)).first()
+            return jsonify({"message": "username too similar to existing username \""+existing.username+"\"!"}), 404  # Return error response
         user_exists = db.session.query(exists().where(User.email == email)).scalar()
         if user_exists:
             return jsonify({"message": "email already taken!"}), 404  # Return error response
