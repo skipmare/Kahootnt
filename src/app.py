@@ -6,6 +6,7 @@ from config import config_data as config
 import psycopg
 from sqlalchemy import text, exists, or_, func
 from flask import session
+from flask_mail import Mail, Message
 from flask_cors import cross_origin
 
 # Set up debug mode and host configuration
@@ -29,6 +30,16 @@ db_port = config['db_port']
 db_name = config['db_name']
 app.config['SQLALCHEMY_DATABASE_URI'] = f'postgresql://{db_username}:{db_password}@{db_host}:{db_port}/{db_name}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False  # Disable modification tracking to save resources
+
+# Configure mail
+app.config['MAIL_SERVER']=config['MAIL_SERVER']
+app.config['MAIL_PORT'] = config['MAIL_PORT']
+app.config['MAIL_USERNAME'] = config['MAIL_USERNAME']
+app.config['MAIL_PASSWORD'] = config['MAIL_PASSWORD']
+app.config['MAIL_USE_TLS'] = config['MAIL_USE_TLS']
+app.config['MAIL_USE_SSL'] = config['MAIL_USE_SSL']
+app.config['MAIL_DEFAULT_SENDER'] = config['MAIL_DEFAULT_SENDER']
+mail = Mail(app)
 
 # Initialize the SQLAlchemy object to interact with the database
 db = SQLAlchemy(app)
@@ -464,9 +475,24 @@ def create_user():
             username=username,
             password=password,
             email=email,
-            user_id = get_next_user_id()
+            user_id = uid
         )
         db.session.add(new_user)
+
+        msg = Message(
+            subject="Welcome to Kahootnt!",
+            recipients=[email],
+        )
+
+        msg.html = ("<h1>Dear " + username + ", Welcome to Kahootnt!<h1>"
+                    + "<p><a href=\"http://team9.ua-ppdb.me/browse\">Browse some Quizzes</a>"
+                    + " or <a href=\"http://team9.ua-ppdb.me/create-quiz\">create your own!</a><br><br>"
+                    + "With love, the Kahootnt team</p>")
+        try:
+            mail.send(msg)
+        except Exception:
+            return jsonify({"message": "e-mail failed"}), 500  # Return error response
+
         db.session.commit()
 
         new_statistics = Statistics(
@@ -487,7 +513,7 @@ def create_user():
     except Exception as e:
         print(f"Error creating User: {e}")
         db.session.rollback()  # Rollback transaction in case of error
-        return jsonify({"message": "Failed to create User."}), 500  # Return error response
+        return jsonify({"message": "failed to create user"}), 500  # Return error response
 # Route to log in
 @app.route('/api/log_in', methods=['POST'])
 def log_in():
@@ -630,7 +656,6 @@ def delete_user():
         print(f"Error deleting user: {e}")
         db.session.rollback()
         return jsonify({"message": "Failed to delete user", "error": str(e)}), 500
-
 
 @app.route('/api/update_user', methods=['PUT'])
 def update_user():

@@ -318,3 +318,13 @@ export function Signup() {
         </div>
     );
 }
+
+export function Confirm() {
+    return (
+        <div>
+            <Header />
+            <p>Confirm Page</p>
+            <p>page is under construction!</p>
+        </div>
+        );
+    }
