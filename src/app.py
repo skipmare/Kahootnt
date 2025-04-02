@@ -470,13 +470,13 @@ def create_user():
         db.session.commit()
 
         new_statistics = Statistics(
-            u_id=username,
+            u_id=new_user.user_id,
             correct_answers=0,
             quizzes_won=0,
             quizzes_played=0
         )
         new_user_settings = User_Settings(
-            u_set_id=username,
+            u_set_id=new_user.user_id,
             theme=False
         )
         db.session.add(new_statistics)
@@ -692,10 +692,7 @@ if __name__ == "__main__":
 
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
-        new_user = User(username="test_user", email="test_user@example.com", password="password123",
-                        session_id="some_session_id")
-        db.session.add(new_user)
-        db.session.commit()  # Commit to the database
+
 
 
     app.run(HOST, debug=DEBUG)
