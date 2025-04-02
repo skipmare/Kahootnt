@@ -285,7 +285,7 @@ export default function Profile() {
                     ) : (
                       <div className={styles["edit-buttons"]}>
                         <button className={`${styles["button"]} ${styles["green-btn"]}`} onClick={() => handleSave()}>️✅ Save</button>
-                        <button className={styles["button"]} onClick={() => cancelEdit()}>️❌ Cancel</button>
+                        <button className={`${styles["button"]} ${styles["blue-btn"]}`} onClick={() => cancelEdit()}>️❌ Cancel</button>
                       </div>
                     )}
                   </div>

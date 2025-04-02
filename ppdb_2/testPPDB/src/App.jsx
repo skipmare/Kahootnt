@@ -12,6 +12,7 @@ import MyQuizzes from "./pages/MyQuizzes.jsx";
 import BrowseQuizzes  from "./pages/BrowseQuizzes.jsx";
 import Join from "./pages/join.jsx";
 import Profile from "./pages/Profile.jsx";
+import Leaderboard from "./pages/leaderboard.jsx";
 
 function Redir({thelink}) {
 
@@ -72,6 +73,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
         <Route path="/create-quiz" element={<CreateQuiz />} />
         <Route path="/my-quizzes" element={<MyQuizzes />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
 
       </Routes>
     </Router>
