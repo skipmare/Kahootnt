@@ -10,6 +10,7 @@ export default function Profile() {
       const [isEditing, setIsEditing] = React.useState(false);
       const [passwordError, setPasswordError] = React.useState("");
       const [emailError, setEmailError] = React.useState("");
+      const [usernameError, setUsernameError] = React.useState("");
       const navigate = useNavigate();
 
       const [userStats, setUserStats] = React.useState({
@@ -120,18 +121,19 @@ export default function Profile() {
         })
         setPasswordError("");
         setEmailError("");
+        setUsernameError("");
       };
 
       const handleSave = async () => {
-    if (editableInfo.password) {
-        if (editableInfo.password !== editableInfo.confirmPassword) {
-            setPasswordError("Passwords don't match");
-            return;
-        }
+
+    if (!validateUsername(editableInfo.username)) {
+        return;
     }
 
     if (!validateEmail(editableInfo.email)) {
-        setEmailError("Please enter a valid email address");
+        return;
+    }
+    if (!validatePassword(editableInfo.password, editableInfo.confirmPassword)) {
         return;
     }
 
@@ -200,10 +202,75 @@ export default function Profile() {
         setShowResetConfirmation(false);
       };
 
+      const validateUsername = (username) => {
+        if (username.length < 4) {
+          setUsernameError("Username must be at least 4 characters long!")
+          return false;
+        }
+        else if (username.length > 15) {
+          setUsernameError("Username must be less than 15 characters long!")
+          return false;
+        }
+        else {
+          setUsernameError("")
+          return true;
+        }
+      }
+
       const validateEmail = (email) => {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email);
+        if (!email.includes("@")||!email.includes(".")){
+          setEmailError("Email must contain \"@\" and \".\"")
+          return false;
+        } else {
+          setEmailError("")
+          return true;
+        }
       };
+
+      const validatePassword = (password, confirmPassword) => {
+        if (password.length === 0) {
+          setPasswordError("")
+          return true;
+        }
+        else if (password.length < 8) {
+          setPasswordError("Password must be at least 8 characters long!")
+          return false;
+        }
+        else if (password.length > 20) {
+          setPasswordError("Password must be less than 20 characters long!")
+          return false;
+        }
+        else if (!(password.includes("0")||password.includes("1")
+          ||password.includes("2")||password.includes("3")
+          ||password.includes("4")||password.includes("5")
+          ||password.includes("6")||password.includes("7")
+          ||password.includes("8")||password.includes("9"))) {
+            setPasswordError("Password must contain a number!")
+            return false;
+        }
+        else if (password.includes(" ")) {
+          setPasswordError("Password must not contain spaces!")
+          return false ;
+        }
+        else if (!(password.includes("&")||password.includes("-")
+          ||password.includes("!")||password.includes("{")
+          ||password.includes("}")||password.includes("@")
+          ||password.includes("/")||password.includes("\\")
+          ||password.includes("(")||password.includes(")")
+          ||password.includes("$")||password.includes("%")
+          ||password.includes(".")||password.includes("\'"))) {
+          setPasswordError("Password must one of the special characters: !, {, }, (, ), -, @, /, \\, ., &, $, %")
+          return false;
+        }
+        else if (password !== confirmPassword) {
+          setPasswordError("Passwords don't match!")
+          return false;
+        }
+        else {
+          setPasswordError("")
+          return true;
+        }
+      }
 
       return(
             <div>
@@ -230,6 +297,11 @@ export default function Profile() {
                           <span className={styles["settings-value"]}>{userStats.username}</span>
                         )}
                       </div>
+                      {isEditing && usernameError && (
+                        <div className={styles["settings-item"]} style={{color: "red"}}>
+                          {usernameError}
+                        </div>
+                      )}
                       <div className={styles["settings-item"]}>
                         <span className={styles["settings-label"]}>Email</span>
                         {isEditing ? (
