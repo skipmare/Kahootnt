@@ -259,7 +259,7 @@ def get_Browse_Quizzes():
         if not user:
             return jsonify({"message": "Invalid session ID"}), 400
 
-        current_user_id = user.username  # Use the user's ID to query quizzes
+        current_user_id = user.user_id  # Use the user's ID to query quizzes
 
         # Query quizzes where public=True OR the quiz owner is the current user
         quizzes = Quiz.query.filter(
