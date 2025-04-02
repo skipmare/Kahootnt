@@ -709,14 +709,18 @@ def update_user():
 @app.route('/api/check_username', methods=['GET'])
 def check_username():
     username = request.args.get('username')  # Get the 'username' from query parameters
+    session_id = request.args.get('session_id')
+    if not session_id:
+        return jsonify({"message": "Session ID is missing"}), 400
 
+    user_id = User.query.filter_by(session_id=session_id).first().user_id
     if not username:
         return jsonify({"error": "Username is required"}), 400
 
     # Query the database to check if the username exists
     user = User.query.filter_by(username=username).first()
 
-    if user:
+    if user and user.user_id != user_id:
         # Username exists
         return jsonify({"exists": True}), 200
     else:
@@ -745,17 +749,21 @@ def check_current_password():
         print(f"Error checking password: {e}")
         return jsonify({"message": "Failed to check password", "error": str(e)}), 500
 
+
+
+
 ##################
 # RUN DEV SERVER #
 ##################
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        db.reflect()
-        db.drop_all()
+        db.drop_all()  # Optional - if you want to start
+        db.create_all()  # Optional - if you want to start
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
-
+        for user in User.query.all():
+            print(user.user_id, user.username, user.email, user.password)
 
     app.run(HOST, debug=DEBUG)
