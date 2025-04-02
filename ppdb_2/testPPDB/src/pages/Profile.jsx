@@ -133,6 +133,7 @@ export default function Profile() {
     if (!validateEmail(editableInfo.email)) {
         return;
     }
+
     if (!validatePassword(editableInfo.password, editableInfo.confirmPassword)) {
         return;
     }
@@ -147,41 +148,55 @@ export default function Profile() {
     setPasswordError("");
     setEmailError("");
 
-    // Send the updated information to the backend
-    const session_id = getCookieValue("session_id");  // Get session ID from cookies
-    if (!session_id) return;
-
+    // Check if the username already exists
     try {
-        const response = await axios.put(`/api/update_user?session_id=${session_id}`, {
-            username: editableInfo.username,
-            email: editableInfo.email,
-            password: editableInfo.password || undefined, // Only include password if provided
-        });
+        const usernameCheckResponse = await axios.get(`/api/check_username?username=${editableInfo.username}`);
 
-        if (response.status === 200) {
-            // Update the UI after successful update
-            setUserStats(prevStats => ({
-                ...prevStats,
+        if (usernameCheckResponse.status === 200 && usernameCheckResponse.data.exists) {
+            alert("This username is already taken. Please choose another one.");
+            return;  // Stop the save process if the username is taken
+        }
+
+        // Send the updated information to the backend
+        const session_id = getCookieValue("session_id");  // Get session ID from cookies
+        if (!session_id) return;
+
+        try {
+            const response = await axios.put(`/api/update_user?session_id=${session_id}`, {
                 username: editableInfo.username,
                 email: editableInfo.email,
-            }));
-            if (editableInfo.password) {
-                console.log("Password updated");
+                password: editableInfo.password || undefined, // Only include password if provided
+            });
+
+            if (response.status === 200) {
+                // Update the UI after successful update
+                setUserStats(prevStats => ({
+                    ...prevStats,
+                    username: editableInfo.username,
+                    email: editableInfo.email,
+                }));
+                if (editableInfo.password) {
+                    console.log("Password updated");
+                }
+                console.log("Profile updated:", editableInfo);
+
+                // Force page reload to refresh the state with updated data
+                window.location.reload();  // This reloads the current page
+
+            } else {
+                console.error("Failed to update user:", response.data.message);
             }
-            console.log("Profile updated:", editableInfo);
-
-            // Force page reload to refresh the state with updated data
-            window.location.reload();  // This reloads the current page
-
-        } else {
-            console.error("Failed to update user:", response.data.message);
+        } catch (error) {
+            console.error("Error updating user data:", error);
         }
+
     } catch (error) {
-        console.error("Error updating user data:", error);
+        console.error("Error checking username:", error);
     }
 
     setIsEditing(false);
 };
+
 
 
 
@@ -338,10 +353,10 @@ export default function Profile() {
                         <div className={styles["settings-item"]}>
                           <span className={styles["settings-label"]}>Confirm Password</span>
                           <input
-                            type="password"
+                            type="new password"
                             value={editableInfo.confirmPassword}
                             onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
-                            placeholder="Confirm password"
+                            placeholder="Confirm new password"
                             className={styles["settings-value"]}
                           />
                         </div>

@@ -680,6 +680,45 @@ def update_user():
         db.session.rollback()
         return jsonify({"message": "Failed to update user", "error": str(e)}), 500
 
+# API endpoint to check if username exists
+@app.route('/api/check_username', methods=['GET'])
+def check_username():
+    username = request.args.get('username')  # Get the 'username' from query parameters
+
+    if not username:
+        return jsonify({"error": "Username is required"}), 400
+
+    # Query the database to check if the username exists
+    user = User.query.filter_by(username=username).first()
+
+    if user:
+        # Username exists
+        return jsonify({"exists": True}), 200
+    else:
+        # Username does not exist
+        return jsonify({"exists": False}), 200
+
+@app.route('/api/check_current_password', methods=['GET'])
+def check_current_password():
+    try:
+        session_id = request.args.get('session_id')
+        password = request.args.get('password')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        if user.password == password:
+            return jsonify({"message": "Password is correct"}), 200
+        else:
+            return jsonify({"message": "Password is incorrect"}), 401
+
+    except Exception as e:
+        print(f"Error checking password: {e}")
+        return jsonify({"message": "Failed to check password", "error": str(e)}), 500
 
 ##################
 # RUN DEV SERVER #
@@ -687,8 +726,7 @@ def update_user():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        db.reflect()
-        db.drop_all()
+
 
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
