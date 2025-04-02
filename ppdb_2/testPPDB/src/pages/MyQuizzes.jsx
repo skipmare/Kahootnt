@@ -21,34 +21,35 @@ export default function MyQuizzes() {
 
   // Fetch quizzes from backend
   useEffect(() => {
-    const fetchQuizzes = async () => {
-      const session_id = getCookieValue("session_id"); // Get session_id from cookies
+  const fetchQuizzes = async () => {
+    const session_id = getCookieValue("session_id"); // Get session_id from cookies
 
-      if (!session_id) {
-        alert("You must be logged in to view your quizzes.");
-        return;
-      }
+    if (!session_id) {
+      alert("You must be logged in to view your quizzes.");
+      return;
+    }
 
-      try {
-        const response = await axios.get(`/api/get_my_quizzes?session_id=${session_id}`);
-        const formattedQuizzes = response.data.map((quiz, idx) => ({
-          id: quiz.id || idx,
-          name: quiz.name,
-          isPublic: quiz.isPublic || false,
-          questions: quiz.questions.map((q) => ({
-            question: q.question,
-            options: q.answers,
-            answer: q.correctAnswer,
-          })),
-        }));
-        setQuizzes(formattedQuizzes);
-      } catch (error) {
-        console.error("Error fetching quizzes:", error);
-      }
-    };
+    try {
+      const response = await axios.get(`/api/get_my_quizzes?session_id=${session_id}`);
+      const formattedQuizzes = response.data.map((quiz, idx) => ({
+        id: quiz.quiz_id || idx, // Update to match backend field names
+        name: quiz.quiz_name,
+        isPublic: quiz.isPublic || false,
+        questions: quiz.questions.map((q) => ({
+          question: q.question_text, // Update to match backend field names
+          options: q.answers.map((a) => a.answer_text), // Answer options
+          answer: q.correctAnswer, // Correct answer
+        })),
+      }));
+      setQuizzes(formattedQuizzes);
+    } catch (error) {
+      console.error("Error fetching quizzes:", error);
+    }
+  };
 
-    fetchQuizzes();
-  }, []);
+  fetchQuizzes();
+}, []);
+
 
   const handleEdit = (quizId) => {
     const quizToEdit = quizzes.find((q) => q.id === quizId);

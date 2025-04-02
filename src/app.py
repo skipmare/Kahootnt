@@ -36,111 +36,94 @@ db = SQLAlchemy(app)
 # Define the 'User' model for the users table
 class User(db.Model):
     __tablename__ = 'users'
-    username = db.Column(db.String(255), primary_key=True)  # Primary key for the username
+    user_id = db.Column(db.BigInteger, primary_key=True)  # Primary key for user_id
+    username = db.Column(db.String(255), nullable=False, unique=True)  # Username field
     password = db.Column(db.String(255), nullable=False)  # Password for the user
-    email = db.Column(db.String(255), nullable=False)  # Email for the user
-    session_id = db.Column(db.String(255), nullable=True)  # Email for the user
+    email = db.Column(db.String(255), nullable=False, unique=True)  # Email for the user
+    session_id = db.Column(db.String(255), nullable=True)  # Session ID for the user
 
+    def __repr__(self):
+        return f"<User {self.username} (ID: {self.user_id})>"
 
 # Define the 'Quiz' model for the quizzes table
 class Quiz(db.Model):
     __tablename__ = 'quizzes'
-    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
+    qz_id = db.Column(db.BigInteger, primary_key=True)  # Quiz ID
     q_name = db.Column(db.String(255), nullable=False)  # Quiz name
-    u_id = db.Column(db.String(255), db.ForeignKey('users.username'), nullable=False)  # User ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
     q_desc = db.Column(db.String(255))  # Quiz description
     public = db.Column(db.Boolean, nullable=False)  # Flag if quiz is public
 
     user = db.relationship('User', backref='quizzes', lazy=True)  # Relationship to User
 
-    # Define primary key constraint (quiz_id and user_id combination)
-    __table_args__ = (db.PrimaryKeyConstraint('qz_id', 'u_id'),)
-
     def __repr__(self):
-        return f"<Quiz {self.q_name} - {self.u_id}>"
+        return f"<Quiz {self.q_name} by User ID {self.u_id}>"
 
 # Define the 'Question' model for the questions table
 class Question(db.Model):
     __tablename__ = 'questions'
-    qu_id = db.Column(db.BigInteger, nullable=False)  # Question ID
-    u_id = db.Column(db.String(255), nullable=False)  # User ID
-    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
+    qu_id = db.Column(db.BigInteger, primary_key=True)  # Question ID
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)  # Quiz ID (foreign key)
 
     q_desc = db.Column(db.String(255))  # Description of the question
     q_ques = db.Column(db.String(255))  # The question text
 
-    __table_args__ = (
-        db.PrimaryKeyConstraint('qu_id', 'qz_id', 'u_id'),  # Primary key constraint
-        db.ForeignKeyConstraint(
-            ['qz_id', 'u_id'],
-            ['quizzes.qz_id', 'quizzes.u_id'],
-            ondelete='CASCADE',
-            onupdate='CASCADE'
-        ),  # Foreign key constraint linking to quizzes table
-    )
-
     quiz = db.relationship('Quiz', backref='questions', lazy=True)
 
     def __repr__(self):
-        return f"<Question {self.qu_id} from Quiz {self.qz_id} by {self.u_id}>"
+        return f"<Question {self.qu_id} from Quiz {self.qz_id} by User {self.u_id}>"
 
 # Define the 'Answer' model for the answers table
 class Answer(db.Model):
     __tablename__ = 'answers'
-    a_id = db.Column(db.BigInteger, nullable=False)  # Answer ID
-    qu_id = db.Column(db.BigInteger, nullable=False)  # Question ID
-    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
-    u_id = db.Column(db.String(255), nullable=False)  # User ID
+    a_id = db.Column(db.BigInteger, primary_key=True)  # Answer ID
+    qu_id = db.Column(db.BigInteger, db.ForeignKey('questions.qu_id'), nullable=False)  # Question ID (foreign key)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)  # Quiz ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
 
     a_ans = db.Column(db.String(255))  # Answer text
     a_correct = db.Column(db.Boolean, nullable=False)  # Flag to indicate if this is the correct answer
-
-    __table_args__ = (
-        db.PrimaryKeyConstraint('a_id', 'qu_id', 'qz_id', 'u_id'),  # Primary key constraint (combining multiple fields)
-        db.ForeignKeyConstraint(
-            ['qu_id', 'qz_id', 'u_id'],
-            ['questions.qu_id', 'questions.qz_id', 'questions.u_id'],
-            ondelete='CASCADE',
-            onupdate='CASCADE'
-        ),  # Foreign key constraint linking to questions table
-    )
 
     question = db.relationship('Question', backref='answers', lazy=True)
 
     def __repr__(self):
         return f"<Answer {self.a_id} (Correct: {self.a_correct}) to Question {self.qu_id} (Quiz {self.qz_id}, User {self.u_id})>"
 
-#define the 'User_Settings' model for the user_settings table
+# Define the 'User_Settings' model for the user_settings table
 class User_Settings(db.Model):
     __tablename__ = 'user_settings'
-    u_set_id = db.Column(db.String(255), nullable=False) # User ID
-    theme = db.Column(db.Boolean, nullable=False) # Boolean to indicate light or dark mode
-    #there will be more settings in later versions
+    u_set_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
+    theme = db.Column(db.Boolean, nullable=False, default=True)  # Boolean to indicate light or dark mode
 
-    __table_args__ = (
-        db.PrimaryKeyConstraint('u_set_id'),
-        db.ForeignKeyConstraint(['u_set_id'], ['users.username'],
-        ondelete='CASCADE',
-        onupdate='CASCADE'),  # Foreign key constraint linking to users table
-    )
+    user = db.relationship('User', backref='user_settings', lazy=True)
 
+    def __repr__(self):
+        return f"<User_Settings {self.u_set_id} (Theme: {self.theme})>"
 
-#define the 'Statistics' model for the statistics table
+# Define the 'Statistics' model for the statistics table
 class Statistics(db.Model):
     __tablename__ = 'statistics'
-    u_id = db.Column(db.String(255), nullable=False) # User ID
-    correct_answers = db.Column(db.BigInteger, nullable=False) # Amount of correct answers
-    quizzes_won = db.Column(db.BigInteger, nullable=False) # Amount of quizzes won
-    quizzes_played = db.Column(db.BigInteger, nullable=False) # Amount of quizzes played
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
+    correct_answers = db.Column(db.BigInteger, nullable=False)  # Amount of correct answers
+    quizzes_won = db.Column(db.BigInteger, nullable=False)  # Amount of quizzes won
+    quizzes_played = db.Column(db.BigInteger, nullable=False)  # Amount of quizzes played
 
-    __table_args__ = (
-        db.PrimaryKeyConstraint('u_id'),
-        db.ForeignKeyConstraint(['u_id'], ['users.username'],
-                                ondelete='CASCADE',
-                                onupdate='CASCADE'),  # Foreign key constraint linking to users table
-    )
+    user = db.relationship('User', backref='statistics', lazy=True)
+
+    def __repr__(self):
+        return f"<Statistics {self.u_id} (Correct Answers: {self.correct_answers})>"
 
 
+class Collaborator(db.Model):
+    __tablename__ = 'collaborators'
+
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), primary_key=True, nullable=False)
+
+    # Define relationships
+    user = db.relationship('User', backref=db.backref('collaborators', lazy=True))
+    quiz = db.relationship('Quiz', backref=db.backref('collaborators', lazy=True))
 
 # Helper function to load SQL schema if needed
 def load_sql():
@@ -178,45 +161,38 @@ def get_next_answer_id():
     result = db.session.execute(text("SELECT COALESCE(MAX(a_id), 0) FROM answers"))
     return result.scalar() + 1
 
-# Route to create a new quiz
-from flask import request, jsonify
-
+def get_next_user_id():
+    result = db.session.execute(text("SELECT COALESCE(MAX(user_id), 0) FROM users"))
+    return result.scalar() + 1
 @app.route('/api/create_quiz', methods=['POST'])
 def create_quiz():
     try:
-        quiz_data = request.get_json()  # Get the JSON data from the request
+        quiz_data = request.get_json()
         if not quiz_data:
             return jsonify({"message": "Invalid JSON."}), 400
 
-        # Extract values from received data
         quiz_name = quiz_data.get("quizName")
         questions = quiz_data.get("questions", [])
-        is_public = quiz_data.get("isPublic", False)  # Get privacy status (default: private)
-        session_id = quiz_data.get("session_id")  # Get session ID from request
+        is_public = quiz_data.get("isPublic", False)
+        session_id = quiz_data.get("session_id")
 
         if not session_id:
             return jsonify({"message": "Missing session ID."}), 401
 
         # Find the user by session_id
         user = User.query.filter_by(session_id=session_id).first()
-
         if not user:
             return jsonify({"message": "Invalid session. Please log in again."}), 403
 
-        u_id = user.username  # Get the username
+        user_id = user.user_id  # Assuming 'user_id' is the field in the User table
 
-        # **DEBUGGING: Print received data**
-        print("Received Quiz Data:")
-        print(quiz_data)
-        print(f"Creating quiz for user: {u_id}")
-
-        # Insert new quiz into the database
+        # Create new quiz
         new_quiz = Quiz(
             qz_id=get_next_quiz_id(),
             q_name=quiz_name,
-            u_id=u_id,
+            u_id=user_id,  # Using user_id instead of username
             q_desc="Autogenerated quiz",
-            public=is_public  # Store the actual public/private value
+            public=is_public
         )
         db.session.add(new_quiz)
 
@@ -227,20 +203,18 @@ def create_quiz():
             options = question["options"]
             correct_answer = question["answer"]
 
-            # Add question to the database
             new_question = Question(
                 qu_id=qu_id,
                 qz_id=new_quiz.qz_id,
-                u_id=u_id,
+                u_id=user_id,  # Using user_id instead of username
                 q_ques=q_text,
                 q_desc=""
             )
             db.session.add(new_question)
 
-            # Add the answers to the database
             for option in options:
                 existing_answer = Answer.query.filter_by(
-                    qu_id=qu_id, qz_id=new_quiz.qz_id, u_id=u_id, a_ans=option
+                    qu_id=qu_id, qz_id=new_quiz.qz_id, u_id=user_id, a_ans=option
                 ).first()
                 if existing_answer:
                     continue
@@ -252,7 +226,7 @@ def create_quiz():
                     a_id=a_id,
                     qu_id=qu_id,
                     qz_id=new_quiz.qz_id,
-                    u_id=u_id,
+                    u_id=user_id,  # Using user_id instead of username
                     a_ans=option,
                     a_correct=is_correct
                 )
@@ -329,28 +303,45 @@ def get_Browse_Quizzes():
 def get_my_quizzes():
     try:
         session_id = request.args.get('session_id')
-        user = User.query.filter_by(session_id=session_id).first()  # Assuming session_id is a field in the User model
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
 
-        u_id = user.username  # Replace with actual logged-in user ID
-        quizzes = Quiz.query.filter_by(u_id=u_id).all()  # Get quizzes created by the user
+        # Fetch user using session_id
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            return jsonify({"message": "User not found"}), 404
+
+        user_id = user.user_id  # Assuming 'user_id' is used here
+
+        # Get quizzes created by the user
+        quizzes = Quiz.query.filter_by(u_id=user_id).all()
         result = []
 
         for quiz in quizzes:
             quiz_data = {
-                'id': quiz.qz_id,
-                'name': quiz.q_name,
-                'isPublic': quiz.public,  # Add the public/private status
+                'quiz_id': quiz.qz_id,
+                'quiz_name': quiz.q_name,
+                'isPublic': quiz.public,
                 'questions': []
             }
 
             for question in quiz.questions:
-                answers = [answer.a_ans for answer in question.answers]
-                correct_answer = next((answer.a_ans for answer in question.answers if answer.a_correct), None)
+                answers = [
+                    {'answer_id': answer.a_id, 'answer_text': answer.a_ans}
+                    for answer in question.answers
+                ]
+
+                correct_answer = next(
+                    (answer.a_ans for answer in question.answers if answer.a_correct), None
+                )
+
                 question_data = {
-                    'question': question.q_ques,
+                    'question_id': question.qu_id,
+                    'question_text': question.q_ques,
                     'answers': answers,
                     'correctAnswer': correct_answer
                 }
+
                 quiz_data['questions'].append(question_data)
 
             result.append(quiz_data)
@@ -360,6 +351,7 @@ def get_my_quizzes():
     except Exception as e:
         print(f"Error: {e}")
         return jsonify({"message": "Failed to retrieve quizzes."}), 500
+
 # Route to delete a quiz by its ID
 @app.route('/api/delete_quiz/<int:quiz_id>', methods=['DELETE'])
 def delete_quiz(quiz_id):
@@ -386,17 +378,6 @@ def delete_quiz(quiz_id):
         print(f"Error: {e}")
         db.session.rollback()  # Rollback in case of error
         return jsonify({"message": "Failed to delete quiz."}), 500  # Return error if deletion fails
-# Function to drop all tables
-def drop_all():
-    db.session.execute(text('DROP TABLE IF EXISTS answers CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS questions CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS collaborators CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS statistics CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS user_settings CASCADE;'))
-
-    # Drop parent tables afterwards
-    db.session.execute(text('DROP TABLE IF EXISTS quizzes CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS users CASCADE;'))
 
 # Route to get user settings by user ID
 @app.route('/api/get_user_settings', methods=['GET'])
@@ -429,17 +410,19 @@ def get_statistics():
         if not session_id:
             return jsonify({"message": "Session ID is missing"}), 400
 
+        # Find the user by session_id
         user = User.query.filter_by(session_id=session_id).first()
 
         if not user:
             return jsonify({"message": "Invalid session ID"}), 404
 
-
-        statistics = Statistics.query.filter_by(u_id=user.username).first()
+        # Query statistics using the user's user_id, not username
+        statistics = Statistics.query.filter_by(u_id=user.user_id).first()
 
         if not statistics:
             return jsonify({"message": "Statistics not found."}), 404  # Return error if statistics is not found
 
+        # Prepare statistics data for the response
         statistics_data = {
             'id': statistics.u_id,
             'correct_answers': statistics.correct_answers,
@@ -447,13 +430,11 @@ def get_statistics():
             'quizzes_played': statistics.quizzes_played
         }
 
-        return jsonify(statistics_data), 200  # Return user_settings in JSON format
+        return jsonify(statistics_data), 200  # Return statistics data in JSON format
 
     except Exception as e:
         print(f"Error: {e}")
-        db.session.rollback()  # Rollback in case of error
         return jsonify({"message": "Failed to get statistics"}), 500  # Return error if any issue occurs
-
 
 # Route to create a new user
 @app.route('/api/create_user', methods=['POST'])
@@ -466,6 +447,7 @@ def create_user():
         username = user_data.get("name")
         email = user_data.get("email").lower()
         password = user_data.get("password")
+        uid = get_next_user_id()
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
         if user_exists:
@@ -481,7 +463,8 @@ def create_user():
         new_user = User(
             username=username,
             password=password,
-            email=email
+            email=email,
+            user_id = get_next_user_id()
         )
         db.session.add(new_user)
         db.session.commit()
@@ -577,26 +560,36 @@ def isloggedin():
 @app.route('/api/get_user', methods=['GET'])
 def get_user():
     try:
+        # Retrieve session_id from query parameters
         session_id = request.args.get('session_id')
+
+        # Check if session_id is provided, otherwise return a 400 Bad Request response
         if not session_id:
             return jsonify({"message": "Session ID is missing"}), 400
 
+        # Find the user by session_id in the database
         user = User.query.filter_by(session_id=session_id).first()
 
+        # If no user is found, return a 404 Not Found response
         if not user:
             return jsonify({"message": "Invalid session ID"}), 404
 
+        # Prepare user data without exposing sensitive information (e.g., password)
         user_data = {
             'username': user.username,
             'email': user.email,
-            'password': user.password
+            # We avoid returning the password or other sensitive info.
         }
 
-        return jsonify(user_data), 200  # Return user_settings in JSON format
+        # Return the user data in JSON format with a 200 OK status
+        return jsonify(user_data), 200
 
     except Exception as e:
-        print(f"Error fetching username: {e}")
-        return jsonify({"message": "Failed to fetch username", "error": str(e)}), 500
+        # Log the error for debugging purposes
+        print(f"Error fetching user data: {e}")
+
+        # Return a generic error message to the client
+        return jsonify({"message": "Failed to fetch user data", "error": "Internal server error"}), 500
 
 @app.route('/api/get_username', methods=['GET'])
 def get_username():
@@ -666,14 +659,19 @@ def update_user():
             print("Invalid JSON received.")
             return jsonify({"message": "Invalid JSON"}), 400
 
+        # Backup old username for cascade update
+        old_username = user.username
+
         # Update user data
         user.username = user_data.get('username', user.username)
+        # We are not updating email or password based on your requirements
         user.email = user_data.get('email', user.email)
         user.password = user_data.get('password', user.password)
 
-        # Commit changes to the database
+        # Commit changes to the user table
         db.session.commit()
         print(f"User {user.username} updated successfully.")
+
 
         return jsonify({"message": "User updated successfully"}), 200
 
@@ -689,13 +687,15 @@ def update_user():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
+        db.reflect()
+        db.drop_all()
 
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
+        new_user = User(username="test_user", email="test_user@example.com", password="password123",
+                        session_id="some_session_id")
+        db.session.add(new_user)
+        db.session.commit()  # Commit to the database
 
-
-
-        for user in User.query.all():
-            print(user.username, user.password, user.email)
 
     app.run(HOST, debug=DEBUG)

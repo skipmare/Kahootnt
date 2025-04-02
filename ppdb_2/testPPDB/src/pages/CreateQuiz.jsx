@@ -56,183 +56,181 @@ export default function CreateQuiz() {
     );
   };
 
-const getCookieValue = (cookieName) => {
+  // Function to remove a question
+  const removeQuestion = (qIndex) => {
+    setQuestions((prevQuestions) =>
+      prevQuestions.filter((_, index) => index !== qIndex)
+    );
+  };
+
+  const getCookieValue = (cookieName) => {
     return document.cookie.split('; ')
       .find(row => row.startsWith(`${cookieName}=`))
       ?.split('=')[1];
   };
 
-const handleSubmit = async () => {
-  if (!quizName.trim()) {
-    alert("Quiz name cannot be empty.");
-    return;
-  }
-
-  for (let i = 0; i < questions.length; i++) {
-    const q = questions[i];
-
-    if (!q.question.trim()) {
-      alert(`Question ${i + 1} cannot be empty.`);
+  const handleSubmit = async () => {
+    if (!quizName.trim()) {
+      alert("Quiz name cannot be empty.");
       return;
     }
 
-    for (let j = 0; j < q.options.length; j++) {
-      if (!q.options[j].trim()) {
-        alert(`All options for Question ${i + 1} must be filled.`);
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+
+      if (!q.question.trim()) {
+        alert(`Question ${i + 1} cannot be empty.`);
+        return;
+      }
+
+      for (let j = 0; j < q.options.length; j++) {
+        if (!q.options[j].trim()) {
+          alert(`All options for Question ${i + 1} must be filled.`);
+          return;
+        }
+      }
+
+      // Identify duplicate options
+      const optionCounts = q.options.reduce((acc, option) => {
+        acc[option] = (acc[option] || 0) + 1;
+        return acc;
+      }, {});
+
+      const duplicates = Object.keys(optionCounts).filter((option) => optionCounts[option] > 1);
+
+      if (duplicates.length > 0) {
+        alert(`Question ${i + 1} has duplicate options: ${duplicates.join(", ")}`);
+        return;
+      }
+
+      if (!q.answer.trim()) {
+        alert(`Please select a correct answer for Question ${i + 1}.`);
+        return;
+      }
+
+      if (!q.options.includes(q.answer)) {
+        alert(`The selected correct answer for Question ${i + 1} is invalid.`);
         return;
       }
     }
 
-    // Identify duplicate options
-    const optionCounts = q.options.reduce((acc, option) => {
-      acc[option] = (acc[option] || 0) + 1;
-      return acc;
-    }, {});
+    const session_id = getCookieValue("session_id");
 
-    const duplicates = Object.keys(optionCounts).filter((option) => optionCounts[option] > 1);
-
-    if (duplicates.length > 0) {
-      alert(`Question ${i + 1} has duplicate options: ${duplicates.join(", ")}`);
+    if (!session_id) {
+      alert("You must be logged in to create a quiz.");
       return;
     }
 
-    if (!q.answer.trim()) {
-      alert(`Please select a correct answer for Question ${i + 1}.`);
-      return;
+    const quizData = { quizName, questions, isPublic, session_id };
+
+    try {
+      const response = await axios.post("/api/create_quiz", quizData, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.status === 200) {
+        console.log(response.data.message);
+        setSubmittedQuiz(quizName);
+        setQuizName("");
+        setQuestions([]);
+        setShowForm(false);
+      } else {
+        console.error(response.data.message);
+      }
+    } catch (error) {
+      console.error("Error submitting quiz:", error);
     }
-
-    if (!q.options.includes(q.answer)) {
-      alert(`The selected correct answer for Question ${i + 1} is invalid.`);
-      return;
-    }
-  }
-
-  const session_id = getCookieValue("session_id");
-
-  if (!session_id) {
-    alert("You must be logged in to create a quiz.");
-    return;
-  }
-
-  const quizData = { quizName, questions, isPublic, session_id };
-
-  try {
-    const response = await axios.post("/api/create_quiz", quizData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (response.status === 200) {
-      console.log(response.data.message);
-      setSubmittedQuiz(quizName);
-      setQuizName("");
-      setQuestions([]);
-      setShowForm(false);
-    } else {
-      console.error(response.data.message);
-    }
-  } catch (error) {
-    console.error("Error submitting quiz:", error);
-  }
-};
-
-
-
+  };
 
   return (
+    <div className="quiz-container">
+      <div className="headwrapper">
+        <Header />
+      </div>
+      <div className="quiz-card">
+        {!showForm && (
+          <button onClick={createNewQuiz} className="create-quiz-btn">
+            Create New Quiz
+          </button>
+        )}
 
-      <div className="quiz-container">
-        {/* Wrap the header with a wrapper div */}
-        <div className="headwrapper">
-          <Header/>
-        </div>
-        <div className="quiz-card">
-          {!showForm && (
-              <button onClick={createNewQuiz} className="create-quiz-btn">
-                Create New Quiz
-              </button>
-          )}
+        {showForm && (
+          <>
+            <h2 className="quiz-title">Create a Quiz</h2>
+            <input
+              type="text"
+              placeholder="Enter Quiz Name"
+              value={quizName}
+              onChange={(e) => setQuizName(e.target.value)}
+              className="quiz-input"
+            />
 
-          {showForm && (
-              <>
-                <h2 className="quiz-title">Create a Quiz</h2>
+            <div className="privacy-toggle">
+              <span style={{ color: isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747" }}>
+                Private
+              </span>
+              <label className="switch">
                 <input
-                    type="text"
-                    placeholder="Enter Quiz Name"
-                    value={quizName}
-                    onChange={(e) => setQuizName(e.target.value)}
-                    className="quiz-input"
+                  type="checkbox"
+                  checked={isPublic}
+                  onChange={() => setIsPublic(!isPublic)}
                 />
-
-
-                <div className="privacy-toggle">
-                <span style={{color: isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
-                  Private
-                </span>
-                  <label className="switch">
-                    <input
-                        type="checkbox"
-                        checked={isPublic}
-                        onChange={() => setIsPublic(!isPublic)}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                  <span style={{color: isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
-                  Public
-                </span>
-                </div>
-
-                {questions.map((q, qIndex) => (
-                    <QuestionInput
-                        key={qIndex}
-                        qIndex={qIndex}
-                        question={q}
-                        updateQuestion={updateQuestion}
-                        updateOption={updateOption}
-                        setCorrectAnswer={setCorrectAnswer}
-                    />
-
-
-                ))}
-                <button onClick={addQuestion} className="add-question-btn">
-                  + Add Question
-                </button>
-                {questions.length > 0 && (
-                    <button onClick={handleSubmit} className="submit-btn">
-                      Submit Quiz
-                    </button>
-                )}
-
-              </>
-
-          )}
-        </div>
-        <button onClick={() => navigate("/manager")} className="go-back-btn">
-          ⬅ Go Back
-        </button>
-
-        {submittedQuiz && (
-            <div className="popup">
-              <p>Quiz "{submittedQuiz}" submitted successfully!</p>
-              <button onClick={() => setSubmittedQuiz(null)}>Close</button>
+                <span className="slider"></span>
+              </label>
+              <span style={{ color: isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)" }}>
+                Public
+              </span>
             </div>
+
+            {questions.map((q, qIndex) => (
+              <QuestionInput
+                key={qIndex}
+                qIndex={qIndex}
+                question={q}
+                updateQuestion={updateQuestion}
+                updateOption={updateOption}
+                setCorrectAnswer={setCorrectAnswer}
+                removeQuestion={removeQuestion} // Pass the remove function
+              />
+            ))}
+            <button onClick={addQuestion} className="add-question-btn">
+              + Add Question
+            </button>
+            {questions.length > 0 && (
+              <button onClick={handleSubmit} className="submit-btn">
+                Submit Quiz
+              </button>
+            )}
+          </>
         )}
       </div>
+      <button onClick={() => navigate("/manager")} className="go-back-btn">
+        ⬅ Go Back
+      </button>
+
+      {submittedQuiz && (
+        <div className="popup">
+          <p>Quiz "{submittedQuiz}" submitted successfully!</p>
+          <button onClick={() => setSubmittedQuiz(null)}>Close</button>
+        </div>
+      )}
+    </div>
   );
 }
 
 // QuestionInput component
 function QuestionInput({
-                         qIndex,
-                         question,
-                         updateQuestion,
-                         updateOption,
-                         setCorrectAnswer,
-                       }) {
+  qIndex,
+  question,
+  updateQuestion,
+  updateOption,
+  setCorrectAnswer,
+  removeQuestion, // Accept removeQuestion as a prop
+}) {
   return (
-      <div className="question-block">
-
+    <div className="question-block">
       <textarea
         placeholder={`Question ${qIndex + 1}`}
         value={question.question}
@@ -250,6 +248,12 @@ function QuestionInput({
           setCorrectAnswer={setCorrectAnswer}
         />
       ))}
+      <button
+        onClick={() => removeQuestion(qIndex)} // Add the remove button functionality
+        className="remove-question-btn"
+      >
+        Remove
+      </button>
     </div>
   );
 }
