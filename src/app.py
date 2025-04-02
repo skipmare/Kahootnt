@@ -749,6 +749,28 @@ def check_current_password():
         print(f"Error checking password: {e}")
         return jsonify({"message": "Failed to check password", "error": str(e)}), 500
 
+@app.route('/api/check_email', methods=['GET'])
+def check_email():
+    try:
+        email = request.args.get('email')
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user_id = User.query.filter_by(session_id=session_id).first().user_id
+        if not email:
+            return jsonify({"message": "Email is missing"}), 400
+
+        user = User.query.filter_by(email=email).first()
+
+        if user and user.user_id != user_id:
+            return jsonify({"exists": True}), 200
+        else:
+            return jsonify({"exists": False}), 200
+
+    except Exception as e:
+        print(f"Error checking email: {e}")
+        return jsonify({"message": "Failed to check email", "error": str(e)}), 500
 
 
 
@@ -758,8 +780,6 @@ def check_current_password():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        db.drop_all()  # Optional - if you want to start
-        db.create_all()  # Optional - if you want to start
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 

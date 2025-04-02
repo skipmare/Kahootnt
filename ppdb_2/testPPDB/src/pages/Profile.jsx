@@ -129,101 +129,94 @@ export default function Profile() {
       };
 
       const handleSave = async () => {
+  if (!validateUsername(editableInfo.username)) return;
+  if (!validateEmail(editableInfo.email)) return;
+  if (!validatePassword(editableInfo.password, editableInfo.confirmPassword)) return;
 
-    if (!validateUsername(editableInfo.username)) {
-        return;
-    }
-
-    if (!validateEmail(editableInfo.email)) {
-        return;
-    }
-
-    if (!validatePassword(editableInfo.password, editableInfo.confirmPassword)) {
-        return;
-    }
-// If user is changing password, validate current password
-if (editableInfo.password.length > 0) {
+  // If user is changing password, validate current password
+  if (editableInfo.password.length > 0) {
     if (!editableInfo.currentPassword) {
-        setPasswordError("Please enter your current password to set a new one.");
-        return;
+      setPasswordError("Please enter your current password to set a new one.");
+      return;
     }
 
     const session_id = getCookieValue("session_id");
 
     try {
-        const checkResponse = await axios.get(
-            `/api/check_current_password?session_id=${session_id}&password=${editableInfo.currentPassword}`
-        );
+      const checkResponse = await axios.get(
+        `/api/check_current_password?session_id=${session_id}&password=${editableInfo.currentPassword}`
+      );
 
-        if (checkResponse.status !== 200) {
-            setPasswordError("Current password is incorrect.");
-            return;
-        }
-    } catch (err) {
-        console.error("Password verification failed:", err);
-        setPasswordError("Failed to verify current password.");
+      if (checkResponse.status !== 200) {
+        setPasswordError("Current password is incorrect.");
         return;
+      }
+    } catch (err) {
+      console.error("Password verification failed:", err);
+      setPasswordError("Failed to verify current password.");
+      return;
     }
-}
+  }
 
-    // Reset errors and prepare data
-    setEditableInfo(prevInfo => ({
-        ...prevInfo,
-        password: "", // Do not send password if it is empty
-        confirmPassword: ""
-    }));
+  // Reset errors and prepare data
+  setEditableInfo(prevInfo => ({
+    ...prevInfo,
+    password: "",
+    confirmPassword: ""
+  }));
+  setPasswordError("");
+  setEmailError("");
 
-    setPasswordError("");
-    setEmailError("");
+  const session_id = getCookieValue("session_id");
+  if (!session_id) return;
 
-    // Check if the username already exists
-    try {
-        const usernameCheckResponse = await axios.get(`/api/check_username?username=${editableInfo.username}&session_id=${getCookieValue("session_id")}`);
-
-        if (usernameCheckResponse.status === 200 && usernameCheckResponse.data.exists) {
-            alert("This username is already taken. Please choose another one.");
-            return;  // Stop the save process if the username is taken
-        }
-
-        // Send the updated information to the backend
-        const session_id = getCookieValue("session_id");  // Get session ID from cookies
-        if (!session_id) return;
-
-        try {
-            const response = await axios.put(`/api/update_user?session_id=${session_id}`, {
-                username: editableInfo.username,
-                email: editableInfo.email,
-                password: editableInfo.password || undefined, // Only include password if provided
-            });
-
-            if (response.status === 200) {
-                // Update the UI after successful update
-                setUserStats(prevStats => ({
-                    ...prevStats,
-                    username: editableInfo.username,
-                    email: editableInfo.email,
-                }));
-                if (editableInfo.password) {
-                    console.log("Password updated");
-                }
-                console.log("Profile updated:", editableInfo);
-
-                // Force page reload to refresh the state with updated data
-                window.location.reload();  // This reloads the current page
-
-            } else {
-                console.error("Failed to update user:", response.data.message);
-            }
-        } catch (error) {
-            console.error("Error updating user data:", error);
-        }
-
-    } catch (error) {
-        console.error("Error checking username:", error);
+  try {
+    // Check if the username already exists (excluding current)
+    const usernameCheckResponse = await axios.get(
+      `/api/check_username?username=${editableInfo.username}&session_id=${session_id}`
+    );
+    if (usernameCheckResponse.status === 200 && usernameCheckResponse.data.exists) {
+      alert("This username is already taken. Please choose another one.");
+      return;
     }
 
-    setIsEditing(false);
+    // ✅ Check if the email already exists (excluding current)
+    const emailCheckResponse = await axios.get(
+      `/api/check_email?email=${editableInfo.email}&session_id=${session_id}`
+    );
+    if (emailCheckResponse.status === 200 && emailCheckResponse.data.exists) {
+      alert("This email is already in use. Please choose another one.");
+      return;
+    }
+
+    // Proceed to update
+    const response = await axios.put(`/api/update_user?session_id=${session_id}`, {
+      username: editableInfo.username,
+      email: editableInfo.email,
+      password: editableInfo.password || undefined
+    });
+
+    if (response.status === 200) {
+      setUserStats(prevStats => ({
+        ...prevStats,
+        username: editableInfo.username,
+        email: editableInfo.email
+      }));
+      if (editableInfo.password) {
+        console.log("Password updated");
+      }
+      console.log("Profile updated:", editableInfo);
+      window.location.reload(); // Refresh state
+    } else {
+      console.error("Failed to update user:", response.data.message);
+    }
+  } catch (error) {
+    console.error("Error during profile update:", error);
+  }
+
+  setIsEditing(false);
 };
+
 
 
 
