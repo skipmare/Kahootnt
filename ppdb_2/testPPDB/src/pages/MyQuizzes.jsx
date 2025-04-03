@@ -11,6 +11,7 @@ export default function MyQuizzes() {
   const [editingQuizId, setEditingQuizId] = useState(null);
   const [editingQuizData, setEditingQuizData] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [deletedQuestionIds, setDeletedQuestionIds] = useState([]);
 
   // Function to get session_id from cookies
   const getCookieValue = (cookieName) => {
@@ -32,15 +33,29 @@ export default function MyQuizzes() {
     try {
       const response = await axios.get(`/api/get_my_quizzes?session_id=${session_id}`);
       const formattedQuizzes = response.data.map((quiz, idx) => ({
-        id: quiz.quiz_id || idx, // Update to match backend field names
-        name: quiz.quiz_name,
-        isPublic: quiz.isPublic || false,
-        questions: quiz.questions.map((q) => ({
-          question: q.question_text, // Update to match backend field names
-          options: q.answers.map((a) => a.answer_text), // Answer options
-          answer: q.correctAnswer, // Correct answer
-        })),
-      }));
+  id: quiz.quiz_id || idx,
+  name: quiz.quiz_name,
+  isPublic: quiz.isPublic || false,
+  questions: quiz.questions.map((q) => {
+    const options = q.answers.map((a) => ({
+      id: a.answer_id,
+      text: a.answer_text,
+    }));
+
+    // Find the ID of the correct answer by matching text
+    const correctAnswerId = options.find(
+      (opt) => opt.text === q.correctAnswer
+    )?.id;
+
+    return {
+      id: q.question_id,
+      question: q.question_text,
+      options,
+      answerId: correctAnswerId,
+    };
+  }),
+}));
+
       setQuizzes(formattedQuizzes);
     } catch (error) {
       console.error("Error fetching quizzes:", error);
@@ -52,13 +67,15 @@ export default function MyQuizzes() {
 
 
   const handleEdit = (quizId) => {
-    const quizToEdit = quizzes.find((q) => q.id === quizId);
-    setEditingQuizId(quizId);
-    setEditingQuizData({
-      ...quizToEdit,
-      isPublic: quizToEdit.isPublic || false // Ensure isPublic is set
-    });
-  };
+  const quizToEdit = quizzes.find((q) => q.id === quizId);
+  setEditingQuizId(quizId);
+  setDeletedQuestionIds([]); // ✅ Clear deleted IDs when starting new edit
+  setEditingQuizData({
+    ...quizToEdit,
+    isPublic: quizToEdit.isPublic || false,
+  });
+};
+
 
   const handleDelete = async (quizId) => {
     const isConfirmed = window.confirm("Are you sure you want to delete this quiz?");
@@ -84,11 +101,14 @@ export default function MyQuizzes() {
     }
 };
 
-
-  const handleSave = async () => {
-  // Step 1: Validate the quiz data
+const handleSave = async () => {
   if (!editingQuizData.name.trim()) {
     alert("Quiz name cannot be empty.");
+    return;
+  }
+
+  if (editingQuizData.questions.length === 0) {
+    alert("Quiz must contain at least one question.");
     return;
   }
 
@@ -101,38 +121,33 @@ export default function MyQuizzes() {
     }
 
     for (let j = 0; j < q.options.length; j++) {
-      if (!q.options[j].trim()) {
+      if (!q.options[j].text.trim()) {
         alert(`All options for Question ${i + 1} must be filled.`);
         return;
       }
     }
 
-    // Step 2: Check for duplicate options
-    const optionCounts = q.options.reduce((acc, option) => {
-      acc[option] = (acc[option] || 0) + 1;
-      return acc;
-    }, {});
+    const optionTexts = q.options.map((opt) => opt.text.trim());
+    const duplicateOptions = optionTexts.filter(
+      (text, idx) => optionTexts.indexOf(text) !== idx
+    );
 
-    const duplicates = Object.keys(optionCounts).filter((option) => optionCounts[option] > 1);
-
-    if (duplicates.length > 0) {
-      alert(`Question ${i + 1} has duplicate options: ${duplicates.join(", ")}`);
+    if (duplicateOptions.length > 0) {
+      alert(`Question ${i + 1} has duplicate options.`);
       return;
     }
 
-    // Step 3: Ensure there is a valid answer and it exists in the options
-    if (!q.answer.trim()) {
+    if (!q.answerId) {
       alert(`Please select a correct answer for Question ${i + 1}.`);
       return;
     }
 
-    if (!q.options.includes(q.answer)) {
-      alert(`The selected correct answer for Question ${i + 1} is invalid.`);
+    if (!q.options.some((opt) => opt.id === q.answerId)) {
+      alert(`Correct answer for Question ${i + 1} is not among options.`);
       return;
     }
   }
 
-  // Step 4: Get the session ID to confirm the user is logged in
   const session_id = getCookieValue("session_id");
 
   if (!session_id) {
@@ -140,77 +155,108 @@ export default function MyQuizzes() {
     return;
   }
 
-  // Step 5: Prepare the quiz data for submission
-  const quizData = {
-    quizName: editingQuizData.name,
-    questions: editingQuizData.questions.map((q) => ({
-      question: q.question,
-      options: q.options,
-      answer: q.answer,
-    })),
-    isPublic: editingQuizData.isPublic,
-    session_id, // Include session_id
-  };
-
-  // Step 6: Make API request to save the quiz
   try {
-    const createResponse = await axios.post("/api/create_quiz", quizData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const payload = {
+      session_id,
+      quiz_id: editingQuizId,
+      quiz_name: editingQuizData.name,
+      is_public: editingQuizData.isPublic,
+      questions: editingQuizData.questions.map((q) => ({
+        question_id: q.id,
+        question_text: q.question,
+        correct_answer_id: q.answerId,
+        answers: q.options.map((opt) => ({
+          answer_id: opt.id,
+          answer_text: opt.text,
+        })),
+      })),
+    };
 
-    if (createResponse.status === 200) {
-      // Step 7: If the quiz is created successfully, delete the old quiz and refresh the page
-      await axios.delete(`/api/delete_quiz/${editingQuizData.id}`, {
+    console.log("Submitting quiz payload:", payload);
+
+    await axios.put("/api/update_quiz", payload);
+
+    for (const questionId of deletedQuestionIds) {
+      await axios.delete(`/api/delete_question/${questionId}`, {
         headers: {
           "Authorization": `Bearer ${session_id}`,
         },
       });
-
-      setTimeout(() => {
-        window.location.reload();
-      }, 100);
-
-      alert("Quiz updated successfully.");
     }
+
+    setDeletedQuestionIds([]);
+
+    alert("Quiz updated successfully!");
+    setEditingQuizId(null);
+    setEditingQuizData(null);
+
+    window.location.reload();
   } catch (error) {
     console.error("Failed to update quiz:", error);
-    alert("There was an error updating your quiz.");
+    alert("Error saving the quiz. Please try again.");
   }
 };
 
 
 
+
+
   const handleChangeQuestion = (index, value) => {
-    const updatedQuestions = [...editingQuizData.questions];
-    updatedQuestions[index].question = value;
-    setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
+  const updatedQuestions = [...editingQuizData.questions];
+  updatedQuestions[index].question = value;
+  setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
+};
+
+const handleChangeOption = (qIndex, oIndex, value) => {
+  const updatedQuestions = [...editingQuizData.questions];
+  updatedQuestions[qIndex].options[oIndex].text = value;
+  setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
+};
+
+const handleSetCorrectAnswer = (qIndex, answerId) => {
+  const updatedQuestions = [...editingQuizData.questions];
+  updatedQuestions[qIndex].answerId = answerId;
+  setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
+};
+
+const handleRemoveQuestion = (qIndex) => {
+  const questionToRemove = editingQuizData.questions[qIndex];
+
+  // Track the ID if it exists (i.e., it's from the database)
+  if (questionToRemove.id) {
+    setDeletedQuestionIds((prev) => [...prev, questionToRemove.id]);
+  }
+
+  // Remove from current editing state
+  const updatedQuestions = [...editingQuizData.questions];
+  updatedQuestions.splice(qIndex, 1);
+
+  setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
+};
+
+ const handleAddQuestion = () => {
+  const newQuestionId = Date.now(); // Temp unique question ID
+  const baseAnswerId = newQuestionId + 1;
+
+  const newQuestion = {
+    id: null, // Important: Let backend know it's a new question
+    question: "",
+    options: [
+      { id: baseAnswerId + 0, text: "" },
+      { id: baseAnswerId + 1, text: "" },
+      { id: baseAnswerId + 2, text: "" },
+      { id: baseAnswerId + 3, text: "" },
+    ],
+    answerId: null,
   };
 
-  const handleChangeOption = (qIndex, oIndex, value) => {
-    const updatedQuestions = [...editingQuizData.questions];
-    updatedQuestions[qIndex].options[oIndex] = value;
-    setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
-  };
+  setEditingQuizData((prevData) => ({
+    ...prevData,
+    questions: [...prevData.questions, newQuestion],
+  }));
+};
 
-  const handleSetCorrectAnswer = (qIndex, value) => {
-    const updatedQuestions = [...editingQuizData.questions];
-    updatedQuestions[qIndex].answer = value;
-    setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
-  };
 
-  const handleAddQuestion = () => {
-    const newQuestion = {
-      question: "",
-      options: ["", "", "", ""],
-      answer: "",
-    };
-    setEditingQuizData({
-      ...editingQuizData,
-      questions: [...editingQuizData.questions, newQuestion],
-    });
-  };
 
   const handleQuizNameChange = (value) => {
     setEditingQuizData({ ...editingQuizData, name: value });
@@ -306,33 +352,40 @@ export default function MyQuizzes() {
               </div>
 
               {editingQuizData.questions.map((q, qIndex) => (
-                <div key={qIndex} className="question-block">
+                  <div key={qIndex} className="question-block">
                   <textarea
-                    placeholder={`Question ${qIndex + 1}`}
-                    value={q.question}
-                    onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
-                    className="question-input"
+                      placeholder={`Question ${qIndex + 1}`}
+                      value={q.question}
+                      onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
+                      className="question-input"
                   />
 
-                  {q.options.map((option, optIndex) => (
-                    <div key={optIndex} className="option-row">
-                      <input
-                        type="radio"
-                        name={`correct-${qIndex}`}
-                        checked={q.answer === option}
-                        onChange={() => handleSetCorrectAnswer(qIndex, option)}
-                        className="option-radio"
-                      />
-                      <input
-                        type="text"
-                        placeholder={`Option ${optIndex + 1}`}
-                        value={option}
-                        onChange={(e) => handleChangeOption(qIndex, optIndex, e.target.value)}
-                        className="option-input"
-                      />
-                    </div>
-                  ))}
-                </div>
+                    {q.options.map((option, optIndex) => (
+                        <div key={optIndex} className="option-row">
+                          <input
+                              type="radio"
+                              name={`correct-${qIndex}`}
+                              checked={q.answerId === option.id}
+                              onChange={() => handleSetCorrectAnswer(qIndex, option.id)}
+                              className="option-radio"
+                          />
+                          <input
+                              type="text"
+                              placeholder={`Option ${optIndex + 1}`}
+                              value={option.text}
+                              onChange={(e) => handleChangeOption(qIndex, optIndex, e.target.value)}
+                              className="option-input"
+                          />
+
+                        </div>
+                    ))}
+                    <button
+                        onClick={() => handleRemoveQuestion(qIndex)} // Add the remove button functionality
+                        className="remove-question-btn"
+                    >
+                      Remove
+                    </button>
+                  </div>
               ))}
 
               <button onClick={handleAddQuestion} className="add-question-btn">

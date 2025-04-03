@@ -480,7 +480,7 @@ def create_user():
         db.session.add(new_user)
 
         msg = Message(
-            subject="Welcome to Kahootnt!",
+            subject="Welcome to Kahootn't!",
             recipients=[email],
         )
 
@@ -780,15 +780,133 @@ def check_email():
         return jsonify({"message": "Failed to check email", "error": str(e)}), 500
 
 
+@app.route('/api/update_quiz', methods=['PUT'])
+def update_quiz():
+    try:
+        data = request.get_json()
+        print("\n=== Incoming update_quiz payload ===")
+        print(data)
 
-##################
+        session_id = data.get('session_id')
+        quiz_id = data.get('quiz_id')
+        quiz_name = data.get('quiz_name')
+        is_public = data.get('is_public')
+        questions = data.get('questions')
+
+        if not session_id or not quiz_id or not quiz_name or questions is None:
+            print("❌ Missing required fields")
+            return jsonify({"message": "Missing required fields"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+        print(f"✅ User found: {user.user_id}")
+        if not user:
+            print("❌ User not found")
+            return jsonify({"message": "User not found"}), 404
+
+        quiz = Quiz.query.filter_by(qz_id=quiz_id, u_id=user.user_id).first()
+        if not quiz:
+            print("❌ Quiz not found or unauthorized")
+            return jsonify({"message": "Quiz not found or unauthorized"}), 404
+
+        print(f"✅ Updating quiz: {quiz.qz_id} | Title: {quiz_name} | Public: {is_public}")
+        quiz.q_name = quiz_name
+        quiz.public = is_public
+
+        for i, q_data in enumerate(questions):
+            print(f"\n--- Processing Question {i + 1} ---")
+            print(q_data)
+
+            question_id = q_data.get('question_id')
+
+            if question_id:  # Existing question
+                print(f"🔁 Existing question: ID {question_id}")
+                question = Question.query.filter_by(qu_id=question_id, qz_id=quiz_id).first()
+                if not question:
+                    print("⚠️ Question not found in DB, skipping...")
+                    continue
+
+                question.q_ques = q_data['question_text']
+
+                for ans in question.answers:
+                    ans.a_correct = False
+
+                for a_data in q_data['answers']:
+                    print(f"➡️ Updating answer ID {a_data['answer_id']}: {a_data['answer_text']}")
+                    answer = Answer.query.filter_by(a_id=a_data['answer_id'], qu_id=question.qu_id).first()
+                    if answer:
+                        answer.a_ans = a_data['answer_text']
+                        if a_data['answer_id'] == q_data['correct_answer_id']:
+                            answer.a_correct = True
+                    else:
+                        print(f"⚠️ Answer ID {a_data['answer_id']} not found")
+
+            else:  # New question
+                print("➕ Creating new question")
+                new_question_id = get_next_question_id()
+                print(f"🆕 Assigned Question ID: {new_question_id}")
+
+                new_question = Question(
+                    qu_id=new_question_id,
+                    q_ques=q_data['question_text'],
+                    qz_id=quiz.qz_id,
+                    u_id=quiz.u_id,  # ✅ This must match quizzes.u_id (not just user.user_id directly)
+                )
+                db.session.add(new_question)
+
+                next_answer_id = get_next_answer_id()
+
+                for a_data in q_data['answers']:
+                    is_correct = a_data['answer_id'] == q_data['correct_answer_id']
+
+                    new_answer = Answer(
+                        a_id=next_answer_id,
+                        a_ans=a_data['answer_text'],
+                        a_correct=is_correct,
+                        qu_id=new_question_id,
+                        qz_id=quiz.qz_id,
+                        u_id=quiz.u_id  # ✅ must match question.u_id
+                    )
+                    db.session.add(new_answer)
+                    print(
+                        f"🆕 Adding answer ID {next_answer_id} | Correct: {is_correct} | Text: {a_data['answer_text']}")
+                    next_answer_id += 1
+
+        db.session.commit()
+        print("✅ Quiz update committed successfully.")
+        return jsonify({"message": "Quiz updated successfully"}), 200
+
+    except Exception as e:
+        print(f"❌ Error during update_quiz: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Failed to update quiz"}), 500
+
+@app.route('/api/delete_question/<int:question_id>', methods=['DELETE'])
+def delete_question(question_id):
+    try:
+        # Find the question
+        question = Question.query.get(question_id)
+        if not question:
+            return jsonify({"message": "Question not found"}), 404
+
+        # Optional: delete related answers if cascade isn't set
+        for answer in question.answers:
+            db.session.delete(answer)
+
+        db.session.delete(question)
+        db.session.commit()
+
+        return jsonify({"message": "Question deleted successfully"}), 200
+
+    except Exception as e:
+        print(f"Error deleting question: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Failed to delete question"}), 500##################
 # RUN DEV SERVER #
 ##################
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        db.drop_all()
-        db.create_all()
+
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
