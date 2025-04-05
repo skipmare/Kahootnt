@@ -361,9 +361,9 @@ export default function Profile() {
             )}
 
             {/* Current Password */}
-            {isEditing && (
-              <div className={styles["settings-item"]}>
-                <span className={styles["settings-label"]}>Current Password</span>
+            <div className={styles["settings-item"]}>
+              <span className={styles["settings-label"]}>Password</span>
+              {isEditing ? (
                 <input
                   type="password"
                   value={editableInfo.currentPassword}
@@ -371,13 +371,15 @@ export default function Profile() {
                   placeholder="Enter current password"
                   className={styles["settings-value"]}
                 />
-              </div>
-            )}
+              ) : (
+                <span className={styles["settings-value"]}>●●●●●●●●●●●●●●●</span>
+              )}
+            </div>
 
-            {/* New Password */}
-            <div className={styles["settings-item"]}>
-              <span className={styles["settings-label"]}>New Password</span>
-              {isEditing ? (
+              {/* New Password */}
+            {isEditing && (
+              <div className={styles["settings-item"]}>
+                <span className={styles["settings-label"]}>New Password</span>
                 <input
                   type="password"
                   value={editableInfo.password}
@@ -385,10 +387,9 @@ export default function Profile() {
                   placeholder="New password"
                   className={styles["settings-value"]}
                 />
-              ) : (
-                <span className={styles["settings-value"]}>●●●●●●●●●●●●●●●</span>
-              )}
-            </div>
+              </div>
+            )}
+
 
             {/* Confirm Password */}
             {isEditing && (
