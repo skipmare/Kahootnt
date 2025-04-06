@@ -253,26 +253,19 @@ def create_quiz():
 
 
 
-# Route to get all quizzes available for browsing
 @app.route('/api/get_Browse_Quizzes', methods=['GET'])
 def get_Browse_Quizzes():
-    # Get session_id from the headers (or cookies)
-
-    # Python example (Flask) - how to retrieve query params
     session_id = request.args.get('session_id')
     if not session_id:
         return jsonify({"message": "Session ID is missing"}), 400
 
     try:
-        # Retrieve the user corresponding to the session_id from the 'users' table
-        user = User.query.filter_by(session_id=session_id).first()  # Assuming session_id is a field in the User model
-
+        user = User.query.filter_by(session_id=session_id).first()
         if not user:
             return jsonify({"message": "Invalid session ID"}), 400
 
-        current_user_id = user.user_id  # Use the user's ID to query quizzes
+        current_user_id = user.user_id
 
-        # Query quizzes where public=True OR the quiz owner is the current user
         quizzes = Quiz.query.filter(
             (Quiz.public == True) | (Quiz.u_id == current_user_id)
         ).all()
@@ -283,8 +276,9 @@ def get_Browse_Quizzes():
             quiz_data = {
                 'id': quiz.qz_id,
                 'name': quiz.q_name,
-                'isPublic': quiz.public,  # Include public status
-                'isOwner': (quiz.u_id == current_user_id),  # Flag to indicate ownership
+                'isPublic': quiz.public,
+                'isOwner': (quiz.u_id == current_user_id),
+                'creator': quiz.user.username if quiz.user else "Unknown",  # 👈 Include creator
                 'questions': []
             }
 
