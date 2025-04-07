@@ -8,6 +8,8 @@ from sqlalchemy import text, exists, or_, func
 from flask import session
 from flask_mail import Mail, Message
 from flask_cors import cross_origin
+import random
+import string
 
 # Set up debug mode and host configuration
 DEBUG = False
@@ -648,6 +650,16 @@ def delete_user():
         if not user:
             return jsonify({"message": "Invalid session ID"}), 404
 
+        user_id = user.user_id
+
+        # Delete related in correct order
+        Answer.query.filter_by(u_id=user_id).delete()
+        Question.query.filter_by(u_id=user_id).delete()
+        Quiz.query.filter_by(u_id=user_id).delete()
+        Statistics.query.filter_by(u_id=user_id).delete()
+        User_Settings.query.filter_by(u_set_id=user_id).delete()
+
+        # Finally delete the user
         db.session.delete(user)
         db.session.commit()
 
@@ -657,6 +669,7 @@ def delete_user():
         print(f"Error deleting user: {e}")
         db.session.rollback()
         return jsonify({"message": "Failed to delete user", "error": str(e)}), 500
+
 
 @app.route('/api/update_user', methods=['PUT'])
 def update_user():
@@ -895,6 +908,51 @@ def delete_question(question_id):
         print(f"Error deleting question: {e}")
         db.session.rollback()
         return jsonify({"message": "Failed to delete question"}), 500##################
+
+@app.route('/api/keep_quizzes_delete', methods=['DELETE'])
+def keep_quizzes_delete():
+    try:
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        # 1. Generate unique DeletedUser_XXXXXXXX username
+        def generate_unique_username():
+            while True:
+                rand_str = ''.join(random.choices(string.digits, k=8))
+                new_username = f"DeletedUser_{rand_str}"
+                if not User.query.filter_by(username=new_username).first():
+                    return new_username
+
+        # 2. Generate random email and password
+        random_email = f"{''.join(random.choices(string.ascii_letters + string.digits, k=12))}@deleted.com"
+        random_password = ''.join(random.choices(string.ascii_letters + string.digits + "!@#$%^&*", k=16))
+
+        # 3. Anonymize user
+        user.username = generate_unique_username()
+        user.email = random_email
+        user.password = random_password
+        user.session_id = None  # Invalidate session
+
+        # 4. Delete associated (but not quiz-related) data
+        Statistics.query.filter_by(u_id=user.user_id).delete()
+        User_Settings.query.filter_by(u_set_id=user.user_id).delete()
+        Collaborator.query.filter_by(u_id=user.user_id).delete()
+
+        db.session.commit()
+
+        return jsonify({"message": "User anonymized and account deactivated, quizzes retained"}), 200
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error during anonymized delete: {e}")
+        return jsonify({"message": "Failed to anonymize user", "error": str(e)}), 500
+
+##################
 # RUN DEV SERVER #
 ##################
 if __name__ == "__main__":

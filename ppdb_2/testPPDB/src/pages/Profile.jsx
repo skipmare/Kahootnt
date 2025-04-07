@@ -12,6 +12,7 @@ export default function Profile() {
       const [emailError, setEmailError] = React.useState("");
       const [usernameError, setUsernameError] = React.useState("");
       const navigate = useNavigate();
+      const [keepQuizzes, setKeepQuizzes] = React.useState(false);  // state to track the checkbox
 
       const [userStats, setUserStats] = React.useState({
           username: "",
@@ -84,23 +85,34 @@ export default function Profile() {
       };
 
       const confirmDelete = async () => {
-        const session_id = getCookieValue("session_id");
-        if(!session_id) return;
+  const session_id = getCookieValue("session_id");
+  if (!session_id) return;
 
-        try {
-            const response = await axios.delete(`/api/delete_user?session_id=${session_id}`);
-            if (response.status === 200) {
-              console.log("Account deleted");
-                navigate("/login");
-            }
-        else {
-            console.error("Failed to delete account:", response.data.message);
-            }
-        } catch (error) {
-            console.error("Error deleting account:", error);
-        }
-        setShowDeleteConfirmation(false);
-      };
+  try {
+    let response;
+    if (keepQuizzes) {
+      // If keeping quizzes, make an additional API call to keep the quizzes before deleting
+      response = await axios.delete(`/api/keep_quizzes_delete?session_id=${session_id}`);
+      if (response.status === 200) {
+        console.log("Quizzes retained and account deleted");
+      }
+    } else {
+      response = await axios.delete(`/api/delete_user?session_id=${session_id}`);
+      if (response.status === 200) {
+        console.log("Account deleted");
+      }
+    }
+
+    // Navigate to login after account deletion
+    navigate("/login");
+
+  } catch (error) {
+    console.error("Error during account deletion:", error);
+  }
+
+  setShowDeleteConfirmation(false);
+};
+
 
       const handleEdit = () => {
         console.log("Editing profile");
@@ -478,16 +490,36 @@ export default function Profile() {
 
       {/* Delete Confirmation Popup */}
       {showDeleteConfirmation && (
-        <div className={styles["popup"]}>
-          <p>Are you sure you want to delete your account? This action cannot be undone.</p>
-          <button className={`${styles["button"]} ${styles["red-btn"]}`} onClick={confirmDelete}>
-            Yes, Delete
-          </button>
-          <button className={styles.button} onClick={() => setShowDeleteConfirmation(false)}>
-            Cancel
-          </button>
-        </div>
-      )}
+  <div className={styles["popup"]}>
+    <p>Are you sure you want to delete your account? This action cannot be undone.</p>
+
+    <label className={styles["checkbox-label"]}>
+      <input
+        type="checkbox"
+        checked={keepQuizzes}
+        onChange={(e) => setKeepQuizzes(e.target.checked)}
+      />
+      Keep created quizzes
+    </label>
+
+    <div className={styles["popup-buttons"]}>
+      <button
+        className={`${styles["button"]} ${styles["red-btn"]}`}
+        onClick={confirmDelete}
+      >
+        Yes, Delete
+      </button>
+      <button
+        className={styles["button"]}
+        onClick={() => setShowDeleteConfirmation(false)}
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+)}
+
+
 
       {/* Reset Stats Confirmation Popup */}
       {showResetConfirmation && (
