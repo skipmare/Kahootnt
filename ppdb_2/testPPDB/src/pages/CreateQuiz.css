@@ -1,13 +1,10 @@
-/* Root Styles - Inspired by Modern UI */
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
   color-scheme: light dark;
   color: rgba(255, 255, 255, 0.87);
   background-color: #242424;
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -41,7 +38,7 @@
   box-shadow: 0px 8px 18px rgba(0, 0, 0, 0.25);
 }
 
-/* Title styling */
+/* Title */
 .quiz-title {
   font-size: 2em;
   font-weight: bold;
@@ -50,20 +47,25 @@
   color: black;
 }
 
-/* Input field styling */
+/* Input Field Styles */
+.input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
 .quiz-input,
 .question-input,
 .option-input {
-  width: 95%;
-  padding: 12px;
-  margin: 8px 0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  width: 100%;
+  padding: 12px 10px 28px 10px; /* space for character counter */
+  font-size: 1rem;
   border-radius: 8px;
-  font-size: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.05);
   color: black;
-  transition: 0.3s;
+  box-sizing: border-box;
   resize: none;
+  transition: 0.3s;
 }
 
 .quiz-input:focus,
@@ -74,7 +76,45 @@
   outline: none;
 }
 
-/* Button styling */
+/* Char counter */
+.char-counter {
+  position: absolute;
+  bottom: 6px;
+  right: 12px;
+  font-size: 0.75rem;
+  pointer-events: none;
+  color: blue;
+}
+
+
+.char-counter.exceeded {
+  color: red;
+}
+
+/* Question Block */
+.question-block {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 15px;
+  margin-top: 15px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+/* Option Layout */
+.option-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 0.5rem;
+}
+
+.option-radio {
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+/* Buttons */
 .add-question-btn,
 .submit-btn {
   width: 100%;
@@ -108,28 +148,90 @@
   background-color: #218838;
 }
 
-/* Question block styling */
-.question-block {
-  background: rgba(255, 255, 255, 0.08);
-  padding: 15px;
-  margin-top: 15px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
-  resize: none;
+/* Remove Question Button */
+.remove-question-btn {
+  width: 100%;
+  background: #f8f8f8;
+  color: #888;
+  padding: 8px;
+  border-radius: 6px;
+  margin-top: 10px;
+  cursor: pointer;
+  border: 1px solid #ccc;
+  font-weight: bold;
+  transition: all 0.3s ease;
 }
 
-/* Answer option styling */
-.option-row {
+.remove-question-btn:hover {
+  background-color: #ffdddd;
+  color: red;
+  border-color: red;
+}
+
+/* Privacy toggle */
+.privacy-toggle {
   display: flex;
   align-items: center;
-  margin: 8px 0;
+  justify-content: center;
+  gap: 12px;
+  margin: 20px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: white;
 }
 
-.option-radio {
-  margin-right: 12px;
+.switch {
+  position: relative;
+  width: 60px;
+  height: 30px;
+  display: inline-block;
 }
 
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 30px;
+  transition: 0.4s;
+  box-shadow: inset 0px 0px 5px rgba(255, 255, 255, 0.2);
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 24px;
+  width: 24px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.4s;
+}
+
+input:checked + .slider {
+  background: linear-gradient(45deg, #646cff, #535bf2);
+  box-shadow: 0px 0px 8px rgba(100, 108, 255, 0.7);
+}
+
+input:checked + .slider:before {
+  transform: translateX(30px);
+}
+
+.privacy-toggle span {
+  transition: color 0.3s ease;
+}
+
+/* Popup */
 .popup {
   position: fixed;
   top: 50%;
@@ -141,6 +243,7 @@
   border-radius: 8px;
   box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
   text-align: center;
+  z-index: 10;
 }
 
 .popup button {
@@ -157,6 +260,7 @@
   background-color: #0056b3;
 }
 
+/* Go back button */
 .go-back-btn {
   margin-top: 1.5rem;
   background-color: #f9f9f9;
@@ -173,83 +277,3 @@
   color: white;
   background-color: RGB(70, 23, 143);
 }
-/* CSS for the privacy toggle */
-
-/* Privacy Toggle Container */
-.privacy-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 20px 0;
-  font-size: 16px;
-  font-weight: 500;
-  color: white;
-}
-
-/* Switch Container */
-.switch {
-  position: relative;
-  width: 60px;
-  height: 30px;
-  display: inline-block;
-}
-
-/* Hide Default Checkbox */
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-/* Toggle Slider */
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 30px;
-  transition: 0.4s;
-  box-shadow: inset 0px 0px 5px rgba(255, 255, 255, 0.2);
-}
-
-/* Toggle Knob */
-.slider:before {
-  position: absolute;
-  content: "";
-  height: 24px;
-  width: 24px;
-  left: 3px;
-  bottom: 3px;
-  background: white;
-  border-radius: 50%;
-  transition: 0.4s;
-}
-
-/* Active State (Public) */
-input:checked + .slider {
-  background: linear-gradient(45deg, #646cff, #535bf2);
-  box-shadow: 0px 0px 8px rgba(100, 108, 255, 0.7);
-}
-
-input:checked + .slider:before {
-  transform: translateX(30px);
-}
-
-/* Smooth Text Color Change */
-.privacy-toggle span {
-  transition: color 0.3s ease;
-}
-
-/* Change Text Color When Public is Active */
-input:checked ~ .privacy-toggle span:first-child {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-input:checked ~ .privacy-toggle span:last-child {
-  color: #646cff;
-}
-

@@ -142,3 +142,12 @@
 .start-btn:hover {
   background-color: #0000cc;
 }
+
+.question-title h3 {
+  word-break: break-word;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  max-width: 100%;
+  font-size: 1rem;
+  line-height: 1.4;
+}

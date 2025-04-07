@@ -1,3 +1,4 @@
+/* ========= QUIZ LIST ========= */
 .quiz-list {
   margin-top: 1rem;
   display: flex;
@@ -7,11 +8,17 @@
 
 .quiz-item {
   background-color: rgba(255, 255, 255, 0.1);
-  padding: 1rem;
+  padding: 12px 16px;
   border-radius: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.quiz-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .quiz-name {
@@ -19,8 +26,18 @@
   font-size: 1.1em;
 }
 
-.quiz-actions button {
-  margin-left: 0.5rem;
+.quiz-visibility-badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border: 1px solid currentColor;
+  transition: all 0.3s ease;
+}
+
+.quiz-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .edit-btn, .delete-btn, .start-btn {
@@ -29,40 +46,44 @@
   border-radius: 6px;
   cursor: pointer;
   font-weight: 500;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .edit-btn {
   background-color: #ffd700;
   color: #333;
 }
+.edit-btn:hover {
+  background-color: #ffdb4d;
+}
 
 .delete-btn {
   background-color: #ff4d4d;
   color: white;
+}
+.delete-btn:hover {
+  background-color: #ff3333;
 }
 
 .start-btn {
   background-color: #0324a9;
   color: white;
 }
-
-.edit-btn:hover {
-  background-color: #ffdb4d;
+.start-btn:hover {
+  background-color: #001d80;
 }
 
-.delete-btn:hover {
-  background-color: #ff3333;
-}
+/* ========= LOADING ========= */
 .loading-spinner {
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 50px; /* Adjust height as needed */
+  height: 50px;
 }
 
 .spinner {
-  border: 4px solid #f3f3f3; /* Light grey */
-  border-top: 4px solid #3498db; /* Blue color */
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #3498db;
   border-radius: 50%;
   width: 30px;
   height: 30px;
@@ -73,36 +94,124 @@
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
-.quiz-info {
+
+/* ========= EDIT MODE LAYOUT ========= */
+.edit-section-wrapper {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2rem;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 1200px;
+  margin: 2rem auto;
 }
 
-.quiz-visibility-badge {
-  padding: 4px 10px;
+/* Shared between quiz editor and collaborators */
+.quiz-edit-panel,
+.collaborator-panel {
+  flex: 1;
+  min-width: 300px;
+  max-width: 500px;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 25px;
   border-radius: 12px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  transition: all 0.3s ease;
-  border: 1px solid currentColor;
+  box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.2);
+  transition: 0.3s;
+  backdrop-filter: blur(10px);
 }
 
-.quiz-item {
+/* ========= COLLABORATOR PANEL ========= */
+.collaborator-panel h4 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.collaborator-input {
+  width: 100%;
+  padding: 12px 10px 28px 10px; /* match .quiz-input spacing */
+  font-size: 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: black;
+  box-sizing: border-box;
+  resize: none;
+  transition: 0.3s;
+  font-family: inherit;
+}
+
+.collaborator-input:focus {
+  border-color: #646cff;
+  box-shadow: 0px 0px 8px rgba(100, 108, 255, 0.5);
+  outline: none;
+}
+
+
+/* Dropdown for user search results */
+.collab-results {
+  list-style: none;
+  margin-top: 4px;
+  padding: 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+  background: white;
+  z-index: 100;
+  position: absolute;
+  width: 100%;
+}
+
+.collab-results li {
+  padding: 8px;
+  cursor: pointer;
+  color: black;
+}
+.collab-results li:hover {
+  background-color: #f0f0f0;
+}
+
+/* Selected collaborators */
+.collab-added ul {
+  list-style: none;
+  padding: 0;
+}
+.collab-added li {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 16px;
-  margin-bottom: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
+  padding: 4px 0;
+  background: #f4f4ff;
+  border-radius: 6px;
+  margin: 0.3rem 0;
 }
 
-.quiz-name {
-  font-weight: 500;
+.collab-added li button {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  color: #e74c3c;
+  cursor: pointer;
 }
 
-.quiz-actions {
+/* Optional chip format */
+.collab-chips {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.collab-chip {
+  background: rgba(100, 108, 255, 0.15);
+  color: #333;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+}
+.collab-chip span {
+  margin-left: 6px;
+  cursor: pointer;
+  color: #888;
 }

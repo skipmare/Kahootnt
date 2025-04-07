@@ -24,6 +24,13 @@ export default function CreateQuiz() {
       { question: "", options: ["", "", "", ""], answer: "" },
     ]);
   };
+const getCharCountStyle = (current, max) => ({
+  color: current > max ? "red" : "blue",
+  fontSize: "0.8rem",
+  marginTop: "2px",
+});
+const getCounterClass = (current, max) =>
+    current > max ? "char-counter exceeded" : "char-counter";
 
   const updateQuestion = (index, value) => {
     setQuestions((prevQuestions) =>
@@ -159,23 +166,32 @@ export default function CreateQuiz() {
         {showForm && (
           <>
             <h2 className="quiz-title">Create a Quiz</h2>
-            <input
-              type="text"
-              placeholder="Enter Quiz Name"
-              value={quizName}
-              onChange={(e) => setQuizName(e.target.value)}
-              className="quiz-input"
-            />
+            <div style={{marginBottom: "1rem"}}>
+              <div className="input-wrapper" style={{marginBottom: "1rem"}}>
+                <input
+                    type="text"
+                    maxLength={25}
+                    placeholder="Enter Quiz Name"
+                    value={quizName}
+                    onChange={(e) => setQuizName(e.target.value)}
+                    className="quiz-input"
+                />
+                <span className={getCounterClass(quizName.length, 25)}>
+    {quizName.length}/25
+  </span>
+              </div>
+            </div>
+
 
             <div className="privacy-toggle">
-              <span style={{ color: isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747" }}>
+              <span style={{color: isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
                 Private
               </span>
               <label className="switch">
                 <input
-                  type="checkbox"
-                  checked={isPublic}
-                  onChange={() => setIsPublic(!isPublic)}
+                    type="checkbox"
+                    checked={isPublic}
+                    onChange={() => setIsPublic(!isPublic)}
                 />
                 <span className="slider"></span>
               </label>
@@ -220,23 +236,32 @@ export default function CreateQuiz() {
   );
 }
 
-// QuestionInput component
 function QuestionInput({
   qIndex,
   question,
   updateQuestion,
   updateOption,
   setCorrectAnswer,
-  removeQuestion, // Accept removeQuestion as a prop
+  removeQuestion,
 }) {
+  const getCounterClass = (current, max) =>
+    current > max ? "char-counter exceeded" : "char-counter";
+
   return (
     <div className="question-block">
-      <textarea
-        placeholder={`Question ${qIndex + 1}`}
-        value={question.question}
-        onChange={(e) => updateQuestion(qIndex, e.target.value)}
-        className="question-input"
-      />
+      <div className="input-wrapper" style={{ marginBottom: "1rem" }}>
+        <textarea
+          maxLength={60}
+          placeholder={`Question ${qIndex + 1}`}
+          value={question.question}
+          onChange={(e) => updateQuestion(qIndex, e.target.value)}
+          className="question-input"
+        />
+        <span className={getCounterClass(question.question.length, 60)}>
+          {question.question.length}/60
+        </span>
+      </div>
+
       {question.options.map((option, optIndex) => (
         <OptionInput
           key={optIndex}
@@ -248,8 +273,9 @@ function QuestionInput({
           setCorrectAnswer={setCorrectAnswer}
         />
       ))}
+
       <button
-        onClick={() => removeQuestion(qIndex)} // Add the remove button functionality
+        onClick={() => removeQuestion(qIndex)}
         className="remove-question-btn"
       >
         Remove
@@ -257,6 +283,9 @@ function QuestionInput({
     </div>
   );
 }
+
+
+
 
 // OptionInput component
 function OptionInput({
@@ -267,22 +296,36 @@ function OptionInput({
   updateOption,
   setCorrectAnswer,
 }) {
+  const getCounterClass = (current, max) =>
+    current > max ? "char-counter exceeded" : "char-counter";
+
   return (
-    <div className="option-row">
-      <input
-        type="radio"
-        name={`correct-${qIndex}`} // Ensure each question has a unique name
-        checked={selectedAnswer === option}
-        onChange={() => setCorrectAnswer(qIndex, option)} // Update the answer when selected
-        className="option-radio"
-      />
-      <input
-        type="text"
-        placeholder={`Option ${optIndex + 1}`}
-        value={option}
-        onChange={(e) => updateOption(qIndex, optIndex, e.target.value)}
-        className="option-input"
-      />
+    <div className="option-wrapper" style={{ marginBottom: "0.75rem", position: "relative" }}>
+      <div className="option-row">
+        <input
+          type="radio"
+          name={`correct-${qIndex}`}
+          checked={selectedAnswer === option}
+          onChange={() => setCorrectAnswer(qIndex, option)}
+          className="option-radio"
+          style={{ marginRight: "8px", marginTop: "4px" }}
+        />
+        <div className="input-wrapper">
+          <input
+            type="text"
+            maxLength={25}
+            placeholder={`Option ${optIndex + 1}`}
+            value={option}
+            onChange={(e) => updateOption(qIndex, optIndex, e.target.value)}
+            className="option-input"
+          />
+          <span className={getCounterClass(option.length, 25)}>
+            {option.length}/25
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
+
+

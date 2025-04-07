@@ -952,6 +952,172 @@ def keep_quizzes_delete():
         print(f"Error during anonymized delete: {e}")
         return jsonify({"message": "Failed to anonymize user", "error": str(e)}), 500
 
+@app.route('/api/search_users', methods=['GET'])
+def search_users():
+    try:
+        # Get query and session_id from the request parameters
+        query = request.args.get('query', '').strip()
+        session_id = request.args.get('session_id', '').strip()
+
+        # Log the received query and session_id
+        print(f"Received query: '{query}', session_id: '{session_id}'")
+
+        if not query:
+            print("Error: Missing query parameter")
+            return jsonify({"message": "Missing query parameter"}), 400
+        if not session_id:
+            print("Error: Missing session_id")
+            return jsonify({"message": "Missing session_id"}), 400
+
+        # Validate session
+        user = User.query.filter_by(session_id=session_id).first()
+
+        # Log if user session was found or not
+        if not user:
+            print(f"Error: Invalid session (session_id: {session_id})")
+            return jsonify({"message": "Invalid session"}), 401
+
+        current_user_id = user.user_id
+        print(f"Valid session for user_id: {current_user_id}")
+
+        # Search and exclude the current user
+        users = User.query.filter(
+            User.username.ilike(f"{query}%"),
+            User.user_id != current_user_id
+        ).order_by(User.username.asc()).limit(10).all()
+
+        print(f"Found {len(users)} users matching the query '{query}'")
+
+        result = [{
+            "user_id": user.user_id,
+            "username": user.username
+        } for user in users]
+
+        # Return the result
+        print(f"Returning search result: {result}")
+        return jsonify(result), 200
+
+    except Exception as e:
+        # Log the error that occurred
+        print(f"Error in /api/search_users: {e}")
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
+@app.route('/api/add_collaborators', methods=['POST'])
+def add_collaborators():
+    try:
+        data = request.get_json()
+        quiz_id = data.get("quiz_id")
+        user_ids = data.get("user_ids")
+
+        print(f"[ADD COLLABORATORS] quiz_id: {quiz_id}")
+        print(f"[ADD COLLABORATORS] user_ids: {user_ids}")
+
+        if not quiz_id or not isinstance(user_ids, list) or not all(isinstance(uid, int) for uid in user_ids):
+            return jsonify({"message": "quiz_id must be provided and user_ids must be a list of integers."}), 400
+
+        # Check that quiz exists
+        quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
+        if not quiz:
+            return jsonify({"message": f"Quiz with ID {quiz_id} not found."}), 404
+
+        added = []
+        for uid in user_ids:
+            # Check if user exists
+            user = User.query.filter_by(user_id=uid).first()
+            if not user:
+                print(f"[ADD COLLABORATORS] Skipping: user {uid} not found.")
+                continue
+
+            # Check if already a collaborator
+            exists = Collaborator.query.filter_by(u_id=uid, qz_id=quiz_id).first()
+            if exists:
+                print(f"[ADD COLLABORATORS] Skipping: user {uid} already a collaborator.")
+                continue
+
+            # Add collaborator
+            new_collab = Collaborator(u_id=uid, qz_id=quiz_id)
+            db.session.add(new_collab)
+            added.append(uid)
+            print(f"[ADD COLLABORATORS] Added: user {uid} to quiz {quiz_id}")
+
+        db.session.commit()
+
+        return jsonify({
+            "message": f"Added {len(added)} new collaborators.",
+            "added_user_ids": added
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"[ADD COLLABORATORS] Error: {e}")
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
+@app.route('/api/get_collaborators', methods=['GET'])
+def get_collaborators():
+    try:
+        quiz_id = request.args.get('quiz_id')
+        if not quiz_id:
+            return jsonify({"message": "Missing quiz_id parameter"}), 400
+
+        # Fetch collaborators for the given quiz
+        collaborators = Collaborator.query.filter_by(qz_id=quiz_id).all()
+
+        result = [{
+            "user_id": collab.u_id,
+            "username": collab.user.username
+        } for collab in collaborators]
+
+        print(f"[GET COLLABORATORS] Quiz ID {quiz_id}: Found {len(result)} collaborators")
+        return jsonify(result), 200
+
+    except Exception as e:
+        print(f"[GET COLLABORATORS] Error: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
+
+@app.route('/api/remove_collaborator', methods=['POST'])
+def remove_collaborator():
+    try:
+        collaborator_id = request.json.get('collaborator_id')
+        quiz_id = request.json.get('quiz_id')
+        session_id = request.json.get('session_id', '').strip()
+
+        print(f"Received request: collaborator_id={collaborator_id}, quiz_id={quiz_id}, session_id={session_id}")
+
+        if not collaborator_id or not quiz_id or not session_id:
+            return jsonify({"message": "Missing parameters"}), 400
+
+        # Validate session
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            print("Invalid session")
+            return jsonify({"message": "Invalid session"}), 401
+
+        current_user_id = user.user_id
+
+        # Ensure the current user is the owner of the quiz
+        quiz = Quiz.query.filter_by(qz_id=quiz_id, u_id=current_user_id).first()
+        if not quiz:
+            print("Permission denied: User is not the owner of the quiz")
+            return jsonify({"message": "You do not have permission to modify this quiz"}), 403
+
+        # Find and delete the collaborator
+        collaborator = Collaborator.query.filter_by(u_id=collaborator_id, qz_id=quiz_id).first()
+        if not collaborator:
+            print("Collaborator not found")
+            return jsonify({"message": "Collaborator not found in this quiz"}), 404
+
+        db.session.delete(collaborator)
+        db.session.commit()
+
+        print(f"Successfully removed collaborator {collaborator_id} from quiz {quiz_id}")
+        return jsonify({"message": "Collaborator removed successfully"}), 200
+
+    except Exception as e:
+        print(f"Error in /api/remove_collaborator: {e}")
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
 ##################
 # RUN DEV SERVER #
 ##################
@@ -961,8 +1127,9 @@ if __name__ == "__main__":
 
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
-
         for user in User.query.all():
-            print(user.user_id, user.username, user.email, user.password)
+            print(user.username, user.user_id,user.password)
+        for quiz in Quiz.query.all():
+            print(quiz.q_name, quiz.qz_id, quiz.u_id)
 
     app.run(HOST, debug=DEBUG)
