@@ -21,6 +21,7 @@ function Links() {
       <p>Go to <Link to="/browse">the browse quizzes page</Link></p>
       <p>Go to <Link to="/links">this page</Link></p>
       <p>Go to <Link to="/leaderboard">leaderboard</Link></p>
+        <p>Go to <Link to="/endboard">endboard</Link></p>
     </div>
   );
 }

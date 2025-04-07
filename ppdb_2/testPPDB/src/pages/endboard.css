@@ -1,0 +1,131 @@
+@keyframes fade-slide-up {
+  0% {
+    opacity: 0;
+    transform: translateY(50px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.podium-container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  margin: 2rem auto 1rem;
+  gap: 1rem;
+  max-width: 600px;
+}
+
+.podium-title {
+  font-size: 3.5rem;
+  color: #ff9800;
+  margin-bottom: 10px;
+  text-align: center;
+  width: 100%;
+}
+
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4rem;
+  max-width: 1000px;
+  margin: auto;
+  background: none;
+  padding: 15px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.podium-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #f3f3f3;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  transition: transform 0.3s ease;
+  min-width: 80px;
+  width: 190px; /* Set a fixed width */
+  animation: fade-slide-up 1.6s ease-out forwards;
+  opacity: 0; /* start hidden */
+}
+
+.podium-rank {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.podium-name {
+  font-size: 1.5rem;
+  margin: 0.3rem 0;
+  text-align: center; /* Center align text */
+}
+
+.podium-score {
+  font-size: 1.2rem;
+  color: #555;
+}
+
+/* Podium heights */
+.podium-slot.first {
+  order: 2;
+  height: 200px;
+  background-color: gold;
+  animation-delay: 2.5s;
+
+}
+
+.podium-slot.second {
+  order: 1;
+  height: 160px;
+  background-color: silver;
+  animation-delay: 1.5s;
+
+}
+
+.podium-slot.third {
+  order: 3;
+  height: 130px;
+  background-color: #cd7f32; /* bronze */
+  animation-delay: 0.5s;
+}
+
+.endboard-container {
+  text-align: center;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+}
+
+.endboard-title {
+  font-size: 2rem;
+  color: #ff9800;
+  margin-bottom: 10px;
+}
+
+.endboard {
+  max-width: 400px;
+  margin: auto;
+  background: #f7f7f7;
+  padding: 15px;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+.endboard-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 2px solid #ddd;
+  font-size: 1.2rem;
+}
+
+.position {
+  font-weight: bold;
+}
