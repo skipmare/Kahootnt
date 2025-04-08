@@ -15,6 +15,7 @@ export default function MyQuizzes() {
   const [collaborators, setCollaborators] = useState([]);
   const [collaboratorQuery, setCollaboratorQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
+  const [collaboratingQuizzes] = useState([]);
 
   // Function to get session_id from cookies
   const getCookieValue = (cookieName) => {
@@ -24,66 +25,73 @@ export default function MyQuizzes() {
   };
 
   useEffect(() => {
-    const fetchUsers = async () => {
-      if (!collaboratorQuery.trim()) return setSearchResults([]);
-      try {
-const session_id = getCookieValue("session_id");
+  const fetchAllQuizzes = async () => {
+    const session_id = getCookieValue("session_id");
+    if (!session_id) return;
 
-const res = await axios.get(`/api/search_users?query=${encodeURIComponent(collaboratorQuery)}&session_id=${encodeURIComponent(session_id)}`);
-        setSearchResults(res.data || []);
-      } catch (err) {
-        console.error("User search failed", err);
-      }
-    };
+    try {
+      const [ownedRes, collabRes] = await Promise.all([
+        axios.get(`/api/get_my_quizzes?session_id=${session_id}`),
+        axios.get(`/api/get_collaborating_quizzes?session_id=${session_id}`)
+      ]);
 
-    const timeout = setTimeout(fetchUsers, 300); // debounce
-    return () => clearTimeout(timeout);
-  }, [collaboratorQuery]);
+      const formatQuiz = (quiz, isCollaborator = false) => ({
+        id: quiz.quiz_id,
+        name: quiz.quiz_name,
+        isPublic: quiz.isPublic || false,
+        isCollaborator,
+        questions: quiz.questions.map((q) => {
+          const options = q.answers.map((a) => ({
+            id: a.answer_id,
+            text: a.answer_text,
+          }));
 
-  // Fetch quizzes from backend
+          const correctAnswerId = options.find(opt => opt.text === q.correctAnswer)?.id;
+
+          return {
+            id: q.question_id,
+            question: q.question_text,
+            options,
+            answerId: correctAnswerId,
+          };
+        }),
+      });
+
+      const allQuizzes = [
+        ...ownedRes.data.map((q) => formatQuiz(q, false)),
+        ...collabRes.data.map((q) => formatQuiz(q, true)),
+      ];
+
+      setQuizzes(allQuizzes);
+    } catch (err) {
+      console.error("Error fetching quizzes:", err);
+    }
+  };
+
+  fetchAllQuizzes();
+}, []);
+
+
   useEffect(() => {
-    const fetchQuizzes = async () => {
-      const session_id = getCookieValue("session_id"); // Get session_id from cookies
+  const fetchUsers = async () => {
+    if (!collaboratorQuery.trim()) return setSearchResults([]);
 
-      if (!session_id) {
-        alert("You must be logged in to view your quizzes.");
-        return;
-      }
+    try {
+      const session_id = getCookieValue("session_id");
 
-      try {
-        const response = await axios.get(`/api/get_my_quizzes?session_id=${session_id}`);
-        const formattedQuizzes = response.data.map((quiz, idx) => ({
-          id: quiz.quiz_id || idx,
-          name: quiz.quiz_name,
-          isPublic: quiz.isPublic || false,
-          questions: quiz.questions.map((q) => {
-            const options = q.answers.map((a) => ({
-              id: a.answer_id,
-              text: a.answer_text,
-            }));
+      const res = await axios.get(
+        `/api/search_users?query=${encodeURIComponent(collaboratorQuery)}&session_id=${encodeURIComponent(session_id)}&quiz_id=${editingQuizId}`
+      );
 
-            // Find the ID of the correct answer by matching text
-            const correctAnswerId = options.find(
-                (opt) => opt.text === q.correctAnswer
-            )?.id;
+      setSearchResults(res.data || []);
+    } catch (err) {
+      console.error("User search failed", err);
+    }
+  };
 
-            return {
-              id: q.question_id,
-              question: q.question_text,
-              options,
-              answerId: correctAnswerId,
-            };
-          }),
-        }));
-
-        setQuizzes(formattedQuizzes);
-      } catch (error) {
-        console.error("Error fetching quizzes:", error);
-      }
-    };
-
-    fetchQuizzes();
-  }, []);
+  const timeout = setTimeout(fetchUsers, 300); // debounce
+  return () => clearTimeout(timeout);
+}, [collaboratorQuery, editingQuizId]); // 👈 Added editingQuizId to dependencies
 
 
   const handleEdit = async (quizId) => {
@@ -105,7 +113,6 @@ const res = await axios.get(`/api/search_users?query=${encodeURIComponent(collab
       setCollaborators([]);
     }
   };
-
 
   const handleDelete = async (quizId) => {
     const isConfirmed = window.confirm("Are you sure you want to delete this quiz?");
@@ -235,7 +242,6 @@ const res = await axios.get(`/api/search_users?query=${encodeURIComponent(collab
     }
   };
 
-
   const handleChangeQuestion = (index, value) => {
     const updatedQuestions = [...editingQuizData.questions];
     updatedQuestions[index].question = value;
@@ -291,7 +297,6 @@ const res = await axios.get(`/api/search_users?query=${encodeURIComponent(collab
     }));
   };
 
-
   const handleQuizNameChange = (value) => {
     setEditingQuizData({...editingQuizData, name: value});
   };
@@ -303,254 +308,330 @@ const res = await axios.get(`/api/search_users?query=${encodeURIComponent(collab
   const handleStartQuiz = (code) => {
     navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
   };
-return (
-  <div className="quiz-container">
-    <Header />
+  return (
+      <div className="quiz-container">
+        <Header/>
 
-    {editingQuizId === null ? (
-      <div className="quiz-card">
-        <h2>My Quizzes</h2>
-        <input
-          type="text"
-          placeholder="Search quizzes by name..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="quiz-input"
-        />
-        <div className="quiz-list">
-          {filteredQuizzes.length > 0 ? (
-            filteredQuizzes.map((quiz) => (
-              <div className="quiz-item" key={quiz.id}>
-                <div className="quiz-info">
-                  <span className="quiz-name">{quiz.name}</span>
-                  <span
-                    className="quiz-visibility-badge"
-                    style={{
-                      color: quiz.isPublic ? "#646cff" : "#ff4747",
-                      background: quiz.isPublic
-                        ? "rgba(100, 108, 255, 0.1)"
-                        : "rgba(255, 71, 71, 0.1)",
-                    }}
-                  >
-                    {quiz.isPublic ? "Public" : "Private"}
-                  </span>
-                </div>
-                <div className="quiz-actions">
-                  <button
-                    className="start-btn"
-                    onClick={() =>
-                      handleStartQuiz(random.int(10000000, 99999999))
-                    }
-                  >
-                    🚀 Start
-                  </button>
-                  <button
-                    className="edit-btn"
-                    onClick={() => handleEdit(quiz.id)}
-                  >
-                    ✏️ Edit
-                  </button>
-                  <button
-                    className="delete-btn"
-                    onClick={() => handleDelete(quiz.id)}
-                  >
-                    🗑️ Delete
-                  </button>
+        {editingQuizId === null ? (
+            <>
+              {/* Your Own Quizzes */}
+              <div className="quiz-card">
+                <h2>My Quizzes</h2>
+                <input
+                    type="text"
+                    placeholder="Search quizzes by name..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="quiz-input"
+                />
+                <div className="quiz-list">
+                  {filteredQuizzes.length > 0 ? (
+                      filteredQuizzes.map((quiz) => (
+                          <div className="quiz-item" key={quiz.id}>
+                            <div className="quiz-info">
+                              <span className="quiz-name">{quiz.name}</span>
+                              <div className="quiz-badges">
+                                {quiz.isCollaborator && <span className="badge-collab">Collab</span>}
+                              </div>
+
+                              <span
+                                  className="quiz-visibility-badge"
+                                  style={{
+                                    color: quiz.isPublic ? "#646cff" : "#ff4747",
+                                    background: quiz.isPublic
+                                        ? "rgba(100, 108, 255, 0.1)"
+                                        : "rgba(255, 71, 71, 0.1)",
+                                  }}
+                              >
+                      {quiz.isPublic ? "Public" : "Private"}
+                    </span>
+                            </div>
+                            <div className="quiz-actions">
+                              <button
+                                  className="start-btn"
+                                  onClick={() =>
+                                      handleStartQuiz(random.int(10000000, 99999999))
+                                  }
+                              >
+                                🚀 Start
+                              </button>
+                              <button
+                                  className="edit-btn"
+                                  onClick={() => handleEdit(quiz.id)}
+                              >
+                                ✏️ Edit
+                              </button>
+                              {!quiz.isCollaborator && (
+  <button
+    className="delete-btn"
+    onClick={() => handleDelete(quiz.id)}
+  >
+    🗑️ Delete
+  </button>
+)}
+
+                            </div>
+                          </div>
+                      ))
+                  ) : (
+                      <p>No quizzes found.</p>
+                  )}
                 </div>
               </div>
-            ))
-          ) : (
-            <p>No quizzes found.</p>
-          )}
-        </div>
-      </div>
-    ) : (
-      <div className="edit-section-wrapper">
-        {/* LEFT: quiz-card as quiz editor */}
-        <div className="quiz-card quiz-edit-panel">
-          <h2>Edit Quiz</h2>
-          <input
-            type="text"
-            value={editingQuizData.name}
-            onChange={(e) => handleQuizNameChange(e.target.value)}
-            className="quiz-input"
-            placeholder="Quiz name"
-          />
 
-          <div className="privacy-toggle">
+              {/* Collaborator Quizzes (if any) */}
+              {collaboratingQuizzes.length > 0 && (
+                  <div className="quiz-card">
+                    <h2>Collaborating On</h2>
+                    <div className="quiz-list">
+                      {collaboratingQuizzes.map((quiz) => (
+                          <div className="quiz-item" key={quiz.id}>
+                            <span className="quiz-name">
+  {quiz.name}
+                              {quiz.isCollaborator && (
+                                  <span className="badge-collab" title="You're a collaborator">
+      Collab
+    </span>
+                              )}
+</span>
+
+                            <div className="quiz-actions">
+                              <button
+                                  className="start-btn"
+                                  onClick={() =>
+                                      handleStartQuiz(random.int(10000000, 99999999))
+                                  }
+                              >
+                                🚀 Start
+                              </button>
+                              <button
+                                  className="edit-btn"
+                                  onClick={() => handleEdit(quiz.id)}
+                              >
+                                ✏️ Edit
+                              </button>
+                              {/* No delete for collaborators */}
+                            </div>
+                          </div>
+                      ))}
+                    </div>
+                  </div>
+              )}
+            </>
+        ) : (
+            <div className="edit-section-wrapper">
+              {/* LEFT: quiz-card as quiz editor */}
+              <div className="quiz-card quiz-edit-panel">
+                <h2>Edit Quiz</h2>
+                <input
+                    type="text"
+                    value={editingQuizData.name}
+                    onChange={(e) => handleQuizNameChange(e.target.value)}
+                    className="quiz-input"
+                    placeholder="Quiz name"
+                />
+
+                <div className="privacy-toggle">
             <span
-              style={{
-                color: editingQuizData.isPublic
-                  ? "rgba(255, 255, 255, 0.5)"
-                  : "#ff4747",
-              }}
+                style={{
+                  color: editingQuizData.isPublic
+                      ? "rgba(255, 255, 255, 0.5)"
+                      : "#ff4747",
+                }}
             >
               Private
             </span>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={editingQuizData.isPublic}
-                onChange={() =>
-                  setEditingQuizData((prev) => ({
-                    ...prev,
-                    isPublic: !prev.isPublic,
-                  }))
-                }
-              />
-              <span className="slider"></span>
-            </label>
-            <span
-              style={{
-                color: editingQuizData.isPublic
-                  ? "#646cff"
-                  : "rgba(255, 255, 255, 0.5)",
-              }}
-            >
+                  <label className="switch">
+                    <input
+                        type="checkbox"
+                        checked={editingQuizData.isPublic}
+                        onChange={() =>
+                            setEditingQuizData((prev) => ({
+                              ...prev,
+                              isPublic: !prev.isPublic,
+                            }))
+                        }
+                    />
+                    <span className="slider"></span>
+                  </label>
+                  <span
+                      style={{
+                        color: editingQuizData.isPublic
+                            ? "#646cff"
+                            : "rgba(255, 255, 255, 0.5)",
+                      }}
+                  >
               Public
             </span>
-          </div>
+                </div>
 
-          {editingQuizData.questions.map((q, qIndex) => (
-            <div key={qIndex} className="question-block">
+                {editingQuizData.questions.map((q, qIndex) => (
+                    <div key={qIndex} className="question-block">
               <textarea
-                placeholder={`Question ${qIndex + 1}`}
-                value={q.question}
-                onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
-                className="question-input"
+                  placeholder={`Question ${qIndex + 1}`}
+                  value={q.question}
+                  onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
+                  className="question-input"
               />
 
-              {q.options.map((option, optIndex) => (
-                <div key={optIndex} className="option-row">
-                  <input
-                    type="radio"
-                    name={`correct-${qIndex}`}
-                    checked={q.answerId === option.id}
-                    onChange={() => handleSetCorrectAnswer(qIndex, option.id)}
-                    className="option-radio"
-                  />
-                  <input
-                    type="text"
-                    placeholder={`Option ${optIndex + 1}`}
-                    value={option.text}
-                    onChange={(e) =>
-                      handleChangeOption(qIndex, optIndex, e.target.value)
-                    }
-                    className="option-input"
-                  />
-                </div>
-              ))}
+                      {q.options.map((option, optIndex) => (
+                          <div key={optIndex} className="option-row">
+                            <input
+                                type="radio"
+                                name={`correct-${qIndex}`}
+                                checked={q.answerId === option.id}
+                                onChange={() => handleSetCorrectAnswer(qIndex, option.id)}
+                                className="option-radio"
+                            />
+                            <input
+                                type="text"
+                                placeholder={`Option ${optIndex + 1}`}
+                                value={option.text}
+                                onChange={(e) =>
+                                    handleChangeOption(qIndex, optIndex, e.target.value)
+                                }
+                                className="option-input"
+                            />
+                          </div>
+                      ))}
 
-              <button
-                onClick={() => handleRemoveQuestion(qIndex)}
-                className="remove-question-btn"
-              >
-                Remove
-              </button>
-            </div>
-          ))}
-
-          <button onClick={handleAddQuestion} className="add-question-btn">
-            + Add Question
-          </button>
-
-          <button onClick={handleSave} className="submit-btn">
-            Save Quiz
-          </button>
-        </div>
-
-        {/* RIGHT: floating beside quiz-card */}
-        <div className="collaborator-panel">
-          <h4>Collaborators</h4>
-          <input
-            type="text"
-            value={collaboratorQuery}
-            onChange={(e) => setCollaboratorQuery(e.target.value)}
-            placeholder="Search by username..."
-            className="collaborator-input"
-          />
-          {searchResults.length > 0 && (
-            <ul className="collab-results">
-              {searchResults.map((user) => (
-                <li
-                  key={user.user_id}
-                  onClick={async () => {
-  const session_id = getCookieValue("session_id");
-
-  try {
-    await axios.post("/api/add_collaborators", {
-      quiz_id: editingQuizId,
-      user_ids: [user.user_id],
-      session_id,
-    });
-
-    setCollaborators((prev) => [...prev, user]);
-    setCollaboratorQuery("");
-    setSearchResults([]);
-  } catch (error) {
-    console.error("Failed to add collaborator:", error);
-    alert("Could not add collaborator. Please try again.");
-  }
-}}
-
-                >
-                  {user.username}
-                </li>
-              ))}
-            </ul>
-          )}
-          {collaborators.length > 0 && (
-            <div className="collab-added">
-              <ul>
-                {collaborators.map((user) => (
-                  <li key={user.user_id}>
-                    {user.username}
-                    <button
-                        onClick={async () => {
-                          const session_id = getCookieValue("session_id");
-
-                          try {
-                            await axios.post("/api/remove_collaborator", {
-                              session_id,
-                              collaborator_id: user.user_id,
-                              quiz_id: editingQuizId,
-                            });
-
-                            // Remove collaborator from local state on success
-                            setCollaborators((prev) =>
-                                prev.filter((c) => c.user_id !== user.user_id)
-                            );
-                          } catch (err) {
-                            console.error("Failed to remove collaborator:", err);
-                            alert("Could not remove collaborator. Try again.");
-                          }
-                        }}
-                    >
-                      ✕
-                    </button>
-
-                  </li>
+                      <button
+                          onClick={() => handleRemoveQuestion(qIndex)}
+                          className="remove-question-btn"
+                      >
+                        Remove
+                      </button>
+                    </div>
                 ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </div>
-    )}
 
-    <button
-        onClick={() => {
-          if (editingQuizId !== null) {
-            setEditingQuizId(null);
-            setEditingQuizData(null);
-          } else {
-            navigate("/manager");
-          }
-        }}
-        className="go-back-btn"
-    >
-      ⬅ Go Back
-    </button>
-  </div>
-);
+                <button onClick={handleAddQuestion} className="add-question-btn">
+                  + Add Question
+                </button>
+
+                <button onClick={handleSave} className="submit-btn">
+                  Save Quiz
+                </button>
+              </div>
+
+              {/* RIGHT: floating beside quiz-card */}
+              <div className="collaborator-panel">
+                <h4>Collaborators</h4>
+                <input
+                    type="text"
+                    value={collaboratorQuery}
+                    onChange={(e) => setCollaboratorQuery(e.target.value)}
+                    placeholder="Search by username..."
+                    className="collaborator-input"
+                />
+                {searchResults.length > 0 && (
+                    <ul className="collab-results">
+                      {searchResults.map((user) => (
+                          <li
+                              key={user.user_id}
+                              onClick={async () => {
+                                const session_id = getCookieValue("session_id");
+
+                                try {
+                                  await axios.post("/api/add_collaborators", {
+                                    quiz_id: editingQuizId,
+                                    user_ids: [user.user_id],
+                                    session_id,
+                                  });
+
+                                  setCollaborators((prev) => [...prev, user]);
+                                  setCollaboratorQuery("");
+                                  setSearchResults([]);
+
+                                  setTimeout(() => {
+                                    const lastChip = document.querySelector(".collab-added ul li:last-child");
+                                    if (lastChip) {
+                                      lastChip.scrollIntoView({behavior: "smooth", block: "nearest"});
+                                    }
+                                  }, 100);
+                                } catch (error) {
+                                  console.error("Failed to add collaborator:", error);
+                                  alert("Could not add collaborator. Please try again.");
+                                }
+                              }}
+
+
+                          >
+                            {user.username}
+                          </li>
+                      ))}
+                    </ul>
+                )}
+                {collaborators.length > 0 && (
+                    <div className="collab-added">
+                      <ul>
+                        {collaborators.map((user) => (
+                            <li key={user.user_id} id={`collab-${user.user_id}`}>
+                              {user.username}
+                              <button
+                                  onClick={async () => {
+                                    const session_id = getCookieValue("session_id");
+
+                                    try {
+                                      await axios.post("/api/remove_collaborator", {
+                                        session_id,
+                                        collaborator_id: user.user_id,
+                                        quiz_id: editingQuizId,
+                                      });
+                                      window.location.reload(); // Refresh state
+
+                                      const liEl = document.getElementById(`collab-${user.user_id}`);
+                                      if (liEl) {
+                                        // Trigger fade out animation
+                                        liEl.classList.add("removing");
+
+                                        // Wait for animation before removing from state
+                                        setTimeout(() => {
+                                          setCollaborators((prev) =>
+                                              prev.filter((c) => c.user_id !== user.user_id)
+                                          );
+                                        }, 250); // Should match CSS fadeOut animation duration
+                                      } else {
+                                        // Fallback in case the element isn't found
+                                        setCollaborators((prev) =>
+                                            prev.filter((c) => c.user_id !== user.user_id)
+                                        );
+                                      }
+                                    } catch (err) {
+                                      console.error("Failed to remove collaborator:", err);
+                                      alert("Could not remove collaborator. Try again.");
+                                    }
+                                  }}
+
+
+                              >
+                                ✕
+                              </button>
+
+                            </li>
+                        ))}
+                      </ul>
+                    </div>
+                )}
+              </div>
+            </div>
+
+        )}
+
+        <button
+            onClick={() => {
+              if (editingQuizId !== null) {
+                setEditingQuizId(null);
+                setEditingQuizData(null);
+
+              } else {
+                navigate("/manager");
+              }
+            }}
+            className="go-back-btn"
+        >
+          ⬅ Go Back
+        </button>
+      </div>
+  );
+
 }

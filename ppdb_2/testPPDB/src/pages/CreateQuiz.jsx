@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom"; // Import navigate hook
 import "./CreateQuiz.css"; // Import CSS styles
 import axios from "axios";
@@ -11,6 +11,25 @@ export default function CreateQuiz() {
   const [questions, setQuestions] = useState([]);
   const [submittedQuiz, setSubmittedQuiz] = useState(null);
   const [isPublic, setIsPublic] = useState(true); // Default to Public
+  const [collaborators, setCollaborators] = useState([]);
+  const [collaboratorQuery, setCollaboratorQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+
+useEffect(() => {
+  const fetchUsers = async () => {
+    if (!collaboratorQuery.trim()) return setSearchResults([]);
+    try {
+      const session_id = getCookieValue("session_id");
+      const res = await axios.get(`/api/search_users?query=${encodeURIComponent(collaboratorQuery)}&session_id=${session_id}`);
+      setSearchResults(res.data || []);
+    } catch (err) {
+      console.error("User search failed", err);
+    }
+  };
+
+  const timeout = setTimeout(fetchUsers, 300); // debounce
+  return () => clearTimeout(timeout);
+}, [collaboratorQuery]);
 
   const createNewQuiz = () => {
     setQuizName("");
@@ -128,7 +147,15 @@ const getCounterClass = (current, max) =>
       return;
     }
 
-    const quizData = { quizName, questions, isPublic, session_id };
+    const userIds = collaborators.map(u => u.user_id);
+const quizData = {
+  quizName,
+  questions,
+  isPublic,
+  collaborators: userIds,
+  session_id,
+};
+
 
     try {
       const response = await axios.post("/api/create_quiz", quizData, {
@@ -164,62 +191,111 @@ const getCounterClass = (current, max) =>
         )}
 
         {showForm && (
-          <>
-            <h2 className="quiz-title">Create a Quiz</h2>
-            <div style={{marginBottom: "1rem"}}>
-              <div className="input-wrapper" style={{marginBottom: "1rem"}}>
-                <input
-                    type="text"
-                    maxLength={25}
-                    placeholder="Enter Quiz Name"
-                    value={quizName}
-                    onChange={(e) => setQuizName(e.target.value)}
-                    className="quiz-input"
-                />
-                <span className={getCounterClass(quizName.length, 25)}>
+            <>
+              <h2 className="quiz-title">Create a Quiz</h2>
+              <div style={{marginBottom: "1rem"}}>
+                <div className="input-wrapper" style={{marginBottom: "1rem"}}>
+                  <input
+                      type="text"
+                      maxLength={25}
+                      placeholder="Enter Quiz Name"
+                      value={quizName}
+                      onChange={(e) => setQuizName(e.target.value)}
+                      className="quiz-input"
+                  />
+                  <span className={getCounterClass(quizName.length, 25)}>
     {quizName.length}/25
   </span>
+                </div>
               </div>
-            </div>
 
 
-            <div className="privacy-toggle">
+              <div className="privacy-toggle">
               <span style={{color: isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
                 Private
               </span>
-              <label className="switch">
-                <input
-                    type="checkbox"
-                    checked={isPublic}
-                    onChange={() => setIsPublic(!isPublic)}
-                />
-                <span className="slider"></span>
-              </label>
-              <span style={{ color: isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)" }}>
+                <label className="switch">
+                  <input
+                      type="checkbox"
+                      checked={isPublic}
+                      onChange={() => setIsPublic(!isPublic)}
+                  />
+                  <span className="slider"></span>
+                </label>
+                <span style={{color: isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
                 Public
               </span>
-            </div>
+              </div>
 
-            {questions.map((q, qIndex) => (
-              <QuestionInput
-                key={qIndex}
-                qIndex={qIndex}
-                question={q}
-                updateQuestion={updateQuestion}
-                updateOption={updateOption}
-                setCorrectAnswer={setCorrectAnswer}
-                removeQuestion={removeQuestion} // Pass the remove function
-              />
-            ))}
-            <button onClick={addQuestion} className="add-question-btn">
-              + Add Question
-            </button>
-            {questions.length > 0 && (
-              <button onClick={handleSubmit} className="submit-btn">
-                Submit Quiz
+              {questions.map((q, qIndex) => (
+                  <QuestionInput
+                      key={qIndex}
+                      qIndex={qIndex}
+                      question={q}
+                      updateQuestion={updateQuestion}
+                      updateOption={updateOption}
+                      setCorrectAnswer={setCorrectAnswer}
+                      removeQuestion={removeQuestion} // Pass the remove function
+                  />
+              ))}
+              <button onClick={addQuestion} className="add-question-btn">
+                + Add Question
               </button>
-            )}
-          </>
+              <div className="collaborator-panel" style={{marginTop: "2rem"}}>
+                <h4>Add Collaborators</h4>
+                <input
+                    type="text"
+                    value={collaboratorQuery}
+                    onChange={(e) => setCollaboratorQuery(e.target.value)}
+                    placeholder="Search by username..."
+                    className="collaborator-input"
+                />
+                {searchResults.length > 0 && (
+                    <ul className="collab-results">
+                      {searchResults.map((user) => (
+                          <li
+                              key={user.user_id}
+                              onClick={() => {
+                                if (!collaborators.find((c) => c.user_id === user.user_id)) {
+                                  setCollaborators((prev) => [...prev, user]);
+                                }
+                                setCollaboratorQuery("");
+                                setSearchResults([]);
+                              }}
+                          >
+                            {user.username}
+                          </li>
+                      ))}
+                    </ul>
+                )}
+                {collaborators.length > 0 && (
+                    <div className="collab-added">
+                      <ul>
+                        {collaborators.map((user) => (
+                            <li key={user.user_id}>
+                              {user.username}
+                              <button
+                                  onClick={() =>
+                                      setCollaborators((prev) =>
+                                          prev.filter((c) => c.user_id !== user.user_id)
+                                      )
+                                  }
+                              >
+                                ✕
+                              </button>
+                            </li>
+                        ))}
+                      </ul>
+                    </div>
+                )}
+              </div>
+
+              {questions.length > 0 && (
+                  <button onClick={handleSubmit} className="submit-btn">
+                    Submit Quiz
+                  </button>
+              )}
+            </>
         )}
       </div>
       <button onClick={() => navigate("/manager")} className="go-back-btn">
@@ -227,46 +303,46 @@ const getCounterClass = (current, max) =>
       </button>
 
       {submittedQuiz && (
-        <div className="popup">
-          <p>Quiz "{submittedQuiz}" submitted successfully!</p>
-          <button onClick={() => setSubmittedQuiz(null)}>Close</button>
-        </div>
+          <div className="popup">
+            <p>Quiz "{submittedQuiz}" submitted successfully!</p>
+            <button onClick={() => setSubmittedQuiz(null)}>Close</button>
+          </div>
       )}
     </div>
   );
 }
 
 function QuestionInput({
-  qIndex,
-  question,
-  updateQuestion,
-  updateOption,
-  setCorrectAnswer,
-  removeQuestion,
-}) {
+                         qIndex,
+                         question,
+                         updateQuestion,
+                         updateOption,
+                         setCorrectAnswer,
+                         removeQuestion,
+                       }) {
   const getCounterClass = (current, max) =>
-    current > max ? "char-counter exceeded" : "char-counter";
+      current > max ? "char-counter exceeded" : "char-counter";
 
   return (
-    <div className="question-block">
-      <div className="input-wrapper" style={{ marginBottom: "1rem" }}>
+      <div className="question-block">
+        <div className="input-wrapper" style={{marginBottom: "1rem"}}>
         <textarea
-          maxLength={60}
-          placeholder={`Question ${qIndex + 1}`}
-          value={question.question}
-          onChange={(e) => updateQuestion(qIndex, e.target.value)}
-          className="question-input"
+            maxLength={60}
+            placeholder={`Question ${qIndex + 1}`}
+            value={question.question}
+            onChange={(e) => updateQuestion(qIndex, e.target.value)}
+            className="question-input"
         />
-        <span className={getCounterClass(question.question.length, 60)}>
+          <span className={getCounterClass(question.question.length, 60)}>
           {question.question.length}/60
         </span>
-      </div>
+        </div>
 
-      {question.options.map((option, optIndex) => (
-        <OptionInput
-          key={optIndex}
-          qIndex={qIndex}
-          optIndex={optIndex}
+        {question.options.map((option, optIndex) => (
+            <OptionInput
+                key={optIndex}
+                qIndex={qIndex}
+                optIndex={optIndex}
           option={option}
           selectedAnswer={question.answer}
           updateOption={updateOption}
