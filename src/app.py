@@ -588,7 +588,7 @@ def log_in():
         thisuser = db.session.query(User).filter_by(username=identifier).first()
         #user = User.query.filter_by(username=identifier).first()
         if not thisuser:
-            thisuser = db.session.query(User).filter_by(email=identifier).scalar_one()
+            thisuser = db.session.query(User).filter_by(email=identifier).first()
         if thisuser.password != password:
             return jsonify({"message": "Incorrect password"}), 401  # Return error response
         thisuser.session_id = session_id
