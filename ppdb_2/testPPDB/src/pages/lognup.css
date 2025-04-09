@@ -1,7 +1,6 @@
+/* === AUTH COMPONENT STYLES (Scoped) === */
 
-
-/* Section container */
-section {
+.auth-section {
   max-width: 500px;
   margin: 3rem auto;
   background: rgba(255, 255, 255, 0.08);
@@ -9,12 +8,10 @@ section {
   padding: 2rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(10px);
-  animation: popIn 0.3s ease;
+  animation: auth-popIn 0.3s ease;
 }
 
-/* Input styling */
-input[type="text"],
-input[type="password"] {
+.auth-input {
   width: 100%;
   padding: 12px 14px;
   margin-top: 0.25rem;
@@ -22,27 +19,24 @@ input[type="password"] {
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
-  color: #fff;
+  color: #000000;
   font-size: 1rem;
   box-sizing: border-box;
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-input[type="text"]:focus,
-input[type="password"]:focus {
+.auth-input:focus {
   outline: none;
   border-color: #646cff;
   box-shadow: 0 0 10px rgba(100, 108, 255, 0.4);
 }
 
-/* Labels */
-label {
+.auth-label {
   font-weight: 500;
   color: #323232;
 }
 
-/* Buttons */
-button {
+.auth-button {
   padding: 12px 18px;
   border: none;
   border-radius: 8px;
@@ -55,16 +49,15 @@ button {
   margin-bottom: 1rem;
 }
 
-button:hover {
-  background-color: #535bf2;
+.auth-button:hover {
+  background-color: #ffffff;
 }
 
-button:active {
+.auth-button:active {
   transform: scale(0.97);
 }
 
-/* Password visibility toggle */
-.password-toggle-btn {
+.auth-password-toggle-btn {
   margin-top: -1rem;
   margin-bottom: 1.5rem;
   font-size: 0.9rem;
@@ -76,12 +69,11 @@ button:active {
   padding: 0;
 }
 
-.password-toggle-btn:hover {
+.auth-password-toggle-btn:hover {
   color: #fff;
 }
 
-/* Error Message */
-#error {
+.auth-error {
   color: #ff4d4d;
   font-size: 0.95rem;
   margin-top: -1rem;
@@ -89,36 +81,35 @@ button:active {
   text-align: center;
 }
 
-/* Password criteria floating box */
-.password-criteria-box {
+.auth-password-criteria-box {
   background: rgba(0, 0, 0, 0.6);
   padding: 1rem;
   border-radius: 10px;
   margin-top: 0.5rem;
   font-size: 0.85rem;
   color: #fff;
-  animation: fadeIn 0.3s ease;
+  animation: auth-fadeIn 0.3s ease;
 }
 
-.password-criteria {
+.auth-password-criteria {
   list-style: none;
   padding-left: 0;
 }
 
-.password-criteria li {
+.auth-password-criteria li {
   margin-bottom: 0.25rem;
 }
 
-.password-criteria .green {
+.auth-password-criteria .green {
   color: #28a745;
 }
 
-.password-criteria .red {
+.auth-password-criteria .red {
   color: #ff4d4d;
 }
 
-/* Utility Animations */
-@keyframes fadeIn {
+/* Scoped Animations */
+@keyframes auth-fadeIn {
   from {
     opacity: 0;
     transform: translateY(-6px);
@@ -129,7 +120,7 @@ button:active {
   }
 }
 
-@keyframes popIn {
+@keyframes auth-popIn {
   from {
     opacity: 0;
     transform: scale(0.95);
@@ -140,26 +131,22 @@ button:active {
   }
 }
 
-/* Links */
-a {
-  text-decoration: none;
-}
-
-a button {
+/* Scoped Auth Link Buttons */
+.auth-link-button {
   background-color: transparent;
   border: 1px solid #646cff;
   color: #646cff;
   font-weight: 600;
 }
 
-a button:hover {
+.auth-link-button:hover {
   background-color: #646cff;
   color: white;
 }
 
-/* Responsive */
+/* Mobile */
 @media screen and (max-width: 600px) {
-  section {
+  .auth-section {
     margin: 2rem 1rem;
     padding: 1.5rem;
   }
