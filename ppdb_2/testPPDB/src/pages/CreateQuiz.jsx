@@ -197,7 +197,8 @@ const quizData = {
         )}
 
         {showForm && (
-            <>
+
+              <div className="quiz-form-animate">
               <h2 className="quiz-title">Create a Quiz</h2>
               <div style={{marginBottom: "1rem"}}>
                 <div className="input-wrapper" style={{marginBottom: "1rem"}}>
@@ -301,7 +302,7 @@ const quizData = {
                     Submit Quiz
                   </button>
               )}
-            </>
+            </div>
         )}
       </div>
       <button onClick={() => navigate("/manager")} className="go-back-btn">

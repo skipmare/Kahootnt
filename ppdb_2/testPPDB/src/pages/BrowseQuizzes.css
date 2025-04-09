@@ -151,3 +151,18 @@
   font-size: 1rem;
   line-height: 1.4;
 }
+.quiz-list-container {
+  max-height: 400px;  /* Adjust this value to fit your design */
+  overflow-y: auto;   /* Enable vertical scrolling */
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.1); /* Background color matching theme */
+  backdrop-filter: blur(4px);  /* Optional: adds a blur effect to the background */
+  padding: 1rem;
+  border-radius: 12px;  /* Rounded corners */
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);  /* Light shadow effect */
+}
+
+.quiz-list-container:hover {
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);  /* Enhanced shadow on hover */
+}
+

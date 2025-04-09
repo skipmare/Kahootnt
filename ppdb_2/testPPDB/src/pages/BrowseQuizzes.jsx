@@ -105,42 +105,45 @@ const BrowseQuizzes = () => {
                 value={searchQuery}
                 onChange={handleSearchChange}
                 className="quiz-input"
-          />
+            />
+            <div className="quiz-list-container">
 
-          <div className="quiz-list">
-            {filteredQuizzes.length === 0 ? (
-              <p>No quizzes found</p>
-            ) : (
-              filteredQuizzes.map((quiz) => (
-                  <div className="quiz-item" key={quiz.id}>
-                    <div className="quiz-left">
-                      <span className="quiz-name">{quiz.name}</span>
-                      <p className="quiz-creator">Created by {quiz.creator || "idk"}</p>
-                    </div>
-                    <div className="quiz-right">
-                      <button className="view-questions-btn" onClick={() => handleViewQuestions(quiz.id)}>
-                        View Questions
-                      </button>
-                      <button className="start-btn" onClick={() => handleStartQuiz(random.int(10000000, 99999999))}>
-                        🚀 Start
-                      </button>
-                    </div>
-                  </div>
+              <div className="quiz-list">
+                {filteredQuizzes.length === 0 ? (
+                    <p>No quizzes found</p>
+                ) : (
+                    filteredQuizzes.map((quiz) => (
+                        <div className="quiz-item" key={quiz.id}>
+                          <div className="quiz-left">
+                            <span className="quiz-name">{quiz.name}</span>
+                            <p className="quiz-creator">Created by {quiz.creator || "idk"}</p>
+                          </div>
+                          <div className="quiz-right">
+                            <button className="view-questions-btn" onClick={() => handleViewQuestions(quiz.id)}>
+                              View Questions
+                            </button>
+                            <button className="start-btn"
+                                    onClick={() => handleStartQuiz(random.int(10000000, 99999999))}>
+                              🚀 Start
+                            </button>
+                          </div>
+                        </div>
 
-              ))
+                    ))
+                )}
+              </div>
+            </div>
+            </div>
             )}
-          </div>
-          </div>
-      )}
 
-      {/* Home Button */}
-      <div className="home-btn-container">
-        <button onClick={handleGoHome} className="go-home-btn">
-          🏠 Go Home
-        </button>
-      </div>
-    </div>
-  );
-};
+            {/* Home Button */}
+            <div className="home-btn-container">
+              <button onClick={handleGoHome} className="go-home-btn">
+                🏠 Go Home
+              </button>
+            </div>
+          </div>
+      );
+      };
 
-export default BrowseQuizzes;
+      export default BrowseQuizzes;
