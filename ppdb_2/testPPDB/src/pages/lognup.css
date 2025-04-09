@@ -1,0 +1,166 @@
+
+
+/* Section container */
+section {
+  max-width: 500px;
+  margin: 3rem auto;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(10px);
+  animation: popIn 0.3s ease;
+}
+
+/* Input styling */
+input[type="text"],
+input[type="password"] {
+  width: 100%;
+  padding: 12px 14px;
+  margin-top: 0.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 1rem;
+  box-sizing: border-box;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus {
+  outline: none;
+  border-color: #646cff;
+  box-shadow: 0 0 10px rgba(100, 108, 255, 0.4);
+}
+
+/* Labels */
+label {
+  font-weight: 500;
+  color: #323232;
+}
+
+/* Buttons */
+button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background-color: lavender;
+  color: #000000;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.25s ease, transform 0.1s ease;
+  margin-bottom: 1rem;
+}
+
+button:hover {
+  background-color: #535bf2;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+/* Password visibility toggle */
+.password-toggle-btn {
+  margin-top: -1rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  background: transparent;
+  color: #5e5e5e;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.password-toggle-btn:hover {
+  color: #fff;
+}
+
+/* Error Message */
+#error {
+  color: #ff4d4d;
+  font-size: 0.95rem;
+  margin-top: -1rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+/* Password criteria floating box */
+.password-criteria-box {
+  background: rgba(0, 0, 0, 0.6);
+  padding: 1rem;
+  border-radius: 10px;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: #fff;
+  animation: fadeIn 0.3s ease;
+}
+
+.password-criteria {
+  list-style: none;
+  padding-left: 0;
+}
+
+.password-criteria li {
+  margin-bottom: 0.25rem;
+}
+
+.password-criteria .green {
+  color: #28a745;
+}
+
+.password-criteria .red {
+  color: #ff4d4d;
+}
+
+/* Utility Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Links */
+a {
+  text-decoration: none;
+}
+
+a button {
+  background-color: transparent;
+  border: 1px solid #646cff;
+  color: #646cff;
+  font-weight: 600;
+}
+
+a button:hover {
+  background-color: #646cff;
+  color: white;
+}
+
+/* Responsive */
+@media screen and (max-width: 600px) {
+  section {
+    margin: 2rem 1rem;
+    padding: 1.5rem;
+  }
+}

@@ -345,69 +345,71 @@ const getCounterClass = (current, max) =>
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="quiz-input"
                 />
-                <div className="quiz-list">
-                  {filteredQuizzes.length > 0 ? (
-                      filteredQuizzes.map((quiz) => (
-                          <div className="quiz-item" key={quiz.id}>
-                            <div className="quiz-info">
-                              <span className="quiz-name">{quiz.name}</span>
-                              <div className="quiz-badges">
-                                {quiz.isCollaborator && <span className="badge-collab">Collab</span>}
-                              </div>
+                <div className="quiz-list-container">
+                  <div className="quiz-list">
+                    {filteredQuizzes.length > 0 ? (
+                        filteredQuizzes.map((quiz) => (
+                            <div className="quiz-item" key={quiz.id}>
+                              <div className="quiz-info">
+                                <span className="quiz-name">{quiz.name}</span>
+                                <div className="quiz-badges">
+                                  {quiz.isCollaborator && <span className="badge-collab">Collab</span>}
+                                </div>
 
-                              <span
-                                  className="quiz-visibility-badge"
-                                  style={{
-                                    color: quiz.isPublic ? "#646cff" : "#ff4747",
-                                    background: quiz.isPublic
-                                        ? "rgba(100, 108, 255, 0.1)"
-                                        : "rgba(255, 71, 71, 0.1)",
-                                  }}
-                              >
+                                <span
+                                    className="quiz-visibility-badge"
+                                    style={{
+                                      color: quiz.isPublic ? "#646cff" : "#ff4747",
+                                      background: quiz.isPublic
+                                          ? "rgba(100, 108, 255, 0.1)"
+                                          : "rgba(255, 71, 71, 0.1)",
+                                    }}
+                                >
     {quiz.isPublic ? "Public" : "Private"}
   </span>
-                            </div>
+                              </div>
 
-                            <div className="quiz-actions">
-                              <button
-                                  className="start-btn"
-                                  onClick={() =>
-                                      handleStartQuiz(random.int(10000000, 99999999))
-                                  }
-                              >
-                                🚀 Start
-                              </button>
-                              <button
-                                  className="edit-btn"
-                                  onClick={() => handleEdit(quiz.id)}
-                              >
-                                ✏️ Edit
-                              </button>
-                              {!quiz.isCollaborator && (
-  <button
-    className="delete-btn"
-    onClick={() => handleDelete(quiz.id)}
-  >
-    🗑️ Delete
-  </button>
-)}
+                              <div className="quiz-actions">
+                                <button
+                                    className="start-btn"
+                                    onClick={() =>
+                                        handleStartQuiz(random.int(10000000, 99999999))
+                                    }
+                                >
+                                  🚀 Start
+                                </button>
+                                <button
+                                    className="edit-btn"
+                                    onClick={() => handleEdit(quiz.id)}
+                                >
+                                  ✏️ Edit
+                                </button>
+                                {!quiz.isCollaborator && (
+                                    <button
+                                        className="delete-btn"
+                                        onClick={() => handleDelete(quiz.id)}
+                                    >
+                                      🗑️ Delete
+                                    </button>
+                                )}
 
+                              </div>
                             </div>
-                          </div>
-                      ))
-                  ) : (
-                      <p>No quizzes found.</p>
-                  )}
+                        ))
+                    ) : (
+                        <p>No quizzes found.</p>
+                    )}
+                  </div>
                 </div>
-              </div>
+                </div>
 
-              {/* Collaborator Quizzes (if any) */}
-              {collaboratingQuizzes.length > 0 && (
-                  <div className="quiz-card">
-                    <h2>Collaborating On</h2>
-                    <div className="quiz-list">
-                      {collaboratingQuizzes.map((quiz) => (
-                          <div className="quiz-item" key={quiz.id}>
+                {/* Collaborator Quizzes (if any) */}
+                {collaboratingQuizzes.length > 0 && (
+                    <div className="quiz-card">
+                      <h2>Collaborating On</h2>
+                      <div className="quiz-list">
+                        {collaboratingQuizzes.map((quiz) => (
+                            <div className="quiz-item" key={quiz.id}>
                             <span className="quiz-name">
   {quiz.name}
                               {quiz.isCollaborator && (
@@ -417,31 +419,31 @@ const getCounterClass = (current, max) =>
                               )}
 </span>
 
-                            <div className="quiz-actions">
-                              <button
-                                  className="start-btn"
-                                  onClick={() =>
-                                      handleStartQuiz(random.int(10000000, 99999999))
-                                  }
-                              >
-                                🚀 Start
-                              </button>
-                              <button
-                                  className="edit-btn"
-                                  onClick={() => handleEdit(quiz.id)}
-                              >
-                                ✏️ Edit
-                              </button>
-                              {/* No delete for collaborators */}
+                              <div className="quiz-actions">
+                                <button
+                                    className="start-btn"
+                                    onClick={() =>
+                                        handleStartQuiz(random.int(10000000, 99999999))
+                                    }
+                                >
+                                  🚀 Start
+                                </button>
+                                <button
+                                    className="edit-btn"
+                                    onClick={() => handleEdit(quiz.id)}
+                                >
+                                  ✏️ Edit
+                                </button>
+                                {/* No delete for collaborators */}
+                              </div>
                             </div>
-                          </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-              )}
-            </>
-        ) : (
-            <div className="edit-section-wrapper">
+                )}
+              </>
+              ) : (
+              <div className="edit-section-wrapper">
               {/* LEFT: quiz-card as quiz editor */}
               <div className="quiz-card quiz-edit-panel">
                 <h2>Edit Quiz</h2>
@@ -557,7 +559,8 @@ const getCounterClass = (current, max) =>
               </div>
 
               {/* RIGHT: floating beside quiz-card */}
-              <div className="collaborator-panel">
+
+              <div className="collaborator-panel ">
                 <h4>Collaborators</h4>
                 <input
                     type="text"

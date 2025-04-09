@@ -2,6 +2,7 @@ import Header from './Header.jsx'
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import React, { useState } from "react";
 import axios from "axios";  // Import axios
+import './lognup.css';
 
 
 export function TextBox({query, text, setText, placeholder }) {
