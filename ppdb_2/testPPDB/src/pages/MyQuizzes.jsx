@@ -115,6 +115,7 @@ const getCounterClass = (current, max) =>
 
 
   const handleEdit = async (quizId) => {
+    window.scrollTo({ top: 0, behavior: "instant" });
     const quizToEdit = quizzes.find((q) => q.id === quizId);
     if (!quizToEdit) return;
 
