@@ -143,6 +143,7 @@ async function makeSession({identifier, password}) {
     session_id=session_id.replace(/\ /g,'');
     session_id=session_id.replace(/,/g,'');
     session_id=session_id.replace(/:/g,'');
+    session_id=session_id.replace(/@/g,'');
     console.log(session_id);
 
     const userData = { identifier, password, session_id };
