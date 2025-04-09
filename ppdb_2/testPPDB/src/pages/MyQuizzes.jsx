@@ -16,6 +16,26 @@ export default function MyQuizzes() {
   const [collaboratorQuery, setCollaboratorQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [collaboratingQuizzes] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+
+useEffect(() => {
+  const fetchUser = async () => {
+    const session_id = getCookieValue("session_id");
+    if (!session_id) return;
+
+    try {
+      const res = await axios.get(`/api/get_user?session_id=${session_id}`);
+      setCurrentUser(res.data); // Contains username and email
+    } catch (err) {
+      console.error("Failed to fetch current user", err);
+    }
+  };
+
+  fetchUser();
+}, []);
+
+const getCounterClass = (current, max) =>
+  current > max ? "char-counter exceeded" : "char-counter";
 
   // Function to get session_id from cookies
   const getCookieValue = (cookieName) => {
@@ -343,9 +363,10 @@ export default function MyQuizzes() {
                                         : "rgba(255, 71, 71, 0.1)",
                                   }}
                               >
-                      {quiz.isPublic ? "Public" : "Private"}
-                    </span>
+    {quiz.isPublic ? "Public" : "Private"}
+  </span>
                             </div>
+
                             <div className="quiz-actions">
                               <button
                                   className="start-btn"
@@ -423,13 +444,20 @@ export default function MyQuizzes() {
               {/* LEFT: quiz-card as quiz editor */}
               <div className="quiz-card quiz-edit-panel">
                 <h2>Edit Quiz</h2>
-                <input
-                    type="text"
-                    value={editingQuizData.name}
-                    onChange={(e) => handleQuizNameChange(e.target.value)}
-                    className="quiz-input"
-                    placeholder="Quiz name"
-                />
+                <div className="input-wrapper" style={{marginBottom: "1rem"}}>
+                  <input
+                      type="text"
+                      maxLength={25}
+                      value={editingQuizData.name}
+                      onChange={(e) => handleQuizNameChange(e.target.value)}
+                      className="quiz-input"
+                      placeholder="Quiz name"
+                  />
+                  <span className={getCounterClass(editingQuizData.name.length, 25)}>
+    {editingQuizData.name.length}/25
+  </span>
+                </div>
+
 
                 <div className="privacy-toggle">
             <span
@@ -467,12 +495,19 @@ export default function MyQuizzes() {
 
                 {editingQuizData.questions.map((q, qIndex) => (
                     <div key={qIndex} className="question-block">
-              <textarea
-                  placeholder={`Question ${qIndex + 1}`}
-                  value={q.question}
-                  onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
-                  className="question-input"
-              />
+                      <div className="input-wrapper" style={{marginBottom: "1rem"}}>
+  <textarea
+      maxLength={60}
+      placeholder={`Question ${qIndex + 1}`}
+      value={q.question}
+      onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
+      className="question-input"
+  />
+                        <span className={getCounterClass(q.question.length, 60)}>
+    {q.question.length}/60
+  </span>
+                      </div>
+
 
                       {q.options.map((option, optIndex) => (
                           <div key={optIndex} className="option-row">
@@ -483,15 +518,22 @@ export default function MyQuizzes() {
                                 onChange={() => handleSetCorrectAnswer(qIndex, option.id)}
                                 className="option-radio"
                             />
-                            <input
-                                type="text"
-                                placeholder={`Option ${optIndex + 1}`}
-                                value={option.text}
-                                onChange={(e) =>
-                                    handleChangeOption(qIndex, optIndex, e.target.value)
-                                }
-                                className="option-input"
-                            />
+                            <div className="input-wrapper">
+                              <input
+                                  type="text"
+                                  maxLength={25}
+                                  placeholder={`Option ${optIndex + 1}`}
+                                  value={option.text}
+                                  onChange={(e) =>
+                                      handleChangeOption(qIndex, optIndex, e.target.value)
+                                  }
+                                  className="option-input"
+                              />
+                              <span className={getCounterClass(option.text.length, 25)}>
+    {option.text.length}/25
+  </span>
+                            </div>
+
                           </div>
                       ))}
 
@@ -569,38 +611,43 @@ export default function MyQuizzes() {
                               {user.username}
                               <button
                                   onClick={async () => {
-                                    const session_id = getCookieValue("session_id");
+  const session_id = getCookieValue("session_id");
 
-                                    try {
-                                      await axios.post("/api/remove_collaborator", {
-                                        session_id,
-                                        collaborator_id: user.user_id,
-                                        quiz_id: editingQuizId,
-                                      });
-                                      window.location.reload(); // Refresh state
+  try {
+    await axios.post("/api/remove_collaborator", {
+      session_id,
+      collaborator_id: user.user_id,
+      quiz_id: editingQuizId,
+    });
 
-                                      const liEl = document.getElementById(`collab-${user.user_id}`);
-                                      if (liEl) {
-                                        // Trigger fade out animation
-                                        liEl.classList.add("removing");
+    // Check if the removed user is the current user
+    if (
+      currentUser &&
+      (user.username === currentUser.username ||
+       user.email === currentUser.email)
+    ) {
+      window.location.reload(); // Reload if you removed yourself
+    } else {
+      const liEl = document.getElementById(`collab-${user.user_id}`);
+      if (liEl) {
+        liEl.classList.add("removing");
+        setTimeout(() => {
+          setCollaborators((prev) =>
+            prev.filter((c) => c.user_id !== user.user_id)
+          );
+        }, 250);
+      } else {
+        setCollaborators((prev) =>
+          prev.filter((c) => c.user_id !== user.user_id)
+        );
+      }
+    }
+  } catch (err) {
+    console.error("Failed to remove collaborator:", err);
+    alert("Could not remove collaborator. Try again.");
+  }
+}}
 
-                                        // Wait for animation before removing from state
-                                        setTimeout(() => {
-                                          setCollaborators((prev) =>
-                                              prev.filter((c) => c.user_id !== user.user_id)
-                                          );
-                                        }, 250); // Should match CSS fadeOut animation duration
-                                      } else {
-                                        // Fallback in case the element isn't found
-                                        setCollaborators((prev) =>
-                                            prev.filter((c) => c.user_id !== user.user_id)
-                                        );
-                                      }
-                                    } catch (err) {
-                                      console.error("Failed to remove collaborator:", err);
-                                      alert("Could not remove collaborator. Try again.");
-                                    }
-                                  }}
 
 
                               >

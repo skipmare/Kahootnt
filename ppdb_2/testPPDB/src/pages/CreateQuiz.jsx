@@ -18,18 +18,28 @@ export default function CreateQuiz() {
 useEffect(() => {
   const fetchUsers = async () => {
     if (!collaboratorQuery.trim()) return setSearchResults([]);
+
     try {
       const session_id = getCookieValue("session_id");
-      const res = await axios.get(`/api/search_users?query=${encodeURIComponent(collaboratorQuery)}&session_id=${session_id}`);
+      const excludeIds = collaborators.map(c => c.user_id).join(","); // assuming collaborators is available
+
+      const res = await axios.get(`/api/search_users`, {
+        params: {
+          query: collaboratorQuery,
+          session_id,
+          exclude_ids: excludeIds
+        }
+      });
+
       setSearchResults(res.data || []);
     } catch (err) {
       console.error("User search failed", err);
     }
   };
 
-  const timeout = setTimeout(fetchUsers, 300); // debounce
-  return () => clearTimeout(timeout);
-}, [collaboratorQuery]);
+  fetchUsers();
+}, [collaboratorQuery, collaborators]);
+
 
   const createNewQuiz = () => {
     setQuizName("");
@@ -43,11 +53,7 @@ useEffect(() => {
       { question: "", options: ["", "", "", ""], answer: "" },
     ]);
   };
-const getCharCountStyle = (current, max) => ({
-  color: current > max ? "red" : "blue",
-  fontSize: "0.8rem",
-  marginTop: "2px",
-});
+
 const getCounterClass = (current, max) =>
     current > max ? "char-counter exceeded" : "char-counter";
 
