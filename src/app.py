@@ -290,6 +290,8 @@ def create_quiz():
         return jsonify({"message": "Failed to create quiz.", "error": str(e)}), 500
 
 
+from sqlalchemy import or_
+
 @app.route('/api/get_Browse_Quizzes', methods=['GET'])
 def get_Browse_Quizzes():
     session_id = request.args.get('session_id')
@@ -303,8 +305,16 @@ def get_Browse_Quizzes():
 
         current_user_id = user.user_id
 
+        # Get IDs of quizzes where the user is a collaborator
+        collaborator_quiz_ids = db.session.query(Collaborator.qz_id).filter_by(u_id=current_user_id).subquery()
+
+        # Fetch quizzes that are public, owned by the user, or collaborated on
         quizzes = Quiz.query.filter(
-            (Quiz.public == True) | (Quiz.u_id == current_user_id)
+            or_(
+                Quiz.public == True,
+                Quiz.u_id == current_user_id,
+                Quiz.qz_id.in_(collaborator_quiz_ids)
+            )
         ).all()
 
         result = []
@@ -315,7 +325,7 @@ def get_Browse_Quizzes():
                 'name': quiz.q_name,
                 'isPublic': quiz.public,
                 'isOwner': (quiz.u_id == current_user_id),
-                'creator': quiz.user.username if quiz.user else "Unknown",  # 👈 Include creator
+                'creator': quiz.user.username if quiz.user else "Unknown",
                 'questions': []
             }
 
@@ -339,6 +349,7 @@ def get_Browse_Quizzes():
     except Exception as e:
         print(f"Error: {e}")
         return jsonify({"message": "Failed to retrieve quizzes"}), 500
+
 
 # Route to get quizzes created by the logged-in user
 @app.route('/api/get_my_quizzes', methods=['GET'])
