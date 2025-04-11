@@ -94,14 +94,18 @@
 .quiz-left {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  align-items: flex-start; /* ensures left alignment */
+  max-width: 100%;
+  overflow: hidden;
 }
+
 
 .quiz-name {
   font-size: 1.2rem;
   font-weight: 700;
   color: #1e1e2f;
 }
+
 
 .quiz-creator {
   font-size: 0.85rem;
@@ -152,7 +156,7 @@
   line-height: 1.4;
 }
 .quiz-list-container {
-  max-height: 400px;  /* Adjust this value to fit your design */
+  max-height: 550px;  /* Adjust this value to fit your design */
   overflow-y: auto;   /* Enable vertical scrolling */
   margin-top: 10px;
   background: rgba(255, 255, 255, 0.1); /* Background color matching theme */
