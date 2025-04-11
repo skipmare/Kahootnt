@@ -498,6 +498,10 @@ def create_user():
         uid = get_next_user_id()
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
+
+        if username.startswith("DeletedUser"):
+            return jsonify({"message": "You cannot name yourself 'DeletedUser'. Please try another name."}), 400
+
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
         user_exists = db.session.query(exists().where(func.lower(User.username) == func.lower(username))).scalar()
@@ -1072,7 +1076,8 @@ def search_users():
         # Final query
         users = User.query.filter(
             User.username.ilike(f"{query}%"),
-            ~User.user_id.in_(exclude_ids)
+            ~User.user_id.in_(exclude_ids),
+            ~User.username.ilike("DeletedUser%")  # Exclude usernames starting with "DeletedUser"
         ).order_by(User.username.asc()).limit(10).all()
 
         result = [{"user_id": u.user_id, "username": u.username} for u in users]
@@ -1267,7 +1272,7 @@ if __name__ == "__main__":
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
         for user in User.query.all():
-            print(user.username, user.user_id,user.password)
+            print(user.username, user.user_id,user.email,user.password)
         for quiz in Quiz.query.all():
             print(quiz.q_name, quiz.qz_id, quiz.u_id)
 
