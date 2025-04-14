@@ -59,8 +59,31 @@ const BrowseQuizzes = () => {
     navigate("/home"); // Navigate to the home page (adjust the path as necessary)
   };
 
-  const handleStartQuiz = (code) => {
-    navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
+  const handleStartQuiz = async(code,quiz_id) => {
+      const max_players=30
+      const question_time=20
+      const session_id = getCookieValue("session_id");
+      const pre_question_time=3
+      const quizData={
+          session_id,
+          quiz_id,
+          code,
+          max_players,
+          question_time,
+          pre_question_time
+          }
+      try {
+            const response = await axios.post("/api/create_instance", quizData, {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+            if (response.status === 200) {
+                navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
+            }
+      } catch (error){
+          console.error("Error creating instance:", error);
+      }
   };
 
   return (
@@ -123,7 +146,7 @@ const BrowseQuizzes = () => {
                               View Questions
                             </button>
                             <button className="start-btn"
-                                    onClick={() => handleStartQuiz(random.int(10000000, 99999999))}>
+                                    onClick={() => handleStartQuiz(random.int(10000000, 99999999), quiz.id)}>
                               🚀 Start
                             </button>
                           </div>

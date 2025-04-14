@@ -52,3 +52,25 @@ CREATE TABLE IF NOT EXISTS collaborators (
     CONSTRAINT fk_collaborators_quizzes FOREIGN KEY (qz_id, u_id) REFERENCES quizzes(qz_id, u_id) ON DELETE CASCADE ON UPDATE CASCADE,
     PRIMARY KEY (u_id, qz_id)
 );
+
+CREATE TABLE IF NOT EXISTS quiz_instances (
+    q_i_id bigint PRIMARY KEY,
+    qz_id bigint NOT NULL REFERENCES quizzes(qz_id),
+    curr_q_id bigint NOT NULL,
+    host_id bigint NOT NULL REFERENCES users(user_id),
+    max_players INT NOT NULL,
+    question_time INT NOT NULL,
+    pre_question_time INT NOT NULL,
+    instance_data_json JSON NOT NULL,
+    status varchar(255) NOT NULL,
+    nexttime DATETIME,
+    lbdata JSON
+);
+
+CREATE TABLE IF NOT EXISTS quiz_performances (
+    q_i_id bigint NOT NULL REFERENCES quiz_instances(q_i_id),
+    score INT NOT NULL,
+    u_id bigint NOT NULL REFERENCES users(user_id),
+    selected_answer INT NOT NULL,
+    PRIMARY KEY (q_i_id, u_id)
+);

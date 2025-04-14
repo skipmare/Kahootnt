@@ -1,10 +1,15 @@
 # Import necessary libraries
+import datetime
+from datetime import timedelta
+
 from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
+from sqlalchemy.sql.ddl import DropTable
+
 from config import config_data as config
 import psycopg
-from sqlalchemy import text, exists, or_, func
+from sqlalchemy import text, exists, and_, func
 from flask import session
 from flask_mail import Mail, Message
 from flask_cors import cross_origin
@@ -137,6 +142,40 @@ class Collaborator(db.Model):
     # Define relationships
     user = db.relationship('User', backref=db.backref('collaborators', lazy=True))
     quiz = db.relationship('Quiz', backref=db.backref('collaborators', lazy=True))
+
+
+class Instance(db.Model):
+    __tablename__ = 'quiz_instances'
+
+    q_i_id = db.Column(db.BigInteger, primary_key=True)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)
+    host_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)
+    curr_q_id = db.Column(db.BigInteger, nullable=False)
+    max_players = db.Column(db.Integer, nullable=False)
+    question_time = db.Column(db.Integer, nullable=False)
+    pre_question_time = db.Column(db.Integer, nullable=False)
+    instance_data_json = db.Column(db.JSON, nullable=False)
+    lbdata = db.Column(db.JSON, nullable=False)
+    status = db.Column(db.String(255), nullable=False)
+    nexttime = db.Column(db.DateTime, nullable=True)
+
+    host = db.relationship('User', backref='quiz_instances', lazy=True)
+    quiz = db.relationship('Quiz', backref='quiz_instances', lazy=True)
+    performances = db.relationship('Performance', backref='quiz_instances', lazy=True)
+
+
+class Performance(db.Model):
+    __tablename__ = 'quiz_performances'
+
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
+    q_i_id = db.Column(db.BigInteger, db.ForeignKey('quiz_instances.q_i_id'), primary_key=True, nullable=False)
+    score = db.Column(db.Integer, nullable=False)
+    selected_answer = db.Column(db.Integer, nullable=False)
+    instance = db.relationship('Instance', backref='quiz_performances', lazy=True, viewonly=True)
+    player = db.relationship('User', backref='quiz_performances', lazy=True)
+
+
+
 
 # Helper function to load SQL schema if needed
 def load_sql():
@@ -852,6 +891,357 @@ def check_email():
         print(f"Error checking email: {e}")
         return jsonify({"message": "Failed to check email", "error": str(e)}), 500
 
+# Route to create a new quiz instance
+@app.route('/api/create_instance', methods=['POST'])
+def create_instance():
+    try:
+        quiz_instance = request.get_json()  # Get the user data from the request body
+        if not quiz_instance:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = quiz_instance.get("session_id")
+        qzid = quiz_instance.get("quiz_id")
+        qiid = quiz_instance.get("code")
+        maxplayers = quiz_instance.get("max_players")
+        questiontime = quiz_instance.get("question_time")
+        prequestiontime = quiz_instance.get("pre_question_time")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        quiz_exists = db.session.query(exists().where(Quiz.qz_id == qzid)).scalar()
+        if not quiz_exists:
+            return jsonify({"message": "bad quiz id"}), 500  # Return error response
+        old_instance = Instance.query.filter_by(host_id = user.user_id).first()
+        if old_instance:
+            if old_instance.status=="finished":
+                db.session.delete(old_instance)
+            else:
+                print("already doing a quiz but for testing we dont care")
+                #return jsonify({"message": "already an an active instance with given id"}), 500  # Return error response
+        db.session.commit()
+        hostid = user.user_id
+        quiz=Quiz.query.filter_by(qz_id=qzid).first()
+        quiz_data = {
+            'id': quiz.qz_id,
+            'name': quiz.q_name,
+            'questions': []
+        }
+
+        for question in quiz.questions:
+            answers = [answer.a_ans for answer in question.answers]
+            correct_answer = next(
+                (answer.a_ans for answer in question.answers if answer.a_correct),
+                None
+            )
+            quiz_data['questions'].append({
+                'text': question.q_ques,
+                'id': question.qu_id,
+                'answers': answers,
+                'correctAnswer': correct_answer
+            })
+
+        new_instance = Instance(
+            host_id=hostid,
+            qz_id=qzid,
+            q_i_id=qiid,
+            max_players = maxplayers,
+            curr_q_id = -1,
+            question_time = questiontime,
+            pre_question_time = prequestiontime,
+            instance_data_json = quiz_data,
+            status = "not started",
+            nexttime=datetime.datetime.now(),
+            lbdata=[]
+        )
+
+        db.session.add(new_instance)
+        db.session.commit()
+
+        return jsonify({"message": "Quiz instance created successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error creating quiz instance: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to create quiz instance"}), 500  # Return error response
+
+# Route to add a player to a quiz instance
+@app.route('/api/add_player', methods=['POST'])
+def add_player():
+    try:
+        player_data = request.get_json()  # Get the user data from the request body
+        if not player_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = player_data.get("session_id")
+        qiid = player_data.get("instance_id")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        instance = Instance.query.filter_by(q_i_id = qiid).first()
+        if not instance:
+            return jsonify({"message": "quiz instance doesnt exist"}), 500  # Return error response
+        performance = Performance.query.filter_by(u_id = user.user_id, q_i_id = qiid).first()
+        if performance:
+            db.session.delete(performance)
+            db.session.commit()
+            print("already playing but this is a test so idfc")
+            #return jsonify({"message": "already playing a quiz"}), 500  # Return error response
+        playerid=user.user_id
+        new_performance = Performance(
+            u_id=playerid,
+            q_i_id=qiid,
+            score = 0,
+            selected_answer = -1
+        )
+        db.session.add(new_performance)
+        db.session.commit()
+
+        return jsonify({"message": "Player added successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error adding player: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to add player"}), 500  # Return error response
+
+# Route to alter a quiz instance's settings
+@app.route('/api/instance_settings', methods=['POST'])
+def instance_settings():
+    try:
+        new_data = request.get_json()  # Get the user data from the request body
+        if not new_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = new_data.get("session_id")
+        qiid = new_data.get("instance_id")
+        questiontime = new_data.get("question_time")
+        prequestiontime = new_data.get("pre_question_time")
+        maxplayers = new_data.get("max_players")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        instance = Instance.query.filter_by(Instance.q_i_id == qiid).first()
+        if not instance:
+            return jsonify({"message": "quiz instance doesnt exist"}), 500  # Return error response
+        if instance.host_id!=user.user_id:
+            return jsonify({"message": "not your quiz"}), 500  # Return error response
+        instance.question_time=questiontime
+        instance.pre_question_time=prequestiontime
+        instance.max_players=maxplayers
+        db.session.commit()
+
+        return jsonify({"message": "settings updated successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error adding player: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to update settings"}), 500  # Return error response
+
+# Route to select an answer as a player in a quiz instance
+@app.route('/api/select_answer', methods=['POST'])
+def select_answer():
+    try:
+        player_data = request.get_json()  # Get the user data from the request body
+        if not player_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = player_data.get("session_id")
+        selectedanswer = player_data.get("selected_answer")
+        qiid = player_data.get("instance_id")
+
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        performance = Performance.query.filter_by(u_id=user.user_id, q_i_id=qiid).first()
+        if not performance:
+            return jsonify({"message": "this user is not playing this quiz"}), 500  # Return error response
+        performance.selected_answer=selectedanswer
+        db.session.commit()
+        return jsonify({"message": "Selected answer updated successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error selecting answer: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to select answer"}), 500  # Return error response
+
+# Route to advance a quiz in a quiz instance (host)
+@app.route('/api/advance_quiz', methods=['POST'])
+def advance_quiz():
+    try:
+        quiz_instance = request.get_json()  # Get the user data from the request body
+        if not quiz_instance:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = quiz_instance.get("session_id")
+        qiid = quiz_instance.get("instance_id")
+
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        instance=Instance.query.filter_by(host_id=user.user_id, q_i_id=qiid).first()
+        if not instance:
+            return jsonify({"message": "user is not hosting this quiz"}), 500  # Return error response
+        ends = instance.curr_q_id == len(instance.instance_data_json["questions"]) - 1
+
+        match instance.status:
+            case "not started"|"midlb":
+                instance.nexttime=datetime.datetime.now()+timedelta(seconds=instance.pre_question_time)
+                instance.curr_q_id += 1
+                instance.status="prequestion"
+
+                if instance.curr_q_id == len(instance.instance_data_json["questions"]):
+                    instance.status = "endlb"
+            case "question":
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                correct = 0
+                for i in range(len(question["answers"])):
+                    answer = question["answers"][i]
+                    if answer == question["correctAnswer"]:
+                        correct = i
+                        break
+                performances = Performance.query.filter_by(q_i_id = instance.q_i_id).all()
+
+                lb = dict()
+                lb['users']=list()
+                lbdict = dict()
+                usertoscoredict=dict()
+                for performance in instance.performances:
+                    usertoscoredict[performance.player.username]=performance.selected_answer
+                    if performance.score in lbdict:
+                        lbdict[performance.score].add(performance.player.username)
+                    else:
+                        lbdict[performance.score] = {performance.player.username}
+                for key in lbdict:
+                    for player in lbdict[key]:
+                        lb['users'].append({
+                            'name': player,
+                            'score': key,
+                            'answer': usertoscoredict[player]
+                        })
+                for performance in performances:
+                    if performance.selected_answer == correct:
+                        performance.score += 1
+                        performance.selected_answer = -1
+                        db.session.commit()
+                instance.status="midlb"
+                instance.lbdata = lb
+            case "endlb":
+                for performance in instance.performances:
+                    db.session.delete(performance)
+                db.session.delete(instance)
+            case "prequestion":
+                instance.nexttime = datetime.datetime.now()+timedelta(seconds=instance.question_time)
+                instance.status = "question"
+        db.session.commit()
+        return jsonify({"message": "Quiz instance advanced successfully."}), 200  # Return success response
+    except Exception as e:
+        print(f"Error advancing quiz instance: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to advance quiz instance"}), 500  # Return error response
+
+@app.route('/api/get_status', methods=['GET'])
+def get_status():
+    try:
+        #alter this so it takes the code as an argument obviously
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+        qiid = request.args.get('code')
+        if not qiid:
+            return jsonify({"message": "code is missing"}), 400
+        isHost = request.args.get('isHost')
+        if not isHost:
+            return jsonify({"message": "isHost is missing"}), 400
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+        instance = Instance.query.filter_by(q_i_id = qiid).first()
+        if not instance:
+            return jsonify({"message": "quiz with code "+str(qiid)+" does not exist"}), 404
+        if isHost =="true":
+            if instance.host_id!=user.user_id:
+                return jsonify({"message": "You are not hosting this quiz"}), 404
+        else:
+            performance_exists = db.session.query(exists().where(db.or_(Performance.u_id == user.user_id, Performance.q_i_id == qiid))).scalar()
+            if not performance_exists:
+                return jsonify({"message": "You are not in this quiz"}), 404
+        returnvalue={}
+        match instance.status:
+            case "question":
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                nu=datetime.datetime.now()
+                advance=nu>instance.nexttime
+                delta=instance.nexttime-nu
+                timeleft=delta.total_seconds()
+                returnvalue = {
+                    "answers": question["answers"],
+                    "advance": advance,
+                    "status": instance.status,
+                    "timeleft": timeleft
+                }
+            case "not started":
+                returnvalue = {
+                    "advance": False,
+                    "length":len(instance.instance_data_json["questions"]),
+                    "players": [],
+                    "status": instance.status
+                }
+                for performance in instance.performances:
+                    returnvalue["players"].append(performance.player.username)
+            case "midlb":
+
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                correct = 0
+                for i in range(len(question["answers"])):
+                    answer = question["answers"][i]
+                    if answer == question["correctAnswer"]:
+                        correct = i
+                        break
+                result=""
+                if isHost=='false':
+                    for player in instance.lbdata["users"]:
+                        if user.username==player["name"]:
+                            if player["answer"]==-1:
+                                result="no answer"
+                            elif question["answers"][player["answer"]]==question["correctAnswer"]:
+                                result="correct"
+                            else:
+                                result="incorrect"
+                            break
+                returnvalue = {
+                    "correct": question["correctAnswer"],
+                    "lb": instance.lbdata['users'],
+                    "advance": False,
+                    "status": instance.status,
+                    "correctID": correct,
+                    "result": result
+                }
+            case "endlb": #==podium
+                returnvalue = {
+                    "lb": instance.lbdata['users'],
+                    "advance": False,
+                    "status": instance.status
+                }
+            case "prequestion":
+                nu=datetime.datetime.now()
+                advance=nu>instance.nexttime
+                delta=instance.nexttime-nu
+                timeleft=delta.total_seconds()
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                returnvalue = {
+                    "question": question["text"],
+                    "id": instance.curr_q_id + 1,
+                    "advance": advance,
+                    "status": instance.status,
+                    "timeleft": timeleft
+                }
+        return jsonify(returnvalue), 200
+
+    except Exception as e:
+        # Log the error for debugging purposes
+        print(f"Error fetching status data: {e}")
+
+        # Return a generic error message to the client
+        return jsonify({"message": "Failed to fetch status data", "error": "Internal server error"}), 500
 
 @app.route('/api/update_quiz', methods=['PUT'])
 def update_quiz():
@@ -1279,7 +1669,7 @@ def get_collaborating_quizzes():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-
+        #db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
         for user in User.query.all():
