@@ -157,12 +157,12 @@ export default function Join() {
             <div>
                 <h1>Question {id}: {timeLeft} seconds left</h1>
                 <p>
-                    <button onClick={()=>{selectAnswer(0)}}>1</button>
-                    <button onClick={()=>{selectAnswer(1)}}>2</button>
+                    <button onClick={()=>{selectAnswer(0)}}>A</button>
+                    <button onClick={()=>{selectAnswer(1)}}>B</button>
                 </p>
                 <p>
-                    <button onClick={()=>{selectAnswer(2)}}>3</button>
-                    <button onClick={()=>{selectAnswer(3)}}>4</button>
+                    <button onClick={()=>{selectAnswer(2)}}>C</button>
+                    <button onClick={()=>{selectAnswer(3)}}>D</button>
                 </p>
                 <p>{selected}</p>
             </div>

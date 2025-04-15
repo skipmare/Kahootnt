@@ -26,7 +26,7 @@ const players = [
     { name: "Xena", score: 0 },
 ];
 
-const Endboard = () => {
+const Endboard = ({ players }) => {
   const [topPlayers, setTopPlayers] = useState([]);
   const [otherPlayers, setOtherPlayers] = useState([]);
 
@@ -38,7 +38,6 @@ const Endboard = () => {
 
   return (
     <div>
-      <Header />
 <h2 className="podium-title">🏆 Podium 🏆</h2>
       <div className="podium-container">
         <div className="podium">

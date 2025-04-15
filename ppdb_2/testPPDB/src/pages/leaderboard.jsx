@@ -1,6 +1,6 @@
 import React from "react";
+import { Chart } from "react-google-charts";
 import Header from "./Header";
-
 import "./leaderboard.css";
 
 const players = [
@@ -26,28 +26,77 @@ const players = [
     { name: "Xena", score: 0 },
 ];
 
-const Leaderboard = () => {
-  // Sort players by score in descending order
+
+const chartOptions = {
+  backgroundColor: "transparent",
+  legend: { position: "none" },
+  hAxis: {
+    textStyle: {
+      bold: true,
+      fontSize: 16,
+    },
+  },
+  vAxis: {
+    minValue: 0,
+    textStyle: {
+      bold: true,
+      fontSize: 16,
+    },
+  },
+};
+
+
+const Leaderboard = ({ players, correctAnswer }) => {
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
 
+  const responseCounts = players.reduce((acc, player) => {
+    if (player.answer) {
+        acc[player.answer] = (acc[player.answer] || 0) + 1;
+      }
+      return acc;
+    },
+    { A: 0, B: 0, C: 0, D: 0 }
+  );
+
+  const answerStats = [
+  ["Answer", "Responses", {role: "style"}],
+  ["A", responseCounts.A, "red"],
+  ["B", responseCounts.B, "blue"],
+  ["C", responseCounts.C, "green"],
+  ["D", responseCounts.D, "yellow"],
+];
+
   return (
-      <div>
-        <Header />
-    <div className="leaderboard-container">
-      <h2 className="leaderboard-title">🏆 Leaderboard 🏆</h2>
-      <div className="leaderboard">
-        {sortedPlayers.map((player, index) => (
-          <div
-            key={player.name}
-            className={`leaderboard-item ${index === 0 ? "first" : index === 1 ? "second" : index === 2 ? "third" : ""}`}
-          >
-            <span className="position">#{index + 1}</span>
-            <span className="name">{player.name}</span>
-            <span className="score">{player.score} pts</span>
+    <div>
+      <div className="dashboard-container">
+        <div className="leaderboard-container">
+          <h2 className="leaderboard-title">🏆 Leaderboard 🏆</h2>
+          <div className="leaderboard">
+            {sortedPlayers.map((player, index) => (
+              <div
+                key={player.name}
+                className={`leaderboard-item ${index === 0 ? "first" : index === 1 ? "second" : index === 2 ? "third" : ""}`}
+              >
+                <span className="position">#{index + 1}</span>
+                <span className="name">{player.name}</span>
+                <span className="score">{player.score} pts</span>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
+
+        <div className="chart-container">
+          <h2 className="chart-title">📊 Answer Stats</h2>
+          <Chart
+            chartType="ColumnChart"
+            width="100%"
+            height="450px"
+            data={answerStats}
+            options={chartOptions}
+          />
+          <h2 className={"correct-answer-title"}>Correct Answer: {correctAnswer}</h2>
+        </div>
       </div>
-    </div>
     </div>
   );
 };

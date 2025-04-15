@@ -3,6 +3,8 @@ import { QRCode } from 'react-qrcode';
 import { useParams, Link } from 'react-router-dom';
 import axios from "axios";
 import Header from './Header.jsx';
+import Leaderboard from "./leaderboard.jsx";
+import Endboard from "./endboard.jsx";
 
 export default function Host() {
   const { code } = useParams();
@@ -133,7 +135,6 @@ export default function Host() {
 
   return (
       <div>
-        <Header />
         {notStarted && (
             <div>
                 <h1>Welcome to {username}'s quiz!</h1>
@@ -167,14 +168,16 @@ export default function Host() {
         )}
         {lb && (
             <div>
-            <h1>Leaderboard for question {id}/{length}</h1>
-            <p>correct answer: {correct}</p>
+                <div className="leaderboard-section">
+                <h1>Leaderboard for question {id}/{length}</h1>
+                <Leaderboard players={midLb || []} correctAnswer={correct} />
+                </div>
             <button onClick={()=>{statusFunc(true)}}>next question</button>
             </div>
         )}
         {podium && (
             <div>
-            <h1>Podium</h1>
+            <Endboard players={endLb || []} />
             <Link to="/home"><button onClick={()=>{statusFunc(true)}}>end quiz</button></Link>
             </div>
         )}

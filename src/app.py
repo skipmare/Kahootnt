@@ -1098,14 +1098,19 @@ def advance_quiz():
                     if answer == question["correctAnswer"]:
                         correct = i
                         break
-                performances = Performance.query.filter_by(q_i_id = instance.q_i_id).all()
 
-                lb = dict()
-                lb['users']=list()
+                performances = Performance.query.filter_by(q_i_id=instance.q_i_id).all()
+
+                for performance in performances:
+                    if performance.selected_answer == correct:
+                        performance.score += 1
+                    performance.selected_answer = -1  # Reset answer
+
+                lb = {'users': []}
                 lbdict = dict()
-                usertoscoredict=dict()
-                for performance in instance.performances:
-                    usertoscoredict[performance.player.username]=performance.selected_answer
+                usertoscoredict = dict()
+                for performance in performances:
+                    usertoscoredict[performance.player.username] = performance.selected_answer
                     if performance.score in lbdict:
                         lbdict[performance.score].add(performance.player.username)
                     else:
@@ -1117,13 +1122,10 @@ def advance_quiz():
                             'score': key,
                             'answer': usertoscoredict[player]
                         })
-                for performance in performances:
-                    if performance.selected_answer == correct:
-                        performance.score += 1
-                        performance.selected_answer = -1
-                        db.session.commit()
-                instance.status="midlb"
+
+                instance.status = "midlb"
                 instance.lbdata = lb
+
             case "endlb":
                 for performance in instance.performances:
                     db.session.delete(performance)
