@@ -1104,7 +1104,7 @@ def advance_quiz():
                 for performance in performances:
                     if performance.selected_answer == correct:
                         performance.score += 1
-                    performance.selected_answer = -1  # Reset answer
+                    #performance.selected_answer = -1  # Reset answer
 
                 lb = {'users': []}
                 lbdict = dict()

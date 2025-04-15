@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Chart } from "react-google-charts";
 import Header from "./Header";
 import "./leaderboard.css";
@@ -38,6 +38,10 @@ const chartOptions = {
   },
   vAxis: {
     minValue: 0,
+    format: '0',
+    gridlines: {
+      count: -1  // auto-fit to actual ticks
+    },
     textStyle: {
       bold: true,
       fontSize: 16,
@@ -48,23 +52,46 @@ const chartOptions = {
 
 const Leaderboard = ({ players, correctAnswer }) => {
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
+  const [answerStats, setAnswerStats] = React.useState([]);
 
-  const responseCounts = players.reduce((acc, player) => {
-    if (player.answer) {
-        acc[player.answer] = (acc[player.answer] || 0) + 1;
+  // Mapping from numbers to letters
+  const numberToLetter = {
+    0: "A",
+    1: "B",
+    2: "C",
+    3: "D",
+  };
+
+  const colorMapping = {
+    A: "red",
+    B: "blue",
+    C: "green",
+    D: "yellow",
+  };
+
+  useEffect(() => {
+    // Initialize answerStats with all options set to 0
+    const initialStats = [
+      ["Answer", "Responses", { role: "style" }],
+      ["A", 0, colorMapping["A"]],
+      ["B", 0, colorMapping["B"]],
+      ["C", 0, colorMapping["C"]],
+      ["D", 0, colorMapping["D"]],
+    ];
+
+    // Count the responses for each answer
+    players.forEach((player) => {
+      const answer = numberToLetter[player.answer];
+      if (answer) {
+        const index = initialStats.findIndex((stat) => stat[0] === answer);
+        if (index !== -1) {
+          initialStats[index][1] += 1;
+        }
       }
-      return acc;
-    },
-    { A: 0, B: 0, C: 0, D: 0 }
-  );
+    });
 
-  const answerStats = [
-  ["Answer", "Responses", {role: "style"}],
-  ["A", responseCounts.A, "red"],
-  ["B", responseCounts.B, "blue"],
-  ["C", responseCounts.C, "green"],
-  ["D", responseCounts.D, "yellow"],
-];
+    setAnswerStats(initialStats);
+  }, []);
 
   return (
     <div>
