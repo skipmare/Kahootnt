@@ -153,14 +153,19 @@ const getCounterClass = (current, max) =>
       return;
     }
 
-    const userIds = collaborators.map(u => u.user_id);
-const quizData = {
-  quizName,
-  questions,
-  isPublic,
-  collaborators: userIds,
-  session_id,
-};
+  const collaboratorsPayload = collaborators.map(u => ({
+    user_id: u.user_id,
+    role: u.role
+  }));
+
+  const quizData = {
+    quizName,
+    questions,
+    isPublic,
+    collaborators: collaboratorsPayload,
+    session_id,
+  };
+
 
 
     try {
@@ -176,6 +181,7 @@ const quizData = {
         setQuizName("");
         setQuestions([]);
         setShowForm(false);
+        setCollaborators([]);
       } else {
         console.error(response.data.message);
       }
@@ -264,11 +270,15 @@ const quizData = {
                               key={user.user_id}
                               onClick={() => {
                                 if (!collaborators.find((c) => c.user_id === user.user_id)) {
-                                  setCollaborators((prev) => [...prev, user]);
+                                  setCollaborators((prev) => [
+                                    ...prev,
+                                    { ...user, role: "viewer" } // 👈 Default role
+                                  ]);
                                 }
                                 setCollaboratorQuery("");
                                 setSearchResults([]);
                               }}
+
                           >
                             {user.username}
                           </li>
@@ -279,8 +289,24 @@ const quizData = {
                     <div className="collab-added">
                       <ul>
                         {collaborators.map((user) => (
-                            <li key={user.user_id}>
+                            <li key={user.user_id} className="collab-user-row">
                               {user.username}
+                              <select
+                                  value={user.role}
+                                  onChange={(e) =>
+                                      setCollaborators((prev) =>
+                                          prev.map((u) =>
+                                              u.user_id === user.user_id
+                                                  ? {...u, role: e.target.value}
+                                                  : u
+                                          )
+                                      )
+                                  }
+                                  className="role-select"
+                              >
+                                <option value="editor">Editor</option>
+                                <option value="viewer">Viewer</option>
+                              </select>
                               <button
                                   onClick={() =>
                                       setCollaborators((prev) =>
@@ -293,16 +319,17 @@ const quizData = {
                             </li>
                         ))}
                       </ul>
+
                     </div>
                 )}
               </div>
 
-              {questions.length > 0 && (
-                  <button onClick={handleSubmit} className="submit-btn">
-                    Submit Quiz
-                  </button>
-              )}
-            </div>
+                {questions.length > 0 && (
+                    <button onClick={handleSubmit} className="submit-btn">
+                      Submit Quiz
+                    </button>
+                )}
+              </div>
         )}
       </div>
       <button onClick={() => navigate("/manager")} className="go-back-btn">

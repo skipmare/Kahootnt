@@ -177,6 +177,26 @@ class Performance(db.Model):
 
 
 
+
+class CollaboratorRole(db.Model):
+    __tablename__ = 'collaborator_roles'
+    u_id = db.Column(db.BigInteger, primary_key=True)
+    qz_id = db.Column(db.BigInteger, primary_key=True)
+    role = db.Column(db.String(50), nullable=False)
+
+    __table_args__ = (
+        db.CheckConstraint("role IN ('viewer', 'editor')"),
+        db.ForeignKeyConstraint(
+            ['u_id', 'qz_id'],
+            ['collaborators.u_id', 'collaborators.qz_id'],
+            ondelete='CASCADE',
+            onupdate='CASCADE'
+        ),
+    )
+
+    def __repr__(self):
+        return f"<CollaboratorRole User ID {self.u_id}, Quiz ID {self.qz_id}, Role: {self.role}>"
+
 # Helper function to load SQL schema if needed
 def load_sql():
     try:
@@ -227,15 +247,13 @@ def create_quiz():
         quiz_name = data.get("quizName")
         questions = data.get("questions", [])
         is_public = data.get("isPublic", False)
-        collaborator_ids = data.get("collaborators", [])
+        collaborators_info = data.get("collaborators", [])
 
         if not session_id or not quiz_name or questions is None:
-            print("❌ Missing required fields")
             return jsonify({"message": "Missing required fields"}), 400
 
         user = User.query.filter_by(session_id=session_id).first()
         if not user:
-            print("❌ Invalid session. User not found.")
             return jsonify({"message": "Invalid session. Please log in again."}), 403
 
         user_id = user.user_id
@@ -253,17 +271,11 @@ def create_quiz():
         db.session.add(new_quiz)
 
         next_answer_id = get_next_answer_id()
-
         next_question_id = (db.session.query(func.max(Question.qu_id)).scalar() or 0) + 1
 
-        for i, q_data in enumerate(questions):
-            print(f"\n--- Adding Question {i + 1} ---")
-            print(q_data)
-
+        for q_data in questions:
             new_question_id = next_question_id
-            next_question_id += 1  # ✅ Increment to avoid duplicate IDs
-
-            print(f"🆕 Assigned Question ID: {new_question_id}")
+            next_question_id += 1
 
             new_question = Question(
                 qu_id=new_question_id,
@@ -276,7 +288,7 @@ def create_quiz():
 
             for a_data in q_data["options"]:
                 if not a_data:
-                    continue  # Skip empty options
+                    continue
 
                 is_correct = a_data == q_data["answer"]
 
@@ -289,32 +301,47 @@ def create_quiz():
                     u_id=user_id
                 )
                 db.session.add(new_answer)
-                print(f"➕ Added answer ID {next_answer_id} | Correct: {is_correct} | Text: {a_data}")
                 next_answer_id += 1
 
         db.session.commit()
-        print("✅ Quiz creation committed. Now adding collaborators...")
+        print("✅ Quiz and questions committed. Now adding collaborators...")
 
         added_collabs = []
-        if isinstance(collaborator_ids, list):
-            for collab_id in collaborator_ids:
-                if not isinstance(collab_id, int) or collab_id == user_id:
-                    continue
 
-                user_check = User.query.filter_by(user_id=collab_id).first()
-                if not user_check:
-                    continue
+        for entry in collaborators_info:
+            collab_id = entry.get("user_id")
+            role = entry.get("role")
 
-                existing = Collaborator.query.filter_by(u_id=collab_id, qz_id=quiz_id).first()
-                if existing:
-                    continue
+            if not isinstance(collab_id, int) or role not in ["viewer", "editor"]:
+                print(f"❌ Skipping invalid collaborator entry: {entry}")
+                continue
 
-                new_collab = Collaborator(u_id=collab_id, qz_id=quiz_id)
-                db.session.add(new_collab)
-                added_collabs.append(collab_id)
+            if collab_id == user_id:
+                continue  # Do not add creator as collaborator
 
-            db.session.commit()
-            print(f"✅ Added collaborators: {added_collabs}")
+            # Ensure the user exists
+            collab_user = User.query.filter_by(user_id=collab_id).first()
+            if not collab_user:
+                print(f"❌ Skipping non-existent user ID: {collab_id}")
+                continue
+
+            # Add to collaborators if not already present
+            if not Collaborator.query.filter_by(u_id=collab_id, qz_id=quiz_id).first():
+                db.session.add(Collaborator(u_id=collab_id, qz_id=quiz_id))
+
+            # Upsert collaborator role
+            existing_role = CollaboratorRole.query.filter_by(u_id=collab_id, qz_id=quiz_id).first()
+            if existing_role:
+                existing_role.role = role
+                print(f"🔁 Updated role for user {collab_id} to {role}")
+            else:
+                db.session.add(CollaboratorRole(u_id=collab_id, qz_id=quiz_id, role=role))
+                print(f"➕ Added new collaborator with role {role} for user {collab_id}")
+
+            added_collabs.append({ "user_id": collab_id, "role": role })
+
+        db.session.commit()
+        print(f"✅ Collaborators added: {added_collabs}")
 
         return jsonify({
             "message": "Quiz created successfully.",
@@ -324,12 +351,11 @@ def create_quiz():
         }), 200
 
     except Exception as e:
-        print(f"❌ Error during create_quiz: {e}")
         db.session.rollback()
+        print(f"❌ Error during create_quiz: {e}")
         return jsonify({"message": "Failed to create quiz.", "error": str(e)}), 500
 
 
-from sqlalchemy import or_
 
 @app.route('/api/get_Browse_Quizzes', methods=['GET'])
 def get_Browse_Quizzes():
@@ -700,6 +726,7 @@ def get_user():
 
         # Prepare user data without exposing sensitive information (e.g., password)
         user_data = {
+            'user_id': user.user_id,
             'username': user.username,
             'email': user.email,
             # We avoid returning the password or other sensitive info.
@@ -1496,43 +1523,42 @@ def add_collaborators():
     try:
         data = request.get_json()
         quiz_id = data.get("quiz_id")
-        user_ids = data.get("user_ids")
+        user_ids = data.get("user_ids")  # list of ints
+
+        if not quiz_id or not isinstance(user_ids, list) or not all(isinstance(uid, int) for uid in user_ids):
+            return jsonify({"message": "quiz_id must be provided and user_ids must be a list of integers"}), 400
 
         print(f"[ADD COLLABORATORS] quiz_id: {quiz_id}")
         print(f"[ADD COLLABORATORS] user_ids: {user_ids}")
 
-        if not quiz_id or not isinstance(user_ids, list) or not all(isinstance(uid, int) for uid in user_ids):
-            return jsonify({"message": "quiz_id must be provided and user_ids must be a list of integers."}), 400
-
-        # Check that quiz exists
         quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
         if not quiz:
             return jsonify({"message": f"Quiz with ID {quiz_id} not found."}), 404
 
         added = []
+
         for uid in user_ids:
-            # Check if user exists
             user = User.query.filter_by(user_id=uid).first()
             if not user:
                 print(f"[ADD COLLABORATORS] Skipping: user {uid} not found.")
                 continue
 
-            # Check if already a collaborator
-            exists = Collaborator.query.filter_by(u_id=uid, qz_id=quiz_id).first()
-            if exists:
+            existing = Collaborator.query.filter_by(u_id=uid, qz_id=quiz_id).first()
+            if existing:
                 print(f"[ADD COLLABORATORS] Skipping: user {uid} already a collaborator.")
                 continue
 
-            # Add collaborator
             new_collab = Collaborator(u_id=uid, qz_id=quiz_id)
             db.session.add(new_collab)
+
+            # Default role to "viewer"
+            db.session.add(CollaboratorRole(qz_id=quiz_id, u_id=uid, role="viewer"))
             added.append(uid)
-            print(f"[ADD COLLABORATORS] Added: user {uid} to quiz {quiz_id}")
 
         db.session.commit()
 
         return jsonify({
-            "message": f"Added {len(added)} new collaborators.",
+            "message": f"Added {len(added)} new collaborators with default role 'viewer'.",
             "added_user_ids": added
         }), 200
 
@@ -1541,6 +1567,39 @@ def add_collaborators():
         print(f"[ADD COLLABORATORS] Error: {e}")
         return jsonify({"message": "Internal server error", "error": str(e)}), 500
 
+
+@app.route('/api/update_collaborator_role', methods=['POST'])
+def update_collaborator_role():
+    try:
+        data = request.get_json()
+        quiz_id = data.get("quiz_id")
+        user_id = data.get("user_id")
+        role = data.get("role")
+
+        if not quiz_id or not user_id or role not in ["viewer", "editor"]:
+            return jsonify({"message": "quiz_id, user_id and valid role are required."}), 400
+
+        # Check collaborator exists
+        collab = Collaborator.query.filter_by(u_id=user_id, qz_id=quiz_id).first()
+        if not collab:
+            return jsonify({"message": "Collaborator does not exist."}), 404
+
+        # Update or insert role
+        role_entry = CollaboratorRole.query.filter_by(u_id=user_id, qz_id=quiz_id).first()
+        if role_entry:
+            role_entry.role = role
+            print(f"[UPDATE COLLABORATOR] Updated user {user_id} to role '{role}'")
+        else:
+            db.session.add(CollaboratorRole(u_id=user_id, qz_id=quiz_id, role=role))
+            print(f"[UPDATE COLLABORATOR] Added role '{role}' for user {user_id}")
+
+        db.session.commit()
+        return jsonify({"message": "Role updated successfully."}), 200
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"[UPDATE COLLABORATOR] Error: {e}")
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
 @app.route('/api/get_collaborators', methods=['GET'])
 def get_collaborators():
     try:
@@ -1548,13 +1607,21 @@ def get_collaborators():
         if not quiz_id:
             return jsonify({"message": "Missing quiz_id parameter"}), 400
 
-        # Fetch collaborators for the given quiz
-        collaborators = Collaborator.query.filter_by(qz_id=quiz_id).all()
+        # Join Collaborator and CollaboratorRole to get roles too
+        collaborators = db.session.query(Collaborator, CollaboratorRole).\
+            outerjoin(CollaboratorRole,
+                (Collaborator.u_id == CollaboratorRole.u_id) &
+                (Collaborator.qz_id == CollaboratorRole.qz_id)
+            ).\
+            filter(Collaborator.qz_id == quiz_id).all()
 
-        result = [{
-            "user_id": collab.u_id,
-            "username": collab.user.username
-        } for collab in collaborators]
+        result = []
+        for collab, role in collaborators:
+            result.append({
+                "user_id": collab.u_id,
+                "username": collab.user.username,
+                "role": role.role if role else "editor"  # Default if missing
+            })
 
         print(f"[GET COLLABORATORS] Quiz ID {quiz_id}: Found {len(result)} collaborators")
         return jsonify(result), 200
@@ -1563,6 +1630,7 @@ def get_collaborators():
         print(f"[GET COLLABORATORS] Error: {e}")
         db.session.rollback()
         return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
 
 
 @app.route('/api/remove_collaborator', methods=['POST'])
@@ -1598,12 +1666,19 @@ def remove_collaborator():
             return jsonify({"message": "You can only remove yourself from a quiz you don't own"}), 403
 
         # Attempt to remove the collaborator
+        # Attempt to remove the collaborator
         collaborator = Collaborator.query.filter_by(u_id=collaborator_id, qz_id=quiz_id).first()
         if not collaborator:
             print("Collaborator not found")
             return jsonify({"message": "Collaborator not found in this quiz"}), 404
 
+        # Remove both collaborator and their role
         db.session.delete(collaborator)
+
+        role_entry = CollaboratorRole.query.filter_by(u_id=collaborator_id, qz_id=quiz_id).first()
+        if role_entry:
+            db.session.delete(role_entry)
+
         db.session.commit()
 
         print(f"✅ Successfully removed collaborator {collaborator_id} from quiz {quiz_id}")
@@ -1634,18 +1709,23 @@ def get_collaborating_quizzes():
     if not user:
         return jsonify([]), 403
 
-    collaborations = Collaborator.query.filter_by(u_id=user.user_id).all()
-    quiz_ids = [c.qz_id for c in collaborations]
+    collaborations = db.session.query(Collaborator, CollaboratorRole).outerjoin(
+        CollaboratorRole,
+        (Collaborator.u_id == CollaboratorRole.u_id) &
+        (Collaborator.qz_id == CollaboratorRole.qz_id)
+    ).filter(Collaborator.u_id == user.user_id).all()
 
-    quizzes = Quiz.query.filter(Quiz.qz_id.in_(quiz_ids)).all()
     result = []
-
-    for quiz in quizzes:
+    for collab, role in collaborations:
+        quiz = Quiz.query.filter_by(qz_id=collab.qz_id).first()
+        if not quiz:
+            continue
         questions = Question.query.filter_by(qz_id=quiz.qz_id).all()
         quiz_data = {
             "quiz_id": quiz.qz_id,
             "quiz_name": quiz.q_name,
             "isPublic": quiz.public,
+            "role": role.role if role else "viewer",  # important!
             "questions": []
         }
 
@@ -1664,6 +1744,8 @@ def get_collaborating_quizzes():
         result.append(quiz_data)
 
     return jsonify(result), 200
+
+
 
 ##################
 # RUN DEV SERVER #

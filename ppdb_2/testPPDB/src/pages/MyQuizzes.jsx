@@ -25,6 +25,7 @@ useEffect(() => {
 
     try {
       const res = await axios.get(`/api/get_user?session_id=${session_id}`);
+      console.log("Fetched user:", res.data);
       setCurrentUser(res.data); // Contains username and email
     } catch (err) {
       console.error("Failed to fetch current user", err);
@@ -56,26 +57,28 @@ const getCounterClass = (current, max) =>
       ]);
 
       const formatQuiz = (quiz, isCollaborator = false) => ({
-        id: quiz.quiz_id,
-        name: quiz.quiz_name,
-        isPublic: quiz.isPublic || false,
-        isCollaborator,
-        questions: quiz.questions.map((q) => {
-          const options = q.answers.map((a) => ({
-            id: a.answer_id,
-            text: a.answer_text,
-          }));
+  id: quiz.quiz_id,
+  name: quiz.quiz_name,
+  isPublic: quiz.isPublic || false,
+  isCollaborator,
+  role: quiz.role || null, // <-- ADD THIS LINE
+  questions: quiz.questions.map((q) => {
+    const options = q.answers.map((a) => ({
+      id: a.answer_id,
+      text: a.answer_text,
+    }));
 
-          const correctAnswerId = options.find(opt => opt.text === q.correctAnswer)?.id;
+    const correctAnswerId = options.find(opt => opt.text === q.correctAnswer)?.id;
 
-          return {
-            id: q.question_id,
-            question: q.question_text,
-            options,
-            answerId: correctAnswerId,
-          };
-        }),
-      });
+    return {
+      id: q.question_id,
+      question: q.question_text,
+      options,
+      answerId: correctAnswerId,
+    };
+  }),
+});
+
 
       const allQuizzes = [
         ...ownedRes.data.map((q) => formatQuiz(q, false)),
@@ -114,26 +117,32 @@ const getCounterClass = (current, max) =>
 }, [collaboratorQuery, editingQuizId]); // 👈 Added editingQuizId to dependencies
 
 
-  const handleEdit = async (quizId) => {
-    window.scrollTo({ top: 0, behavior: "instant" });
-    const quizToEdit = quizzes.find((q) => q.id === quizId);
-    if (!quizToEdit) return;
+const handleEdit = async (quizId) => {
+  window.scrollTo({ top: 0, behavior: "instant" });
+  const quizToEdit = quizzes.find((q) => q.id === quizId);
+  if (!quizToEdit) return;
 
-    setEditingQuizId(quizId);
-    setDeletedQuestionIds([]);
-    setEditingQuizData({
-      ...quizToEdit,
-      isPublic: quizToEdit.isPublic || false,
-    });
+  const isReadOnly = quizToEdit.role === "viewer"; // 👈 Add this
 
-    try {
-      const response = await axios.get(`/api/get_collaborators?quiz_id=${quizId}`);
-      setCollaborators(response.data || []);
-    } catch (err) {
-      console.error("Failed to fetch collaborators:", err);
-      setCollaborators([]);
-    }
-  };
+  setEditingQuizId(quizId);
+  setDeletedQuestionIds([]);
+  setEditingQuizData({
+    ...quizToEdit,
+    isPublic: quizToEdit.isPublic || false,
+    isReadOnly,
+  });
+
+  try {
+    const response = await axios.get(`/api/get_collaborators?quiz_id=${quizId}`);
+    setCollaborators(response.data || []);
+  } catch (err) {
+    console.error("Failed to fetch collaborators:", err);
+    setCollaborators([]);
+  }
+};
+
+const isDisabled = editingQuizData?.isReadOnly;
+
 
   const handleDelete = async (quizId) => {
     const isConfirmed = window.confirm("Are you sure you want to delete this quiz?");
@@ -241,16 +250,12 @@ const getCounterClass = (current, max) =>
           },
         });
       }
-
       setDeletedQuestionIds([]);
 
-      if (collaborators.length > 0) {
-        const userIds = collaborators.map(u => u.user_id);
-        await axios.post("/api/add_collaborators", {
-          quiz_id: editingQuizId,
-          user_ids: userIds,
-        });
-      }
+
+
+
+
 
       alert("Quiz updated successfully!");
       setEditingQuizId(null);
@@ -352,6 +357,12 @@ const getCounterClass = (current, max) =>
           console.error("Error creating instance:", error);
       }
   };
+if (collaborators?.length && currentUser) {
+  collaborators.forEach((user) => {
+    console.log(`[Remove Button] user_id=${user.user_id} | currentUser=${currentUser.user_id}`);
+  });
+}
+
   return (
       <div className="quiz-container">
         <Header/>
@@ -472,6 +483,8 @@ const getCounterClass = (current, max) =>
                 <h2>Edit Quiz</h2>
                 <div className="input-wrapper" style={{marginBottom: "1rem"}}>
                   <input
+                      disabled={isDisabled}
+
                       type="text"
                       maxLength={25}
                       value={editingQuizData.name}
@@ -497,6 +510,7 @@ const getCounterClass = (current, max) =>
             </span>
                   <label className="switch">
                     <input
+                        disabled={isDisabled}
                         type="checkbox"
                         checked={editingQuizData.isPublic}
                         onChange={() =>
@@ -523,6 +537,7 @@ const getCounterClass = (current, max) =>
                     <div key={qIndex} className="question-block">
                       <div className="input-wrapper" style={{marginBottom: "1rem"}}>
   <textarea
+        disabled={isDisabled}
       maxLength={60}
       placeholder={`Question ${qIndex + 1}`}
       value={q.question}
@@ -538,6 +553,7 @@ const getCounterClass = (current, max) =>
                       {q.options.map((option, optIndex) => (
                           <div key={optIndex} className="option-row">
                             <input
+                                disabled={isDisabled}
                                 type="radio"
                                 name={`correct-${qIndex}`}
                                 checked={q.answerId === option.id}
@@ -546,6 +562,7 @@ const getCounterClass = (current, max) =>
                             />
                             <div className="input-wrapper">
                               <input
+                                    disabled={isDisabled}
                                   type="text"
                                   maxLength={25}
                                   placeholder={`Option ${optIndex + 1}`}
@@ -564,6 +581,7 @@ const getCounterClass = (current, max) =>
                       ))}
 
                       <button
+                            disabled={isDisabled}
                           onClick={() => handleRemoveQuestion(qIndex)}
                           className="remove-question-btn"
                       >
@@ -572,11 +590,11 @@ const getCounterClass = (current, max) =>
                     </div>
                 ))}
 
-                <button onClick={handleAddQuestion} className="add-question-btn">
+                <button onClick={handleAddQuestion} className="add-question-btn" disabled={isDisabled}>
                   + Add Question
                 </button>
 
-                <button onClick={handleSave} className="submit-btn">
+                <button onClick={handleSave} className="submit-btn" disabled={isDisabled}>
                   Save Quiz
                 </button>
               </div>
@@ -586,6 +604,7 @@ const getCounterClass = (current, max) =>
               <div className="collaborator-panel ">
                 <h4>Collaborators</h4>
                 <input
+                    disabled={isDisabled}
                     type="text"
                     value={collaboratorQuery}
                     onChange={(e) => setCollaboratorQuery(e.target.value)}
@@ -631,63 +650,101 @@ const getCounterClass = (current, max) =>
                     </ul>
                 )}
                 {collaborators.length > 0 && (
+
                     <div className="collab-added">
                       <ul>
                         {collaborators.map((user) => (
-                            <li key={user.user_id} id={`collab-${user.user_id}`}>
+                            <li key={user.user_id} id={`collab-${user.user_id}`} className="collab-user-row">
                               {user.username}
-                              <button
-                                  onClick={async () => {
-  const session_id = getCookieValue("session_id");
+                              <select
+                                  disabled={isDisabled}
+                                  value={user.role}
+                                  onChange={async (e) => {
+                                    const newRole = e.target.value;
+                                    const session_id = getCookieValue("session_id");
 
-  try {
-    await axios.post("/api/remove_collaborator", {
-      session_id,
-      collaborator_id: user.user_id,
-      quiz_id: editingQuizId,
-    });
+                                    try {
+                                      await axios.post("/api/update_collaborator_role", {
+                                        quiz_id: editingQuizId,
+                                        user_id: user.user_id,
+                                        role: newRole,
+                                        session_id,
+                                      });
 
-    // Check if the removed user is the current user
-    if (
-      currentUser &&
-      (user.username === currentUser.username ||
-       user.email === currentUser.email)
-    ) {
-      window.location.reload(); // Reload if you removed yourself
-    } else {
-      const liEl = document.getElementById(`collab-${user.user_id}`);
-      if (liEl) {
-        liEl.classList.add("removing");
-        setTimeout(() => {
-          setCollaborators((prev) =>
-            prev.filter((c) => c.user_id !== user.user_id)
-          );
-        }, 250);
-      } else {
-        setCollaborators((prev) =>
-          prev.filter((c) => c.user_id !== user.user_id)
-        );
-      }
-    }
-  } catch (err) {
-    console.error("Failed to remove collaborator:", err);
-    alert("Could not remove collaborator. Try again.");
-  }
-}}
-
-
-
+                                      setCollaborators((prev) =>
+                                          prev.map((u) =>
+                                              u.user_id === user.user_id ? {...u, role: newRole} : u
+                                          )
+                                      );
+                                    } catch (err) {
+                                      console.error("Failed to update role:", err);
+                                      alert("Could not update collaborator role. Please try again.");
+                                    }
+                                  }}
+                                  className="role-select"
                               >
-                                ✕
-                              </button>
+
+                                <option value="viewer">Viewer</option>
+                                <option value="editor">Editor</option>
+
+                              </select>
+
+
+                                  <button
+
+
+                                        disabled={isDisabled && !(currentUser?.user_id === user.user_id)}
+
+                                      onClick={async () => {
+                                        const session_id = getCookieValue("session_id");
+                                        try {
+                                          await axios.post("/api/remove_collaborator", {
+                                            session_id,
+                                            collaborator_id: user.user_id,
+                                            quiz_id: editingQuizId,
+                                          });
+
+                                          if (currentUser && user.user_id === currentUser.user_id) {
+                                            window.location.reload(); // you removed yourself
+                                          } else {
+                                            const liEl = document.getElementById(`collab-${user.user_id}`);
+                                            if (liEl) {
+                                              liEl.classList.add("removing");
+                                              setTimeout(() => {
+                                                setCollaborators((prev) =>
+                                                    prev.filter((c) => c.user_id !== user.user_id)
+                                                );
+                                              }, 250);
+                                            } else {
+                                              setCollaborators((prev) =>
+                                                  prev.filter((c) => c.user_id !== user.user_id)
+                                              );
+                                            }
+                                          }
+                                        } catch (err) {
+                                          console.error("Failed to remove collaborator:", err);
+                                          alert("Could not remove collaborator. Try again.");
+                                        }
+                                      }}
+                                      className="remove-collaborator-btn"
+                                      title={
+                                        currentUser?.user_id === user.user_id
+                                            ? "Remove yourself"
+                                            : "Remove collaborator"
+                                      }
+                                  >
+                                    ✕
+                                  </button>
+
 
                             </li>
+
                         ))}
                       </ul>
                     </div>
                 )}
               </div>
-            </div>
+              </div>
 
         )}
 

@@ -53,6 +53,14 @@ CREATE TABLE IF NOT EXISTS collaborators (
     PRIMARY KEY (u_id, qz_id)
 );
 
+CREATE TABLE IF NOT EXISTS collaborator_roles (
+    u_id bigint NOT NULL,
+    qz_id bigint NOT NULL,
+    role varchar(50) NOT NULL CHECK (role IN ('viewer', 'editor')),
+    PRIMARY KEY (u_id, qz_id),
+    FOREIGN KEY (u_id, qz_id) REFERENCES collaborators(u_id, qz_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS quiz_instances (
     q_i_id bigint PRIMARY KEY,
     qz_id bigint NOT NULL REFERENCES quizzes(qz_id),
