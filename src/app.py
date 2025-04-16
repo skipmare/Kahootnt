@@ -1261,6 +1261,7 @@ def get_status():
                     "id": instance.curr_q_id + 1,
                     "advance": advance,
                     "status": instance.status,
+                    "length": len(instance.instance_data_json["questions"]),
                     "timeleft": timeleft
                 }
         return jsonify(returnvalue), 200

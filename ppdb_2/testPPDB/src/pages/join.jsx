@@ -73,11 +73,13 @@ export default function Join() {
         const status=response.data.status
         if (status==="not started") {
             setNotStarted(true)
+            setNoQuiz(false)
             setLength(response.data.length)
             //TODO: add players here
         } else if (status==="prequestion") {
             setNotStarted(false)
             setLb(false)
+            setNoQuiz(false)
             setPrequestion(true)
             setId(response.data.id)
             setAnswer(-1)
@@ -85,9 +87,11 @@ export default function Join() {
         } else if (status==="question") {
             setPrequestion(false)
             setQuestion(true)
+            setNoQuiz(false)
             setTimeLeft(Math.round(response.data.timeleft))
         } else if (status==="midlb") {
             setQuestion(false)
+            setNoQuiz(false)
             setLb(true)
             if (response.data.result==="correct"){
                 setSuccess("You were right :) +1")
@@ -98,6 +102,7 @@ export default function Join() {
             }
         } else if (status==="endlb") {
             setLb(false)
+            setNoQuiz(false)
             setPodium(true)
         }
       } catch (error) {
@@ -143,7 +148,7 @@ export default function Join() {
     }, [noQuiz, podium]);
     return (
         <div>
-        <Header />
+        <Header show={noQuiz}/>
         {notStarted && (
             <h1>See your name on screen?</h1>
         )}
@@ -176,7 +181,7 @@ export default function Join() {
         {noQuiz && (
             <div>
             <h1>It seems like the quiz you've joined doesnt exist</h1>
-            <button onClick={statusFunc}>reload</button>
+            <button onClick={()=>{statusFunc()}}>reload</button>
             </div>
         )}
       </div>

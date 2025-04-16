@@ -26,6 +26,7 @@ export default function Host() {
   const [midLb, setMidLb] = useState([]);
   const [endLb, setEndLb] = useState([]);
   const [timeLeft, setTimeLeft] = useState(0);
+  const [nextText, setNextText] = useState("next question");
       const [noQuiz, setNoQuiz] = useState(false);
 
 
@@ -64,18 +65,25 @@ export default function Host() {
         const status=response.data.status
         if (status==="not started") {
             setNotStarted(true)
+            setNoQuiz(false)
             setLength(response.data.length)
             //TODO: add players here
         } else if (status==="prequestion") {
             setNotStarted(false)
             setLb(false)
+            setNoQuiz(false)
             setPrequestion(true)
             setId(response.data.id)
+            console.log(response.data)
+            if (response.data.id===response.data.length){
+                setNextText("podium")
+            }
             setCurrentQText(response.data.question)
             setTimeLeft(Math.round(response.data.timeleft))
         } else if (status==="question") {
             setPrequestion(false)
             setQuestion(true)
+            setNoQuiz(false)
             setAnswer1(response.data.answers[0])
             setAnswer2(response.data.answers[1])
             setAnswer3(response.data.answers[2])
@@ -83,16 +91,18 @@ export default function Host() {
             setTimeLeft(Math.round(response.data.timeleft))
         } else if (status==="midlb") {
             setQuestion(false)
+            setNoQuiz(false)
             setLb(true)
             setCorrect(response.data.correct)
             setMidLb(response.data.lb)
         } else if (status==="endlb") {
             setLb(false)
             setPodium(true)
+            setNoQuiz(false)
             setEndLb(response.data.lb)
         }
       } catch (error) {
-        console.error("Error fetching username:", error);
+        console.error("Error fetching status:", error);
         setNoQuiz(true)
           setNotStarted(false)
           setPodium(false)
@@ -135,7 +145,7 @@ export default function Host() {
 
   return (
       <div>
-          <Header />
+        <Header show={noQuiz}/>
         {notStarted && (
             <div>
                 <h1>Welcome to {username}'s quiz!</h1>
@@ -173,7 +183,7 @@ export default function Host() {
                 <h1>Leaderboard for question {id}/{length}</h1>
                 <Leaderboard players={midLb || []} correctAnswer={correct} />
                 </div>
-            <button onClick={()=>{statusFunc(true)}}>next question</button>
+            <button onClick={()=>{statusFunc(true)}}>{nextText}</button>
             </div>
         )}
         {podium && (
@@ -183,7 +193,10 @@ export default function Host() {
             </div>
         )}
         {noQuiz && (
-            <h1>It seems like the quiz you're hosting doesnt exist</h1>
+            <div>
+                <h1>It seems like the quiz you're hosting doesnt exist</h1>
+                <button onClick={()=>{statusFunc(true)}}>reload</button>
+            </div>
         )}
       </div>
   );
