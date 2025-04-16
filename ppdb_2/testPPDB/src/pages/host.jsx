@@ -160,7 +160,7 @@ export default function Host() {
                     <p>No players found</p>
                 ) : (
                     players.map((player) => (
-                        <button>- {player}</button>
+                        <button>{player}</button>
                     ))
                 )}
             </div>
