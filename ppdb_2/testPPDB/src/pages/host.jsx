@@ -27,6 +27,7 @@ export default function Host() {
   const [endLb, setEndLb] = useState([]);
   const [timeLeft, setTimeLeft] = useState(0);
   const [nextText, setNextText] = useState("next question");
+  const [players, setPlayers] = useState("next question");
       const [noQuiz, setNoQuiz] = useState(false);
 
 
@@ -67,7 +68,7 @@ export default function Host() {
             setNotStarted(true)
             setNoQuiz(false)
             setLength(response.data.length)
-            //TODO: add players here
+            setPlayers(response.data.players)
         } else if (status==="prequestion") {
             setNotStarted(false)
             setLb(false)
@@ -154,6 +155,14 @@ export default function Host() {
                 <p id="code">{code}</p>
                 <button onClick={()=>{navigator.clipboard.writeText(url)}}>copy link</button>
                 <button onClick={()=>{statusFunc(true)}}>start quiz</button>
+                <p>Players: </p>
+                {players.length === 0 ? (
+                    <p>No players found</p>
+                ) : (
+                    players.map((player) => (
+                        <button>- {player}</button>
+                    ))
+                )}
             </div>
         )}
         {prequestion && (

@@ -13,6 +13,7 @@ export default function Join() {
     const [question, setQuestion] = useState(false);
     const [lb, setLb] = useState(false);
     const [podium, setPodium] = useState(false);
+      const [players, setPlayers] = useState("next question");
       const [length, setLength] = useState(1);
   const [timeLeft, setTimeLeft] = useState(0);
 
@@ -75,7 +76,7 @@ export default function Join() {
             setNotStarted(true)
             setNoQuiz(false)
             setLength(response.data.length)
-            //TODO: add players here
+            setPlayers(response.data.players)
         } else if (status==="prequestion") {
             setNotStarted(false)
             setLb(false)
@@ -150,7 +151,17 @@ export default function Join() {
         <div>
         <Header show={noQuiz}/>
         {notStarted && (
-            <h1>See your name on screen?</h1>
+            <div>
+                <h1>See your name on screen?</h1>
+                <p>Players: </p>
+                {players.length === 0 ? (
+                    <p>No players found</p>
+                ) : (
+                    players.map((player) => (
+                        <button>{player}</button>
+                    ))
+                )}
+            </div>
         )}
         {prequestion && (
             <div>
