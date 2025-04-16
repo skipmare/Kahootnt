@@ -80,7 +80,7 @@ export default function Join() {
             setLb(false)
             setPrequestion(true)
             setId(response.data.id)
-            setSelectedID(-1)
+            setAnswer(-1)
             setTimeLeft(Math.round(response.data.timeleft))
         } else if (status==="question") {
             setPrequestion(false)

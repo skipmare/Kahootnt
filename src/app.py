@@ -375,7 +375,7 @@ def get_Browse_Quizzes():
 
         # Fetch quizzes that are public, owned by the user, or collaborated on
         quizzes = Quiz.query.filter(
-            or_(
+            db.or_(
                 Quiz.public == True,
                 Quiz.u_id == current_user_id,
                 Quiz.qz_id.in_(collaborator_quiz_ids)
@@ -1126,17 +1126,15 @@ def advance_quiz():
                         correct = i
                         break
 
-                performances = Performance.query.filter_by(q_i_id=instance.q_i_id).all()
-
-                for performance in performances:
+                for performance in instance.performances:
                     if performance.selected_answer == correct:
                         performance.score += 1
                     #performance.selected_answer = -1  # Reset answer
-
+                db.session.commit()
                 lb = {'users': []}
                 lbdict = dict()
                 usertoscoredict = dict()
-                for performance in performances:
+                for performance in instance.performances:
                     usertoscoredict[performance.player.username] = performance.selected_answer
                     if performance.score in lbdict:
                         lbdict[performance.score].add(performance.player.username)
@@ -1158,6 +1156,8 @@ def advance_quiz():
                     db.session.delete(performance)
                 db.session.delete(instance)
             case "prequestion":
+                for performance in instance.performances:
+                    performance.selected_answer = -1  # Reset answer
                 instance.nexttime = datetime.datetime.now()+timedelta(seconds=instance.question_time)
                 instance.status = "question"
         db.session.commit()

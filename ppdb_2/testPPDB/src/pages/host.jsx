@@ -135,6 +135,7 @@ export default function Host() {
 
   return (
       <div>
+          <Header />
         {notStarted && (
             <div>
                 <h1>Welcome to {username}'s quiz!</h1>
