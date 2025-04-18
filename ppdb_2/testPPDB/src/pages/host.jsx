@@ -29,6 +29,7 @@ export default function Host() {
   const [nextText, setNextText] = useState("next question");
   const [players, setPlayers] = useState("next question");
       const [noQuiz, setNoQuiz] = useState(false);
+      const [showLb, setShowLb] = useState(true);
 
 
   const getCookieValue = (cookieName) => {
@@ -78,6 +79,7 @@ export default function Host() {
             console.log(response.data)
             if (response.data.id===response.data.length){
                 setNextText("podium")
+                setShowLb(false)
             }
             setCurrentQText(response.data.question)
             setTimeLeft(Math.round(response.data.timeleft))
@@ -190,7 +192,7 @@ export default function Host() {
             <div>
                 <div className="leaderboard-section">
                 <h1>Leaderboard for question {id}/{length}</h1>
-                <Leaderboard players={midLb || []} correctAnswer={correct} />
+                <Leaderboard players={midLb || []} correctAnswer={correct} lb={showLb}/>
                 </div>
             <button onClick={()=>{statusFunc(true)}}>{nextText}</button>
             </div>

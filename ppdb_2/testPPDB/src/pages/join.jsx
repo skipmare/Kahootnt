@@ -187,7 +187,10 @@ export default function Join() {
             <h1>{success}</h1>
         )}
         {podium && (
-            <h1>Are you on the podium?</h1>
+            <div>
+                <h1>Are you on the podium?</h1>
+                <Link to="/home"><button>go home</button></Link>
+            </div>
         )}
         {noQuiz && (
             <div>

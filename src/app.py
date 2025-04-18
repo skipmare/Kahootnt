@@ -662,13 +662,13 @@ def log_in():
                 "message": "Missing required fields",
                 "fields": missing_fields
             }), 400
-        user_exists = db.session.query(exists().where(db.or_(User.username == identifier, User.email == identifier))).scalar()
+        user_exists = db.session.query(exists().where(db.or_(User.username == identifier, User.email == func.lower(identifier)))).scalar()
         if not user_exists:
             return jsonify({"message": "User with identifier \""+identifier+"\" does not exist!"}), 404  # Return error response
         thisuser = db.session.query(User).filter_by(username=identifier).first()
         #user = User.query.filter_by(username=identifier).first()
         if not thisuser:
-            thisuser = db.session.query(User).filter_by(email=identifier).first()
+            thisuser = db.session.query(User).filter_by(email=func.lower(identifier)).first()
         if thisuser.password != password:
             return jsonify({"message": "Incorrect password"}), 401  # Return error response
         thisuser.session_id = session_id

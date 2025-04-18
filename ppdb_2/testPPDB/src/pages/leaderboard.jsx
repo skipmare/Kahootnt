@@ -50,7 +50,7 @@ const chartOptions = {
 };
 
 
-const Leaderboard = ({ players, correctAnswer }) => {
+const Leaderboard = ({ players, correctAnswer, lb=true }) => {
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
   const [answerStats, setAnswerStats] = React.useState([]);
 
@@ -96,21 +96,23 @@ const Leaderboard = ({ players, correctAnswer }) => {
   return (
     <div>
       <div className="dashboard-container">
-        <div className="leaderboard-container">
-          <h2 className="leaderboard-title">🏆 Leaderboard 🏆</h2>
-          <div className="leaderboard">
-            {sortedPlayers.map((player, index) => (
-              <div
-                key={player.name}
-                className={`leaderboard-item ${index === 0 ? "first" : index === 1 ? "second" : index === 2 ? "third" : ""}`}
-              >
-                <span className="position">#{index + 1}</span>
-                <span className="name">{player.name}</span>
-                <span className="score">{player.score} pts</span>
+        {lb && (
+            <div className="leaderboard-container">
+              <h2 className="leaderboard-title">🏆 Leaderboard 🏆</h2>
+              <div className="leaderboard">
+                {sortedPlayers.map((player, index) => (
+                  <div
+                    key={player.name}
+                    className={`leaderboard-item ${index === 0 ? "first" : index === 1 ? "second" : index === 2 ? "third" : ""}`}
+                  >
+                    <span className="position">#{index + 1}</span>
+                    <span className="name">{player.name}</span>
+                    <span className="score">{player.score} pts</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
+        )}
 
         <div className="chart-container">
           <h2 className="chart-title">📊 Answer Stats</h2>
