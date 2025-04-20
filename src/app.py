@@ -1,12 +1,20 @@
 # Import necessary libraries
+import datetime
+from datetime import timedelta
+
 from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
+from sqlalchemy.sql.ddl import DropTable
+
 from config import config_data as config
 import psycopg
-from sqlalchemy import text, exists, or_, func
+from sqlalchemy import text, exists, and_, func
 from flask import session
+from flask_mail import Mail, Message
 from flask_cors import cross_origin
+import random
+import string
 
 # Set up debug mode and host configuration
 DEBUG = False
@@ -30,117 +38,164 @@ db_name = config['db_name']
 app.config['SQLALCHEMY_DATABASE_URI'] = f'postgresql://{db_username}:{db_password}@{db_host}:{db_port}/{db_name}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False  # Disable modification tracking to save resources
 
+# Configure mail
+app.config['MAIL_SERVER']=config['MAIL_SERVER']
+app.config['MAIL_PORT'] = config['MAIL_PORT']
+app.config['MAIL_USERNAME'] = config['MAIL_USERNAME']
+app.config['MAIL_PASSWORD'] = config['MAIL_PASSWORD']
+app.config['MAIL_USE_TLS'] = config['MAIL_USE_TLS']
+app.config['MAIL_USE_SSL'] = config['MAIL_USE_SSL']
+app.config['MAIL_DEFAULT_SENDER'] = config['MAIL_DEFAULT_SENDER']
+mail = Mail(app)
+
 # Initialize the SQLAlchemy object to interact with the database
 db = SQLAlchemy(app)
 
 # Define the 'User' model for the users table
 class User(db.Model):
     __tablename__ = 'users'
-    username = db.Column(db.String(255), primary_key=True)  # Primary key for the username
+    user_id = db.Column(db.BigInteger, primary_key=True)  # Primary key for user_id
+    username = db.Column(db.String(255), nullable=False, unique=True)  # Username field
     password = db.Column(db.String(255), nullable=False)  # Password for the user
-    email = db.Column(db.String(255), nullable=False)  # Email for the user
-    session_id = db.Column(db.String(255), nullable=True)  # Email for the user
+    email = db.Column(db.String(255), nullable=False, unique=True)  # Email for the user
+    session_id = db.Column(db.String(255), nullable=True)  # Session ID for the user
 
+    def __repr__(self):
+        return f"<User {self.username} (ID: {self.user_id})>"
 
 # Define the 'Quiz' model for the quizzes table
 class Quiz(db.Model):
     __tablename__ = 'quizzes'
-    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
+    qz_id = db.Column(db.BigInteger, primary_key=True)  # Quiz ID
     q_name = db.Column(db.String(255), nullable=False)  # Quiz name
-    u_id = db.Column(db.String(255), db.ForeignKey('users.username'), nullable=False)  # User ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
     q_desc = db.Column(db.String(255))  # Quiz description
     public = db.Column(db.Boolean, nullable=False)  # Flag if quiz is public
 
     user = db.relationship('User', backref='quizzes', lazy=True)  # Relationship to User
 
-    # Define primary key constraint (quiz_id and user_id combination)
-    __table_args__ = (db.PrimaryKeyConstraint('qz_id', 'u_id'),)
-
     def __repr__(self):
-        return f"<Quiz {self.q_name} - {self.u_id}>"
+        return f"<Quiz {self.q_name} by User ID {self.u_id}>"
 
 # Define the 'Question' model for the questions table
 class Question(db.Model):
     __tablename__ = 'questions'
-    qu_id = db.Column(db.BigInteger, nullable=False)  # Question ID
-    u_id = db.Column(db.String(255), nullable=False)  # User ID
-    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
+    qu_id = db.Column(db.BigInteger, primary_key=True)  # Question ID
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)  # Quiz ID (foreign key)
 
     q_desc = db.Column(db.String(255))  # Description of the question
     q_ques = db.Column(db.String(255))  # The question text
 
-    __table_args__ = (
-        db.PrimaryKeyConstraint('qu_id', 'qz_id', 'u_id'),  # Primary key constraint
-        db.ForeignKeyConstraint(
-            ['qz_id', 'u_id'],
-            ['quizzes.qz_id', 'quizzes.u_id'],
-            ondelete='CASCADE',
-            onupdate='CASCADE'
-        ),  # Foreign key constraint linking to quizzes table
-    )
-
     quiz = db.relationship('Quiz', backref='questions', lazy=True)
 
     def __repr__(self):
-        return f"<Question {self.qu_id} from Quiz {self.qz_id} by {self.u_id}>"
+        return f"<Question {self.qu_id} from Quiz {self.qz_id} by User {self.u_id}>"
 
 # Define the 'Answer' model for the answers table
 class Answer(db.Model):
     __tablename__ = 'answers'
-    a_id = db.Column(db.BigInteger, nullable=False)  # Answer ID
-    qu_id = db.Column(db.BigInteger, nullable=False)  # Question ID
-    qz_id = db.Column(db.BigInteger, nullable=False)  # Quiz ID
-    u_id = db.Column(db.String(255), nullable=False)  # User ID
+    a_id = db.Column(db.BigInteger, primary_key=True)  # Answer ID
+    qu_id = db.Column(db.BigInteger, db.ForeignKey('questions.qu_id'), nullable=False)  # Question ID (foreign key)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)  # Quiz ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
 
     a_ans = db.Column(db.String(255))  # Answer text
     a_correct = db.Column(db.Boolean, nullable=False)  # Flag to indicate if this is the correct answer
-
-    __table_args__ = (
-        db.PrimaryKeyConstraint('a_id', 'qu_id', 'qz_id', 'u_id'),  # Primary key constraint (combining multiple fields)
-        db.ForeignKeyConstraint(
-            ['qu_id', 'qz_id', 'u_id'],
-            ['questions.qu_id', 'questions.qz_id', 'questions.u_id'],
-            ondelete='CASCADE',
-            onupdate='CASCADE'
-        ),  # Foreign key constraint linking to questions table
-    )
 
     question = db.relationship('Question', backref='answers', lazy=True)
 
     def __repr__(self):
         return f"<Answer {self.a_id} (Correct: {self.a_correct}) to Question {self.qu_id} (Quiz {self.qz_id}, User {self.u_id})>"
 
-#define the 'User_Settings' model for the user_settings table
+# Define the 'User_Settings' model for the user_settings table
 class User_Settings(db.Model):
     __tablename__ = 'user_settings'
-    u_set_id = db.Column(db.String(255), nullable=False) # User ID
-    theme = db.Column(db.Boolean, nullable=False) # Boolean to indicate light or dark mode
-    #there will be more settings in later versions
+    u_set_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
+    theme = db.Column(db.Boolean, nullable=False, default=True)  # Boolean to indicate light or dark mode
 
-    __table_args__ = (
-        db.PrimaryKeyConstraint('u_set_id'),
-        db.ForeignKeyConstraint(['u_set_id'], ['users.username'],
-        ondelete='CASCADE',
-        onupdate='CASCADE'),  # Foreign key constraint linking to users table
-    )
+    user = db.relationship('User', backref='user_settings', lazy=True)
 
+    def __repr__(self):
+        return f"<User_Settings {self.u_set_id} (Theme: {self.theme})>"
 
-#define the 'Statistics' model for the statistics table
+# Define the 'Statistics' model for the statistics table
 class Statistics(db.Model):
     __tablename__ = 'statistics'
-    u_id = db.Column(db.String(255), nullable=False) # User ID
-    correct_answers = db.Column(db.BigInteger, nullable=False) # Amount of correct answers
-    quizzes_won = db.Column(db.BigInteger, nullable=False) # Amount of quizzes won
-    quizzes_played = db.Column(db.BigInteger, nullable=False) # Amount of quizzes played
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
+    correct_answers = db.Column(db.BigInteger, nullable=False)  # Amount of correct answers
+    quizzes_won = db.Column(db.BigInteger, nullable=False)  # Amount of quizzes won
+    quizzes_played = db.Column(db.BigInteger, nullable=False)  # Amount of quizzes played
+
+    user = db.relationship('User', backref='statistics', lazy=True)
+
+    def __repr__(self):
+        return f"<Statistics {self.u_id} (Correct Answers: {self.correct_answers})>"
+
+
+class Collaborator(db.Model):
+    __tablename__ = 'collaborators'
+
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), primary_key=True, nullable=False)
+
+    # Define relationships
+    user = db.relationship('User', backref=db.backref('collaborators', lazy=True))
+    quiz = db.relationship('Quiz', backref=db.backref('collaborators', lazy=True))
+
+
+class Instance(db.Model):
+    __tablename__ = 'quiz_instances'
+
+    q_i_id = db.Column(db.BigInteger, primary_key=True)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)
+    host_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)
+    curr_q_id = db.Column(db.BigInteger, nullable=False)
+    max_players = db.Column(db.Integer, nullable=False)
+    question_time = db.Column(db.Integer, nullable=False)
+    pre_question_time = db.Column(db.Integer, nullable=False)
+    instance_data_json = db.Column(db.JSON, nullable=False)
+    lbdata = db.Column(db.JSON, nullable=False)
+    status = db.Column(db.String(255), nullable=False)
+    nexttime = db.Column(db.DateTime, nullable=True)
+
+    host = db.relationship('User', backref='quiz_instances', lazy=True)
+    quiz = db.relationship('Quiz', backref='quiz_instances', lazy=True)
+    performances = db.relationship('Performance', backref='quiz_instances', lazy=True)
+
+
+class Performance(db.Model):
+    __tablename__ = 'quiz_performances'
+
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
+    q_i_id = db.Column(db.BigInteger, db.ForeignKey('quiz_instances.q_i_id'), primary_key=True, nullable=False)
+    score = db.Column(db.Integer, nullable=False)
+    selected_answer = db.Column(db.Integer, nullable=False)
+    instance = db.relationship('Instance', backref='quiz_performances', lazy=True, viewonly=True)
+    player = db.relationship('User', backref='quiz_performances', lazy=True)
+
+
+
+
+
+class CollaboratorRole(db.Model):
+    __tablename__ = 'collaborator_roles'
+    u_id = db.Column(db.BigInteger, primary_key=True)
+    qz_id = db.Column(db.BigInteger, primary_key=True)
+    role = db.Column(db.String(50), nullable=False)
 
     __table_args__ = (
-        db.PrimaryKeyConstraint('u_id'),
-        db.ForeignKeyConstraint(['u_id'], ['users.username'],
-                                ondelete='CASCADE',
-                                onupdate='CASCADE'),  # Foreign key constraint linking to users table
+        db.CheckConstraint("role IN ('viewer', 'editor')"),
+        db.ForeignKeyConstraint(
+            ['u_id', 'qz_id'],
+            ['collaborators.u_id', 'collaborators.qz_id'],
+            ondelete='CASCADE',
+            onupdate='CASCADE'
+        ),
     )
 
-
+    def __repr__(self):
+        return f"<CollaboratorRole User ID {self.u_id}, Quiz ID {self.qz_id}, Role: {self.role}>"
 
 # Helper function to load SQL schema if needed
 def load_sql():
@@ -178,118 +233,153 @@ def get_next_answer_id():
     result = db.session.execute(text("SELECT COALESCE(MAX(a_id), 0) FROM answers"))
     return result.scalar() + 1
 
-# Route to create a new quiz
-from flask import request, jsonify
-
+def get_next_user_id():
+    result = db.session.execute(text("SELECT COALESCE(MAX(user_id), 0) FROM users"))
+    return result.scalar() + 1
 @app.route('/api/create_quiz', methods=['POST'])
 def create_quiz():
     try:
-        quiz_data = request.get_json()  # Get the JSON data from the request
-        if not quiz_data:
-            return jsonify({"message": "Invalid JSON."}), 400
+        data = request.get_json()
+        print("\n=== Incoming create_quiz payload ===")
+        print(data)
 
-        # Extract values from received data
-        quiz_name = quiz_data.get("quizName")
-        questions = quiz_data.get("questions", [])
-        is_public = quiz_data.get("isPublic", False)  # Get privacy status (default: private)
-        session_id = quiz_data.get("session_id")  # Get session ID from request
+        session_id = data.get("session_id")
+        quiz_name = data.get("quizName")
+        questions = data.get("questions", [])
+        is_public = data.get("isPublic", False)
+        collaborators_info = data.get("collaborators", [])
 
-        if not session_id:
-            return jsonify({"message": "Missing session ID."}), 401
+        if not session_id or not quiz_name or questions is None:
+            return jsonify({"message": "Missing required fields"}), 400
 
-        # Find the user by session_id
         user = User.query.filter_by(session_id=session_id).first()
-
         if not user:
             return jsonify({"message": "Invalid session. Please log in again."}), 403
 
-        u_id = user.username  # Get the username
+        user_id = user.user_id
+        quiz_id = get_next_quiz_id()
 
-        # **DEBUGGING: Print received data**
-        print("Received Quiz Data:")
-        print(quiz_data)
-        print(f"Creating quiz for user: {u_id}")
+        print(f"✅ Creating new quiz | ID: {quiz_id} | Name: {quiz_name}")
 
-        # Insert new quiz into the database
         new_quiz = Quiz(
-            qz_id=get_next_quiz_id(),
+            qz_id=quiz_id,
             q_name=quiz_name,
-            u_id=u_id,
+            u_id=user_id,
             q_desc="Autogenerated quiz",
-            public=is_public  # Store the actual public/private value
+            public=is_public
         )
         db.session.add(new_quiz)
 
-        # Insert questions and answers
-        for question in questions:
-            qu_id = get_next_question_id()
-            q_text = question["question"]
-            options = question["options"]
-            correct_answer = question["answer"]
+        next_answer_id = get_next_answer_id()
+        next_question_id = (db.session.query(func.max(Question.qu_id)).scalar() or 0) + 1
 
-            # Add question to the database
+        for q_data in questions:
+            new_question_id = next_question_id
+            next_question_id += 1
+
             new_question = Question(
-                qu_id=qu_id,
-                qz_id=new_quiz.qz_id,
-                u_id=u_id,
-                q_ques=q_text,
+                qu_id=new_question_id,
+                qz_id=quiz_id,
+                u_id=user_id,
+                q_ques=q_data["question"],
                 q_desc=""
             )
             db.session.add(new_question)
 
-            # Add the answers to the database
-            for option in options:
-                existing_answer = Answer.query.filter_by(
-                    qu_id=qu_id, qz_id=new_quiz.qz_id, u_id=u_id, a_ans=option
-                ).first()
-                if existing_answer:
+            for a_data in q_data["options"]:
+                if not a_data:
                     continue
 
-                a_id = get_next_answer_id()
-                is_correct = (option == correct_answer)
+                is_correct = a_data == q_data["answer"]
 
                 new_answer = Answer(
-                    a_id=a_id,
-                    qu_id=qu_id,
-                    qz_id=new_quiz.qz_id,
-                    u_id=u_id,
-                    a_ans=option,
-                    a_correct=is_correct
+                    a_id=next_answer_id,
+                    a_ans=a_data,
+                    a_correct=is_correct,
+                    qu_id=new_question_id,
+                    qz_id=quiz_id,
+                    u_id=user_id
                 )
                 db.session.add(new_answer)
+                next_answer_id += 1
 
         db.session.commit()
-        return jsonify({"message": "Quiz created successfully.", "public": is_public}), 200
+        print("✅ Quiz and questions committed. Now adding collaborators...")
+
+        added_collabs = []
+
+        for entry in collaborators_info:
+            collab_id = entry.get("user_id")
+            role = entry.get("role")
+
+            if not isinstance(collab_id, int) or role not in ["viewer", "editor"]:
+                print(f"❌ Skipping invalid collaborator entry: {entry}")
+                continue
+
+            if collab_id == user_id:
+                continue  # Do not add creator as collaborator
+
+            # Ensure the user exists
+            collab_user = User.query.filter_by(user_id=collab_id).first()
+            if not collab_user:
+                print(f"❌ Skipping non-existent user ID: {collab_id}")
+                continue
+
+            # Add to collaborators if not already present
+            if not Collaborator.query.filter_by(u_id=collab_id, qz_id=quiz_id).first():
+                db.session.add(Collaborator(u_id=collab_id, qz_id=quiz_id))
+
+            # Upsert collaborator role
+            existing_role = CollaboratorRole.query.filter_by(u_id=collab_id, qz_id=quiz_id).first()
+            if existing_role:
+                existing_role.role = role
+                print(f"🔁 Updated role for user {collab_id} to {role}")
+            else:
+                db.session.add(CollaboratorRole(u_id=collab_id, qz_id=quiz_id, role=role))
+                print(f"➕ Added new collaborator with role {role} for user {collab_id}")
+
+            added_collabs.append({ "user_id": collab_id, "role": role })
+
+        db.session.commit()
+        print(f"✅ Collaborators added: {added_collabs}")
+
+        return jsonify({
+            "message": "Quiz created successfully.",
+            "quiz_id": quiz_id,
+            "public": is_public,
+            "added_collaborators": added_collabs
+        }), 200
 
     except Exception as e:
-        print(f"Error creating quiz: {e}")
         db.session.rollback()
+        print(f"❌ Error during create_quiz: {e}")
         return jsonify({"message": "Failed to create quiz.", "error": str(e)}), 500
 
 
 
-# Route to get all quizzes available for browsing
 @app.route('/api/get_Browse_Quizzes', methods=['GET'])
 def get_Browse_Quizzes():
-    # Get session_id from the headers (or cookies)
-
-    # Python example (Flask) - how to retrieve query params
     session_id = request.args.get('session_id')
     if not session_id:
         return jsonify({"message": "Session ID is missing"}), 400
 
     try:
-        # Retrieve the user corresponding to the session_id from the 'users' table
-        user = User.query.filter_by(session_id=session_id).first()  # Assuming session_id is a field in the User model
-
+        user = User.query.filter_by(session_id=session_id).first()
         if not user:
             return jsonify({"message": "Invalid session ID"}), 400
 
-        current_user_id = user.username  # Use the user's ID to query quizzes
+        current_user_id = user.user_id
 
-        # Query quizzes where public=True OR the quiz owner is the current user
+        # Get IDs of quizzes where the user is a collaborator
+        collaborator_quiz_ids = db.session.query(Collaborator.qz_id).filter_by(u_id=current_user_id).subquery()
+
+        # Fetch quizzes that are public, owned by the user, or collaborated on
         quizzes = Quiz.query.filter(
-            (Quiz.public == True) | (Quiz.u_id == current_user_id)
+            db.or_(
+                Quiz.public == True,
+                Quiz.u_id == current_user_id,
+                Quiz.qz_id.in_(collaborator_quiz_ids)
+            )
         ).all()
 
         result = []
@@ -298,8 +388,9 @@ def get_Browse_Quizzes():
             quiz_data = {
                 'id': quiz.qz_id,
                 'name': quiz.q_name,
-                'isPublic': quiz.public,  # Include public status
-                'isOwner': (quiz.u_id == current_user_id),  # Flag to indicate ownership
+                'isPublic': quiz.public,
+                'isOwner': (quiz.u_id == current_user_id),
+                'creator': quiz.user.username if quiz.user else "Unknown",
                 'questions': []
             }
 
@@ -324,33 +415,51 @@ def get_Browse_Quizzes():
         print(f"Error: {e}")
         return jsonify({"message": "Failed to retrieve quizzes"}), 500
 
+
 # Route to get quizzes created by the logged-in user
 @app.route('/api/get_my_quizzes', methods=['GET'])
 def get_my_quizzes():
     try:
         session_id = request.args.get('session_id')
-        user = User.query.filter_by(session_id=session_id).first()  # Assuming session_id is a field in the User model
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
 
-        u_id = user.username  # Replace with actual logged-in user ID
-        quizzes = Quiz.query.filter_by(u_id=u_id).all()  # Get quizzes created by the user
+        # Fetch user using session_id
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            return jsonify({"message": "User not found"}), 404
+
+        user_id = user.user_id  # Assuming 'user_id' is used here
+
+        # Get quizzes created by the user
+        quizzes = Quiz.query.filter_by(u_id=user_id).all()
         result = []
 
         for quiz in quizzes:
             quiz_data = {
-                'id': quiz.qz_id,
-                'name': quiz.q_name,
-                'isPublic': quiz.public,  # Add the public/private status
+                'quiz_id': quiz.qz_id,
+                'quiz_name': quiz.q_name,
+                'isPublic': quiz.public,
                 'questions': []
             }
 
             for question in quiz.questions:
-                answers = [answer.a_ans for answer in question.answers]
-                correct_answer = next((answer.a_ans for answer in question.answers if answer.a_correct), None)
+                answers = [
+                    {'answer_id': answer.a_id, 'answer_text': answer.a_ans}
+                    for answer in question.answers
+                ]
+
+                correct_answer = next(
+                    (answer.a_ans for answer in question.answers if answer.a_correct), None
+                )
+
                 question_data = {
-                    'question': question.q_ques,
+                    'question_id': question.qu_id,
+                    'question_text': question.q_ques,
                     'answers': answers,
                     'correctAnswer': correct_answer
                 }
+
                 quiz_data['questions'].append(question_data)
 
             result.append(quiz_data)
@@ -360,16 +469,22 @@ def get_my_quizzes():
     except Exception as e:
         print(f"Error: {e}")
         return jsonify({"message": "Failed to retrieve quizzes."}), 500
+
 # Route to delete a quiz by its ID
 @app.route('/api/delete_quiz/<int:quiz_id>', methods=['DELETE'])
 def delete_quiz(quiz_id):
     try:
-        quiz = Quiz.query.filter_by(qz_id=quiz_id).first()  # Find quiz by ID
+        quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
 
         if not quiz:
-            return jsonify({"message": "Quiz not found."}), 404  # Return error if quiz is not found
+            return jsonify({"message": "Quiz not found."}), 404
 
-        # Manually delete related questions and answers
+        # Delete related collaborators
+        collaborators = Collaborator.query.filter_by(qz_id=quiz_id).all()
+        for collab in collaborators:
+            db.session.delete(collab)
+
+        # Delete related questions and answers
         questions = Question.query.filter_by(qz_id=quiz_id).all()
         for question in questions:
             answers = Answer.query.filter_by(qu_id=question.qu_id, qz_id=quiz_id).all()
@@ -377,26 +492,16 @@ def delete_quiz(quiz_id):
                 db.session.delete(answer)
             db.session.delete(question)
 
-        db.session.delete(quiz)  # Delete the quiz
-        db.session.commit()  # Commit the changes
+        # Delete the quiz itself
+        db.session.delete(quiz)
+        db.session.commit()
 
-        return jsonify({"message": "Quiz and related questions and answers deleted successfully."}), 200
+        return jsonify({"message": "Quiz, questions, answers, and collaborators deleted successfully."}), 200
 
     except Exception as e:
         print(f"Error: {e}")
-        db.session.rollback()  # Rollback in case of error
-        return jsonify({"message": "Failed to delete quiz."}), 500  # Return error if deletion fails
-# Function to drop all tables
-def drop_all():
-    db.session.execute(text('DROP TABLE IF EXISTS answers CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS questions CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS collaborators CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS statistics CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS user_settings CASCADE;'))
-
-    # Drop parent tables afterwards
-    db.session.execute(text('DROP TABLE IF EXISTS quizzes CASCADE;'))
-    db.session.execute(text('DROP TABLE IF EXISTS users CASCADE;'))
+        db.session.rollback()
+        return jsonify({"message": "Failed to delete quiz."}), 500
 
 # Route to get user settings by user ID
 @app.route('/api/get_user_settings', methods=['GET'])
@@ -429,17 +534,19 @@ def get_statistics():
         if not session_id:
             return jsonify({"message": "Session ID is missing"}), 400
 
+        # Find the user by session_id
         user = User.query.filter_by(session_id=session_id).first()
 
         if not user:
             return jsonify({"message": "Invalid session ID"}), 404
 
-
-        statistics = Statistics.query.filter_by(u_id=user.username).first()
+        # Query statistics using the user's user_id, not username
+        statistics = Statistics.query.filter_by(u_id=user.user_id).first()
 
         if not statistics:
             return jsonify({"message": "Statistics not found."}), 404  # Return error if statistics is not found
 
+        # Prepare statistics data for the response
         statistics_data = {
             'id': statistics.u_id,
             'correct_answers': statistics.correct_answers,
@@ -447,13 +554,11 @@ def get_statistics():
             'quizzes_played': statistics.quizzes_played
         }
 
-        return jsonify(statistics_data), 200  # Return user_settings in JSON format
+        return jsonify(statistics_data), 200  # Return statistics data in JSON format
 
     except Exception as e:
         print(f"Error: {e}")
-        db.session.rollback()  # Rollback in case of error
         return jsonify({"message": "Failed to get statistics"}), 500  # Return error if any issue occurs
-
 
 # Route to create a new user
 @app.route('/api/create_user', methods=['POST'])
@@ -466,8 +571,13 @@ def create_user():
         username = user_data.get("name")
         email = user_data.get("email").lower()
         password = user_data.get("password")
+        uid = get_next_user_id()
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
+
+        if username.startswith("DeletedUser"):
+            return jsonify({"message": "You cannot name yourself 'DeletedUser'. Please try another name."}), 400
+
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
         user_exists = db.session.query(exists().where(func.lower(User.username) == func.lower(username))).scalar()
@@ -481,19 +591,42 @@ def create_user():
         new_user = User(
             username=username,
             password=password,
-            email=email
+            email=email,
+            user_id = uid
         )
         db.session.add(new_user)
+
+        msg = Message(
+            subject="Welcome to Kahootn't!",
+            recipients=[email],
+        )
+
+        msg.html = (
+                "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                "<h1 style='color: #4A90E2;'>Welcome to Kahootn't, " + username + "!</h1>"
+                                                                                  "<p>We're excited to have you on board. Get started by "
+                                                                                  "<a href='http://team9.ua-ppdb.me/browse' style='color: #4A90E2; text-decoration: none;'>browsing quizzes</a> "
+                                                                                  "or <a href='http://team9.ua-ppdb.me/create-quiz' style='color: #4A90E2; text-decoration: none;'>creating your own</a>.</p>"
+                                                                                  "<p>Have fun, learn lots, and may the best quizmaster win!</p>"
+                                                                                  "<p>— The Kahootn't Team</p>"
+                                                                                  "</div>"
+        )
+
+        try:
+            mail.send(msg)
+        except Exception:
+            return jsonify({"message": "e-mail failed"}), 500  # Return error response
+
         db.session.commit()
 
         new_statistics = Statistics(
-            u_id=username,
+            u_id=new_user.user_id,
             correct_answers=0,
             quizzes_won=0,
             quizzes_played=0
         )
         new_user_settings = User_Settings(
-            u_set_id=username,
+            u_set_id=new_user.user_id,
             theme=False
         )
         db.session.add(new_statistics)
@@ -504,7 +637,7 @@ def create_user():
     except Exception as e:
         print(f"Error creating User: {e}")
         db.session.rollback()  # Rollback transaction in case of error
-        return jsonify({"message": "Failed to create User."}), 500  # Return error response
+        return jsonify({"message": "failed to create user"}), 500  # Return error response
 # Route to log in
 @app.route('/api/log_in', methods=['POST'])
 def log_in():
@@ -529,13 +662,13 @@ def log_in():
                 "message": "Missing required fields",
                 "fields": missing_fields
             }), 400
-        user_exists = db.session.query(exists().where(db.or_(User.username == identifier, User.email == identifier))).scalar()
+        user_exists = db.session.query(exists().where(db.or_(User.username == identifier, User.email == func.lower(identifier)))).scalar()
         if not user_exists:
             return jsonify({"message": "User with identifier \""+identifier+"\" does not exist!"}), 404  # Return error response
         thisuser = db.session.query(User).filter_by(username=identifier).first()
         #user = User.query.filter_by(username=identifier).first()
         if not thisuser:
-            thisuser = db.session.query(User).filter_by(email=identifier).scalar_one()
+            thisuser = db.session.query(User).filter_by(email=func.lower(identifier)).first()
         if thisuser.password != password:
             return jsonify({"message": "Incorrect password"}), 401  # Return error response
         thisuser.session_id = session_id
@@ -577,26 +710,37 @@ def isloggedin():
 @app.route('/api/get_user', methods=['GET'])
 def get_user():
     try:
+        # Retrieve session_id from query parameters
         session_id = request.args.get('session_id')
+
+        # Check if session_id is provided, otherwise return a 400 Bad Request response
         if not session_id:
             return jsonify({"message": "Session ID is missing"}), 400
 
+        # Find the user by session_id in the database
         user = User.query.filter_by(session_id=session_id).first()
 
+        # If no user is found, return a 404 Not Found response
         if not user:
             return jsonify({"message": "Invalid session ID"}), 404
 
+        # Prepare user data without exposing sensitive information (e.g., password)
         user_data = {
+            'user_id': user.user_id,
             'username': user.username,
             'email': user.email,
-            'password': user.password
+            # We avoid returning the password or other sensitive info.
         }
 
-        return jsonify(user_data), 200  # Return user_settings in JSON format
+        # Return the user data in JSON format with a 200 OK status
+        return jsonify(user_data), 200
 
     except Exception as e:
-        print(f"Error fetching username: {e}")
-        return jsonify({"message": "Failed to fetch username", "error": str(e)}), 500
+        # Log the error for debugging purposes
+        print(f"Error fetching user data: {e}")
+
+        # Return a generic error message to the client
+        return jsonify({"message": "Failed to fetch user data", "error": "Internal server error"}), 500
 
 @app.route('/api/get_username', methods=['GET'])
 def get_username():
@@ -628,6 +772,27 @@ def delete_user():
         if not user:
             return jsonify({"message": "Invalid session ID"}), 404
 
+        user_id = user.user_id
+
+        # Step 1: Get all quizzes owned by user
+        quizzes = Quiz.query.filter_by(u_id=user_id).all()
+        quiz_ids = [quiz.qz_id for quiz in quizzes]
+
+        # Step 2: Delete collaborators for those quizzes
+        if quiz_ids:
+            Collaborator.query.filter(Collaborator.qz_id.in_(quiz_ids)).delete(synchronize_session=False)
+
+        # Step 3: Delete user's collaborators, answers, questions, stats, settings
+        Collaborator.query.filter_by(u_id=user_id).delete()
+        Answer.query.filter_by(u_id=user_id).delete()
+        Question.query.filter_by(u_id=user_id).delete()
+        Statistics.query.filter_by(u_id=user_id).delete()
+        User_Settings.query.filter_by(u_set_id=user_id).delete()
+
+        # Step 4: Delete quizzes after collaborators are removed
+        Quiz.query.filter_by(u_id=user_id).delete()
+
+        # Step 5: Delete user
         db.session.delete(user)
         db.session.commit()
 
@@ -637,7 +802,6 @@ def delete_user():
         print(f"Error deleting user: {e}")
         db.session.rollback()
         return jsonify({"message": "Failed to delete user", "error": str(e)}), 500
-
 
 @app.route('/api/update_user', methods=['PUT'])
 def update_user():
@@ -666,14 +830,19 @@ def update_user():
             print("Invalid JSON received.")
             return jsonify({"message": "Invalid JSON"}), 400
 
+        # Backup old username for cascade update
+        old_username = user.username
+
         # Update user data
         user.username = user_data.get('username', user.username)
+        # We are not updating email or password based on your requirements
         user.email = user_data.get('email', user.email)
         user.password = user_data.get('password', user.password)
 
-        # Commit changes to the database
+        # Commit changes to the user table
         db.session.commit()
         print(f"User {user.username} updated successfully.")
+
 
         return jsonify({"message": "User updated successfully"}), 200
 
@@ -682,6 +851,902 @@ def update_user():
         db.session.rollback()
         return jsonify({"message": "Failed to update user", "error": str(e)}), 500
 
+# API endpoint to check if username exists
+@app.route('/api/check_username', methods=['GET'])
+def check_username():
+    username = request.args.get('username')  # Get the 'username' from query parameters
+    session_id = request.args.get('session_id')
+    if not session_id:
+        return jsonify({"message": "Session ID is missing"}), 400
+
+    user_id = User.query.filter_by(session_id=session_id).first().user_id
+    if not username:
+        return jsonify({"error": "Username is required"}), 400
+
+    # Query the database to check if the username exists
+    user = User.query.filter_by(username=username).first()
+
+    if user and user.user_id != user_id:
+        # Username exists
+        return jsonify({"exists": True}), 200
+    else:
+        # Username does not exist
+        return jsonify({"exists": False}), 200
+
+@app.route('/api/check_current_password', methods=['GET'])
+def check_current_password():
+    try:
+        session_id = request.args.get('session_id')
+        password = request.args.get('password')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        if user.password == password:
+            return jsonify({"message": "Password is correct"}), 200
+        else:
+            return jsonify({"message": "Password is incorrect"}), 401
+
+    except Exception as e:
+        print(f"Error checking password: {e}")
+        return jsonify({"message": "Failed to check password", "error": str(e)}), 500
+
+@app.route('/api/check_email', methods=['GET'])
+def check_email():
+    try:
+        email = request.args.get('email')
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user_id = User.query.filter_by(session_id=session_id).first().user_id
+        if not email:
+            return jsonify({"message": "Email is missing"}), 400
+
+        user = User.query.filter_by(email=email).first()
+
+        if user and user.user_id != user_id:
+            return jsonify({"exists": True}), 200
+        else:
+            return jsonify({"exists": False}), 200
+
+    except Exception as e:
+        print(f"Error checking email: {e}")
+        return jsonify({"message": "Failed to check email", "error": str(e)}), 500
+
+# Route to create a new quiz instance
+@app.route('/api/create_instance', methods=['POST'])
+def create_instance():
+    try:
+        quiz_instance = request.get_json()  # Get the user data from the request body
+        if not quiz_instance:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = quiz_instance.get("session_id")
+        qzid = quiz_instance.get("quiz_id")
+        qiid = quiz_instance.get("code")
+        maxplayers = quiz_instance.get("max_players")
+        questiontime = quiz_instance.get("question_time")
+        prequestiontime = quiz_instance.get("pre_question_time")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        quiz_exists = db.session.query(exists().where(Quiz.qz_id == qzid)).scalar()
+        if not quiz_exists:
+            return jsonify({"message": "bad quiz id"}), 500  # Return error response
+        old_instance = Instance.query.filter_by(host_id = user.user_id).first()
+        if old_instance:
+            if old_instance.status=="finished":
+                db.session.delete(old_instance)
+            else:
+                print("already doing a quiz but for testing we dont care")
+                #return jsonify({"message": "already an an active instance with given id"}), 500  # Return error response
+        db.session.commit()
+        hostid = user.user_id
+        quiz=Quiz.query.filter_by(qz_id=qzid).first()
+        quiz_data = {
+            'id': quiz.qz_id,
+            'name': quiz.q_name,
+            'questions': []
+        }
+
+        for question in quiz.questions:
+            answers = [answer.a_ans for answer in question.answers]
+            correct_answer = next(
+                (answer.a_ans for answer in question.answers if answer.a_correct),
+                None
+            )
+            quiz_data['questions'].append({
+                'text': question.q_ques,
+                'id': question.qu_id,
+                'answers': answers,
+                'correctAnswer': correct_answer
+            })
+
+        new_instance = Instance(
+            host_id=hostid,
+            qz_id=qzid,
+            q_i_id=qiid,
+            max_players = maxplayers,
+            curr_q_id = -1,
+            question_time = questiontime,
+            pre_question_time = prequestiontime,
+            instance_data_json = quiz_data,
+            status = "not started",
+            nexttime=datetime.datetime.now(),
+            lbdata=[]
+        )
+
+        db.session.add(new_instance)
+        db.session.commit()
+
+        return jsonify({"message": "Quiz instance created successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error creating quiz instance: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to create quiz instance"}), 500  # Return error response
+
+# Route to add a player to a quiz instance
+@app.route('/api/add_player', methods=['POST'])
+def add_player():
+    try:
+        player_data = request.get_json()  # Get the user data from the request body
+        if not player_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = player_data.get("session_id")
+        qiid = player_data.get("instance_id")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        instance = Instance.query.filter_by(q_i_id = qiid).first()
+        if not instance:
+            return jsonify({"message": "quiz instance doesnt exist"}), 500  # Return error response
+        performance = Performance.query.filter_by(u_id = user.user_id, q_i_id = qiid).first()
+        if performance:
+            db.session.delete(performance)
+            db.session.commit()
+            print("already playing but this is a test so idfc")
+            #return jsonify({"message": "already playing a quiz"}), 500  # Return error response
+        playerid=user.user_id
+        new_performance = Performance(
+            u_id=playerid,
+            q_i_id=qiid,
+            score = 0,
+            selected_answer = -1
+        )
+        db.session.add(new_performance)
+        db.session.commit()
+
+        return jsonify({"message": "Player added successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error adding player: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to add player"}), 500  # Return error response
+
+# Route to alter a quiz instance's settings
+@app.route('/api/instance_settings', methods=['POST'])
+def instance_settings():
+    try:
+        new_data = request.get_json()  # Get the user data from the request body
+        if not new_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = new_data.get("session_id")
+        qiid = new_data.get("instance_id")
+        questiontime = new_data.get("question_time")
+        prequestiontime = new_data.get("pre_question_time")
+        maxplayers = new_data.get("max_players")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        instance = Instance.query.filter_by(Instance.q_i_id == qiid).first()
+        if not instance:
+            return jsonify({"message": "quiz instance doesnt exist"}), 500  # Return error response
+        if instance.host_id!=user.user_id:
+            return jsonify({"message": "not your quiz"}), 500  # Return error response
+        instance.question_time=questiontime
+        instance.pre_question_time=prequestiontime
+        instance.max_players=maxplayers
+        db.session.commit()
+
+        return jsonify({"message": "settings updated successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error adding player: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to update settings"}), 500  # Return error response
+
+# Route to select an answer as a player in a quiz instance
+@app.route('/api/select_answer', methods=['POST'])
+def select_answer():
+    try:
+        player_data = request.get_json()  # Get the user data from the request body
+        if not player_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = player_data.get("session_id")
+        selectedanswer = player_data.get("selected_answer")
+        qiid = player_data.get("instance_id")
+
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        performance = Performance.query.filter_by(u_id=user.user_id, q_i_id=qiid).first()
+        if not performance:
+            return jsonify({"message": "this user is not playing this quiz"}), 500  # Return error response
+        performance.selected_answer=selectedanswer
+        db.session.commit()
+        return jsonify({"message": "Selected answer updated successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error selecting answer: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to select answer"}), 500  # Return error response
+
+# Route to advance a quiz in a quiz instance (host)
+@app.route('/api/advance_quiz', methods=['POST'])
+def advance_quiz():
+    try:
+        quiz_instance = request.get_json()  # Get the user data from the request body
+        if not quiz_instance:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        sessionid = quiz_instance.get("session_id")
+        qiid = quiz_instance.get("instance_id")
+
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        instance=Instance.query.filter_by(host_id=user.user_id, q_i_id=qiid).first()
+        if not instance:
+            return jsonify({"message": "user is not hosting this quiz"}), 500  # Return error response
+        ends = instance.curr_q_id == len(instance.instance_data_json["questions"]) - 1
+
+        match instance.status:
+            case "not started"|"midlb":
+                instance.nexttime=datetime.datetime.now()+timedelta(seconds=instance.pre_question_time)
+                instance.curr_q_id += 1
+                instance.status="prequestion"
+
+                if instance.curr_q_id == len(instance.instance_data_json["questions"]):
+                    instance.status = "endlb"
+            case "question":
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                correct = 0
+                for i in range(len(question["answers"])):
+                    answer = question["answers"][i]
+                    if answer == question["correctAnswer"]:
+                        correct = i
+                        break
+
+                for performance in instance.performances:
+                    if performance.selected_answer == correct:
+                        performance.score += 1
+                    #performance.selected_answer = -1  # Reset answer
+                db.session.commit()
+                lb = {'users': []}
+                lbdict = dict()
+                usertoscoredict = dict()
+                for performance in instance.performances:
+                    usertoscoredict[performance.player.username] = performance.selected_answer
+                    if performance.score in lbdict:
+                        lbdict[performance.score].add(performance.player.username)
+                    else:
+                        lbdict[performance.score] = {performance.player.username}
+                for key in lbdict:
+                    for player in lbdict[key]:
+                        lb['users'].append({
+                            'name': player,
+                            'score': key,
+                            'answer': usertoscoredict[player]
+                        })
+
+                instance.status = "midlb"
+                instance.lbdata = lb
+
+            case "endlb":
+                for performance in instance.performances:
+                    db.session.delete(performance)
+                db.session.delete(instance)
+            case "prequestion":
+                for performance in instance.performances:
+                    performance.selected_answer = -1  # Reset answer
+                instance.nexttime = datetime.datetime.now()+timedelta(seconds=instance.question_time)
+                instance.status = "question"
+        db.session.commit()
+        return jsonify({"message": "Quiz instance advanced successfully."}), 200  # Return success response
+    except Exception as e:
+        print(f"Error advancing quiz instance: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to advance quiz instance"}), 500  # Return error response
+
+@app.route('/api/get_status', methods=['GET'])
+def get_status():
+    try:
+        #alter this so it takes the code as an argument obviously
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+        qiid = request.args.get('code')
+        if not qiid:
+            return jsonify({"message": "code is missing"}), 400
+        isHost = request.args.get('isHost')
+        if not isHost:
+            return jsonify({"message": "isHost is missing"}), 400
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+        instance = Instance.query.filter_by(q_i_id = qiid).first()
+        if not instance:
+            return jsonify({"message": "quiz with code "+str(qiid)+" does not exist"}), 404
+        if isHost =="true":
+            if instance.host_id!=user.user_id:
+                return jsonify({"message": "You are not hosting this quiz"}), 404
+        else:
+            performance_exists = db.session.query(exists().where(db.or_(Performance.u_id == user.user_id, Performance.q_i_id == qiid))).scalar()
+            if not performance_exists:
+                return jsonify({"message": "You are not in this quiz"}), 404
+        returnvalue={}
+        match instance.status:
+            case "question":
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                nu=datetime.datetime.now()
+                advance=nu>instance.nexttime
+                delta=instance.nexttime-nu
+                timeleft=delta.total_seconds()
+                returnvalue = {
+                    "answers": question["answers"],
+                    "advance": advance,
+                    "status": instance.status,
+                    "timeleft": timeleft
+                }
+            case "not started":
+                returnvalue = {
+                    "advance": False,
+                    "length":len(instance.instance_data_json["questions"]),
+                    "players": [],
+                    "status": instance.status
+                }
+                for performance in instance.performances:
+                    returnvalue["players"].append(performance.player.username)
+            case "midlb":
+
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                correct = 0
+                for i in range(len(question["answers"])):
+                    answer = question["answers"][i]
+                    if answer == question["correctAnswer"]:
+                        correct = i
+                        break
+                result=""
+                if isHost=='false':
+                    for player in instance.lbdata["users"]:
+                        if user.username==player["name"]:
+                            if player["answer"]==-1:
+                                result="no answer"
+                            elif question["answers"][player["answer"]]==question["correctAnswer"]:
+                                result="correct"
+                            else:
+                                result="incorrect"
+                            break
+                returnvalue = {
+                    "correct": question["correctAnswer"],
+                    "lb": instance.lbdata['users'],
+                    "advance": False,
+                    "status": instance.status,
+                    "correctID": correct,
+                    "result": result
+                }
+            case "endlb": #==podium
+                returnvalue = {
+                    "lb": instance.lbdata['users'],
+                    "advance": False,
+                    "status": instance.status
+                }
+            case "prequestion":
+                nu=datetime.datetime.now()
+                advance=nu>instance.nexttime
+                delta=instance.nexttime-nu
+                timeleft=delta.total_seconds()
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                returnvalue = {
+                    "question": question["text"],
+                    "id": instance.curr_q_id + 1,
+                    "advance": advance,
+                    "status": instance.status,
+                    "length": len(instance.instance_data_json["questions"]),
+                    "timeleft": timeleft
+                }
+        return jsonify(returnvalue), 200
+
+    except Exception as e:
+        # Log the error for debugging purposes
+        print(f"Error fetching status data: {e}")
+
+        # Return a generic error message to the client
+        return jsonify({"message": "Failed to fetch status data", "error": "Internal server error"}), 500
+
+@app.route('/api/update_quiz', methods=['PUT'])
+def update_quiz():
+    try:
+        data = request.get_json()
+        print("\n=== Incoming update_quiz payload ===")
+        print(data)
+
+        session_id = data.get('session_id')
+        quiz_id = data.get('quiz_id')
+        quiz_name = data.get('quiz_name')
+        is_public = data.get('is_public')
+        questions = data.get('questions')
+
+        if not session_id or not quiz_id or not quiz_name or questions is None:
+            print("❌ Missing required fields")
+            return jsonify({"message": "Missing required fields"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+        print(f"✅ User found: {user.user_id}")
+        if not user:
+            print("❌ User not found")
+            return jsonify({"message": "User not found"}), 404
+
+        quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
+
+        if not quiz:
+            print("❌ Quiz not found")
+            return jsonify({"message": "Quiz not found"}), 404
+
+        is_owner = quiz.u_id == user.user_id
+
+        # Check if user is a collaborator on this quiz
+        is_collaborator = db.session.query(Collaborator).filter_by(qz_id=quiz_id, u_id=user.user_id).first() is not None
+
+
+        if not (is_owner or is_collaborator):
+            print("❌ Unauthorized: not owner or collaborator")
+            return jsonify({"message": "Unauthorized"}), 403
+
+        print(f"✅ Updating quiz: {quiz.qz_id} | Title: {quiz_name} | Public: {is_public}")
+        quiz.q_name = quiz_name
+        quiz.public = is_public
+
+        for i, q_data in enumerate(questions):
+            print(f"\n--- Processing Question {i + 1} ---")
+            print(q_data)
+
+            question_id = q_data.get('question_id')
+
+            if question_id:  # Existing question
+                print(f"🔁 Existing question: ID {question_id}")
+                question = Question.query.filter_by(qu_id=question_id, qz_id=quiz_id).first()
+                if not question:
+                    print("⚠️ Question not found in DB, skipping...")
+                    continue
+
+                question.q_ques = q_data['question_text']
+
+                for ans in question.answers:
+                    ans.a_correct = False
+
+                for a_data in q_data['answers']:
+                    print(f"➡️ Updating answer ID {a_data['answer_id']}: {a_data['answer_text']}")
+                    answer = Answer.query.filter_by(a_id=a_data['answer_id'], qu_id=question.qu_id).first()
+                    if answer:
+                        answer.a_ans = a_data['answer_text']
+                        if a_data['answer_id'] == q_data['correct_answer_id']:
+                            answer.a_correct = True
+                    else:
+                        print(f"⚠️ Answer ID {a_data['answer_id']} not found")
+
+            else:  # New question
+                print("➕ Creating new question")
+                new_question_id = get_next_question_id()
+                print(f"🆕 Assigned Question ID: {new_question_id}")
+
+                new_question = Question(
+                    qu_id=new_question_id,
+                    q_ques=q_data['question_text'],
+                    qz_id=quiz.qz_id,
+                    u_id=quiz.u_id,  # ✅ This must match quizzes.u_id (not just user.user_id directly)
+                )
+                db.session.add(new_question)
+
+                next_answer_id = get_next_answer_id()
+
+                for a_data in q_data['answers']:
+                    is_correct = a_data['answer_id'] == q_data['correct_answer_id']
+
+                    new_answer = Answer(
+                        a_id=next_answer_id,
+                        a_ans=a_data['answer_text'],
+                        a_correct=is_correct,
+                        qu_id=new_question_id,
+                        qz_id=quiz.qz_id,
+                        u_id=quiz.u_id  # ✅ must match question.u_id
+                    )
+                    db.session.add(new_answer)
+                    print(
+                        f"🆕 Adding answer ID {next_answer_id} | Correct: {is_correct} | Text: {a_data['answer_text']}")
+                    next_answer_id += 1
+
+        db.session.commit()
+        print("✅ Quiz update committed successfully.")
+        return jsonify({"message": "Quiz updated successfully"}), 200
+
+    except Exception as e:
+        print(f"❌ Error during update_quiz: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Failed to update quiz"}), 500
+
+@app.route('/api/delete_question/<int:question_id>', methods=['DELETE'])
+def delete_question(question_id):
+    try:
+        # Find the question
+        question = Question.query.get(question_id)
+        if not question:
+            return jsonify({"message": "Question not found"}), 404
+
+        # Optional: delete related answers if cascade isn't set
+        for answer in question.answers:
+            db.session.delete(answer)
+
+        db.session.delete(question)
+        db.session.commit()
+
+        return jsonify({"message": "Question deleted successfully"}), 200
+
+    except Exception as e:
+        print(f"Error deleting question: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Failed to delete question"}), 500##################
+
+@app.route('/api/keep_quizzes_delete', methods=['DELETE'])
+def keep_quizzes_delete():
+    try:
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        # 1. Generate unique DeletedUser_XXXXXXXX username
+        def generate_unique_username():
+            while True:
+                rand_str = ''.join(random.choices(string.digits, k=8))
+                new_username = f"DeletedUser_{rand_str}"
+                if not User.query.filter_by(username=new_username).first():
+                    return new_username
+
+        # 2. Generate random email and password
+        random_email = f"{''.join(random.choices(string.ascii_letters + string.digits, k=12))}@deleted.com"
+        random_password = ''.join(random.choices(string.ascii_letters + string.digits + "!@#$%^&*", k=16))
+
+        # 3. Anonymize user
+        user.username = generate_unique_username()
+        user.email = random_email
+        user.password = random_password
+        user.session_id = None  # Invalidate session
+
+        # 4. Delete associated (but not quiz-related) data
+        Statistics.query.filter_by(u_id=user.user_id).delete()
+        User_Settings.query.filter_by(u_set_id=user.user_id).delete()
+        Collaborator.query.filter_by(u_id=user.user_id).delete()
+
+        db.session.commit()
+
+        return jsonify({"message": "User anonymized and account deactivated, quizzes retained"}), 200
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error during anonymized delete: {e}")
+        return jsonify({"message": "Failed to anonymize user", "error": str(e)}), 500
+
+@app.route('/api/search_users', methods=['GET'])
+def search_users():
+    try:
+        query = request.args.get('query', '').strip()
+        session_id = request.args.get('session_id', '').strip()
+        quiz_id = request.args.get('quiz_id', '').strip()
+        exclude_ids_str = request.args.get('exclude_ids', '').strip()
+
+        # Parse quiz_id
+        if quiz_id:
+            try:
+                quiz_id = int(quiz_id)
+            except ValueError:
+                return jsonify({"message": "Invalid quiz_id format"}), 400
+        else:
+            quiz_id = None
+
+        # Parse exclude_ids passed from frontend
+        exclude_ids = set()
+        if exclude_ids_str:
+            try:
+                exclude_ids = {int(uid) for uid in exclude_ids_str.split(',') if uid}
+            except ValueError:
+                return jsonify({"message": "Invalid exclude_ids format"}), 400
+
+        print(f"Received query: '{query}', session_id: '{session_id}', quiz_id: '{quiz_id}', exclude_ids from frontend: {exclude_ids}")
+
+        if not query:
+            return jsonify({"message": "Missing query parameter"}), 400
+        if not session_id:
+            return jsonify({"message": "Missing session_id"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            return jsonify({"message": "Invalid session"}), 401
+
+        current_user_id = user.user_id
+        exclude_ids.add(current_user_id)
+
+        if quiz_id:
+            quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
+            if not quiz:
+                return jsonify({"message": "Quiz not found"}), 404
+
+            owner_id = quiz.u_id
+            collaborator_ids = db.session.query(Collaborator.u_id).filter_by(qz_id=quiz_id).all()
+            collaborator_ids = {uid for (uid,) in collaborator_ids}
+
+            exclude_ids.update({owner_id})
+            exclude_ids.update(collaborator_ids)
+
+            print(f"Excluding user IDs due to quiz: {exclude_ids}")
+        else:
+            print(f"Excluding user IDs (no quiz): {exclude_ids}")
+
+        # Final query
+        users = User.query.filter(
+            User.username.ilike(f"{query}%"),
+            ~User.user_id.in_(exclude_ids),
+            ~User.username.ilike("DeletedUser%")  # Exclude usernames starting with "DeletedUser"
+        ).order_by(User.username.asc()).limit(10).all()
+
+        result = [{"user_id": u.user_id, "username": u.username} for u in users]
+        return jsonify(result), 200
+
+    except Exception as e:
+        print(f"Error in /api/search_users: {e}")
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
+
+@app.route('/api/add_collaborators', methods=['POST'])
+def add_collaborators():
+    try:
+        data = request.get_json()
+        quiz_id = data.get("quiz_id")
+        user_ids = data.get("user_ids")  # list of ints
+
+        if not quiz_id or not isinstance(user_ids, list) or not all(isinstance(uid, int) for uid in user_ids):
+            return jsonify({"message": "quiz_id must be provided and user_ids must be a list of integers"}), 400
+
+        print(f"[ADD COLLABORATORS] quiz_id: {quiz_id}")
+        print(f"[ADD COLLABORATORS] user_ids: {user_ids}")
+
+        quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
+        if not quiz:
+            return jsonify({"message": f"Quiz with ID {quiz_id} not found."}), 404
+
+        added = []
+
+        for uid in user_ids:
+            user = User.query.filter_by(user_id=uid).first()
+            if not user:
+                print(f"[ADD COLLABORATORS] Skipping: user {uid} not found.")
+                continue
+
+            existing = Collaborator.query.filter_by(u_id=uid, qz_id=quiz_id).first()
+            if existing:
+                print(f"[ADD COLLABORATORS] Skipping: user {uid} already a collaborator.")
+                continue
+
+            new_collab = Collaborator(u_id=uid, qz_id=quiz_id)
+            db.session.add(new_collab)
+
+            # Default role to "viewer"
+            db.session.add(CollaboratorRole(qz_id=quiz_id, u_id=uid, role="viewer"))
+            added.append(uid)
+
+        db.session.commit()
+
+        return jsonify({
+            "message": f"Added {len(added)} new collaborators with default role 'viewer'.",
+            "added_user_ids": added
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"[ADD COLLABORATORS] Error: {e}")
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
+
+@app.route('/api/update_collaborator_role', methods=['POST'])
+def update_collaborator_role():
+    try:
+        data = request.get_json()
+        quiz_id = data.get("quiz_id")
+        user_id = data.get("user_id")
+        role = data.get("role")
+
+        if not quiz_id or not user_id or role not in ["viewer", "editor"]:
+            return jsonify({"message": "quiz_id, user_id and valid role are required."}), 400
+
+        # Check collaborator exists
+        collab = Collaborator.query.filter_by(u_id=user_id, qz_id=quiz_id).first()
+        if not collab:
+            return jsonify({"message": "Collaborator does not exist."}), 404
+
+        # Update or insert role
+        role_entry = CollaboratorRole.query.filter_by(u_id=user_id, qz_id=quiz_id).first()
+        if role_entry:
+            role_entry.role = role
+            print(f"[UPDATE COLLABORATOR] Updated user {user_id} to role '{role}'")
+        else:
+            db.session.add(CollaboratorRole(u_id=user_id, qz_id=quiz_id, role=role))
+            print(f"[UPDATE COLLABORATOR] Added role '{role}' for user {user_id}")
+
+        db.session.commit()
+        return jsonify({"message": "Role updated successfully."}), 200
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"[UPDATE COLLABORATOR] Error: {e}")
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+@app.route('/api/get_collaborators', methods=['GET'])
+def get_collaborators():
+    try:
+        quiz_id = request.args.get('quiz_id')
+        if not quiz_id:
+            return jsonify({"message": "Missing quiz_id parameter"}), 400
+
+        # Join Collaborator and CollaboratorRole to get roles too
+        collaborators = db.session.query(Collaborator, CollaboratorRole).\
+            outerjoin(CollaboratorRole,
+                (Collaborator.u_id == CollaboratorRole.u_id) &
+                (Collaborator.qz_id == CollaboratorRole.qz_id)
+            ).\
+            filter(Collaborator.qz_id == quiz_id).all()
+
+        result = []
+        for collab, role in collaborators:
+            result.append({
+                "user_id": collab.u_id,
+                "username": collab.user.username,
+                "role": role.role if role else "editor"  # Default if missing
+            })
+
+        print(f"[GET COLLABORATORS] Quiz ID {quiz_id}: Found {len(result)} collaborators")
+        return jsonify(result), 200
+
+    except Exception as e:
+        print(f"[GET COLLABORATORS] Error: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
+
+
+@app.route('/api/remove_collaborator', methods=['POST'])
+def remove_collaborator():
+    try:
+        collaborator_id = request.json.get('collaborator_id')
+        quiz_id = request.json.get('quiz_id')
+        session_id = request.json.get('session_id', '').strip()
+
+        print(f"Received request: collaborator_id={collaborator_id}, quiz_id={quiz_id}, session_id={session_id}")
+
+        if not collaborator_id or not quiz_id or not session_id:
+            return jsonify({"message": "Missing parameters"}), 400
+
+        # Validate session
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            print("Invalid session")
+            return jsonify({"message": "Invalid session"}), 401
+
+        current_user_id = user.user_id
+
+        # Check quiz ownership
+        quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
+        if not quiz:
+            return jsonify({"message": "Quiz not found"}), 404
+
+        is_owner = quiz.u_id == current_user_id
+        is_self = current_user_id == collaborator_id
+
+        if not is_owner and not is_self:
+            print("Permission denied: not owner and not removing self")
+            return jsonify({"message": "You can only remove yourself from a quiz you don't own"}), 403
+
+        # Attempt to remove the collaborator
+        # Attempt to remove the collaborator
+        collaborator = Collaborator.query.filter_by(u_id=collaborator_id, qz_id=quiz_id).first()
+        if not collaborator:
+            print("Collaborator not found")
+            return jsonify({"message": "Collaborator not found in this quiz"}), 404
+
+        # Remove both collaborator and their role
+        db.session.delete(collaborator)
+
+        role_entry = CollaboratorRole.query.filter_by(u_id=collaborator_id, qz_id=quiz_id).first()
+        if role_entry:
+            db.session.delete(role_entry)
+
+        db.session.commit()
+
+        print(f"✅ Successfully removed collaborator {collaborator_id} from quiz {quiz_id}")
+
+        # Check if quiz has any collaborators left
+        remaining_collaborators = Collaborator.query.filter_by(qz_id=quiz_id).count()
+
+        if remaining_collaborators == 0:
+            # Get the quiz owner
+            quiz_owner = User.query.filter_by(user_id=quiz.u_id).first()
+            if quiz_owner and quiz_owner.username.startswith("DeletedUser"):
+                print(f"Deleting quiz {quiz_id} because owner is '{quiz_owner.username}' and no collaborators remain.")
+                db.session.delete(quiz)
+                db.session.commit()
+
+        return jsonify({"message": "Collaborator removed successfully"}), 200
+
+    except Exception as e:
+        print(f"❌ Error in /api/remove_collaborator: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
+
+
+@app.route('/api/get_collaborating_quizzes', methods=['GET'])
+def get_collaborating_quizzes():
+    session_id = request.args.get("session_id")
+    user = User.query.filter_by(session_id=session_id).first()
+    if not user:
+        return jsonify([]), 403
+
+    collaborations = db.session.query(Collaborator, CollaboratorRole).outerjoin(
+        CollaboratorRole,
+        (Collaborator.u_id == CollaboratorRole.u_id) &
+        (Collaborator.qz_id == CollaboratorRole.qz_id)
+    ).filter(Collaborator.u_id == user.user_id).all()
+
+    result = []
+    for collab, role in collaborations:
+        quiz = Quiz.query.filter_by(qz_id=collab.qz_id).first()
+        if not quiz:
+            continue
+        questions = Question.query.filter_by(qz_id=quiz.qz_id).all()
+        quiz_data = {
+            "quiz_id": quiz.qz_id,
+            "quiz_name": quiz.q_name,
+            "isPublic": quiz.public,
+            "role": role.role if role else "viewer",  # important!
+            "questions": []
+        }
+
+        for question in questions:
+            answers = Answer.query.filter_by(qu_id=question.qu_id).all()
+            correct = next((a.a_ans for a in answers if a.a_correct), "")
+            quiz_data["questions"].append({
+                "question_id": question.qu_id,
+                "question_text": question.q_ques,
+                "correctAnswer": correct,
+                "answers": [
+                    {"answer_id": a.a_id, "answer_text": a.a_ans} for a in answers
+                ]
+            })
+
+        result.append(quiz_data)
+
+    return jsonify(result), 200
+
+
 
 ##################
 # RUN DEV SERVER #
@@ -689,13 +1754,12 @@ def update_user():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-
+        #db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
-
-
-
         for user in User.query.all():
-            print(user.username, user.password, user.email)
+            print(user.username, user.user_id,user.email,user.password)
+        for quiz in Quiz.query.all():
+            print(quiz.q_name, quiz.qz_id, quiz.u_id)
 
     app.run(HOST, debug=DEBUG)

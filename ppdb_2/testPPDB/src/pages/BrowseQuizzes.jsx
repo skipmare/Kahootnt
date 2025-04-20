@@ -59,8 +59,31 @@ const BrowseQuizzes = () => {
     navigate("/home"); // Navigate to the home page (adjust the path as necessary)
   };
 
-  const handleStartQuiz = (code) => {
-    navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
+  const handleStartQuiz = async(code,quiz_id) => {
+      const max_players=30
+      const question_time=20
+      const session_id = getCookieValue("session_id");
+      const pre_question_time=3
+      const quizData={
+          session_id,
+          quiz_id,
+          code,
+          max_players,
+          question_time,
+          pre_question_time
+          }
+      try {
+            const response = await axios.post("/api/create_instance", quizData, {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+            if (response.status === 200) {
+                navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
+            }
+      } catch (error){
+          console.error("Error creating instance:", error);
+      }
   };
 
   return (
@@ -70,21 +93,23 @@ const BrowseQuizzes = () => {
         // Display the selected quiz's details
         <div className="quiz-card">
           <h2>{selectedQuiz.name}</h2>
+          <p className="quiz-creator">Created by {selectedQuiz.creator || "idk"}</p>
           <div className="questions">
             {selectedQuiz.questions.map((question, index) => (
-              <div key={index} className="question-block">
-                <div className="question-title">
-                  <h3>Question {index + 1}: {question.question}</h3>
+                <div key={index} className="question-block">
+                  <div className="question-title">
+                    <h3>Question {index + 1}: {question.text}</h3>
+                  </div>
+                  <ul className="answer-list">
+                    {question.answers.map((answer, i) => (
+                        <li key={i} className="answer-item">{answer}</li>
+                    ))}
+                  </ul>
+                  <p><strong>Correct Answer:</strong> {question.correctAnswer}</p>
                 </div>
-                <ul className="answer-list">
-                  {question.answers.map((answer, i) => (
-                    <li key={i} className="answer-item">{answer}</li>
-                  ))}
-                </ul>
-                <p><strong>Correct Answer:</strong> {question.correctAnswer}</p>
-              </div>
             ))}
           </div>
+
 
           {/* Go Back Button */}
           <button onClick={handleGoBack} className="go-back-btn">
@@ -92,55 +117,56 @@ const BrowseQuizzes = () => {
           </button>
         </div>
       ) : (
-        // Display the quiz list
-        <div className="quiz-card">
-          <h2>Browse Quizzes</h2>
+          // Display the quiz list
+          <div className="quiz-card">
+            <h2>Browse Quizzes</h2>
 
-          {/* Search Bar */}
-          <input
-            type="text"
-            placeholder="Search quizzes by name..."
-            value={searchQuery}
-            onChange={handleSearchChange}
-            className="quiz-input"
-          />
+            {/* Search Bar */}
+            <input
+                type="text"
+                placeholder="Search quizzes by name..."
+                value={searchQuery}
+                onChange={handleSearchChange}
+                className="quiz-input"
+            />
+            <div className="quiz-list-container">
 
-          <div className="quiz-list">
-            {filteredQuizzes.length === 0 ? (
-              <p>No quizzes found</p>
-            ) : (
-              filteredQuizzes.map((quiz) => (
-                <div className="quiz-item" key={quiz.id}>
-                  <span className="quiz-name">{quiz.name}</span>
-                  <div className="quiz-actions">
-                    <button
-                      className="view-questions-btn"
-                      onClick={() => handleViewQuestions(quiz.id)}
-                    >
-                      View Questions
-                    </button>
-                    <button
-                      className="start-btn"
-                      onClick={() => handleStartQuiz(random.int(10000000, 99999999))}
-                    >
-                      🚀 Start
-                    </button>
-                  </div>
-                </div>
-              ))
+              <div className="quiz-list">
+                {filteredQuizzes.length === 0 ? (
+                    <p>No quizzes found</p>
+                ) : (
+                    filteredQuizzes.map((quiz) => (
+                        <div className="quiz-item" key={quiz.id}>
+                          <div className="quiz-left">
+                            <span className="quiz-name">{quiz.name}</span>
+                            <p className="quiz-creator">Created by {quiz.creator || "idk"}</p>
+                          </div>
+                          <div className="quiz-right">
+                            <button className="view-questions-btn" onClick={() => handleViewQuestions(quiz.id)}>
+                              View Questions
+                            </button>
+                            <button className="start-btn"
+                                    onClick={() => handleStartQuiz(random.int(10000000, 99999999), quiz.id)}>
+                              🚀 Start
+                            </button>
+                          </div>
+                        </div>
+
+                    ))
+                )}
+              </div>
+            </div>
+            </div>
             )}
+
+            {/* Home Button */}
+            <div className="home-btn-container">
+              <button onClick={handleGoHome} className="go-home-btn">
+                🏠 Go Home
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+      );
+      };
 
-      {/* Home Button */}
-      <div className="home-btn-container">
-        <button onClick={handleGoHome} className="go-home-btn">
-          🏠 Go Home
-        </button>
-      </div>
-    </div>
-  );
-};
-
-export default BrowseQuizzes;
+      export default BrowseQuizzes;

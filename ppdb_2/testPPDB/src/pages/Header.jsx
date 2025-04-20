@@ -15,7 +15,7 @@ const Spacer = ({ height = '20px' }) => (
   />
 );
 
-const Header = () => {
+const Header = ({show=true}) => {
     const [showLogoutMenu, setShowLogoutMenu] = React.useState(false);
   const [name, setName] = useState('');
 
@@ -102,6 +102,9 @@ const Header = () => {
           </div>
           )
       }
+  if(!show){
+      return (<p> </p>);
+  }
   return (
   <div>
     <header>

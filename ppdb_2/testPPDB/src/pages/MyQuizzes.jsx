@@ -11,53 +11,138 @@ export default function MyQuizzes() {
   const [editingQuizId, setEditingQuizId] = useState(null);
   const [editingQuizData, setEditingQuizData] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [deletedQuestionIds, setDeletedQuestionIds] = useState([]);
+  const [collaborators, setCollaborators] = useState([]);
+  const [collaboratorQuery, setCollaboratorQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [collaboratingQuizzes] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+
+useEffect(() => {
+  const fetchUser = async () => {
+    const session_id = getCookieValue("session_id");
+    if (!session_id) return;
+
+    try {
+      const res = await axios.get(`/api/get_user?session_id=${session_id}`);
+      console.log("Fetched user:", res.data);
+      setCurrentUser(res.data); // Contains username and email
+    } catch (err) {
+      console.error("Failed to fetch current user", err);
+    }
+  };
+
+  fetchUser();
+}, []);
+
+const getCounterClass = (current, max) =>
+  current > max ? "char-counter exceeded" : "char-counter";
 
   // Function to get session_id from cookies
   const getCookieValue = (cookieName) => {
     return document.cookie.split("; ")
-      .find(row => row.startsWith(`${cookieName}=`))
-      ?.split('=')[1];
+        .find(row => row.startsWith(`${cookieName}=`))
+        ?.split('=')[1];
   };
 
-  // Fetch quizzes from backend
   useEffect(() => {
-    const fetchQuizzes = async () => {
-      const session_id = getCookieValue("session_id"); // Get session_id from cookies
+  const fetchAllQuizzes = async () => {
+    const session_id = getCookieValue("session_id");
+    if (!session_id) return;
 
-      if (!session_id) {
-        alert("You must be logged in to view your quizzes.");
-        return;
-      }
+    try {
+      const [ownedRes, collabRes] = await Promise.all([
+        axios.get(`/api/get_my_quizzes?session_id=${session_id}`),
+        axios.get(`/api/get_collaborating_quizzes?session_id=${session_id}`)
+      ]);
 
-      try {
-        const response = await axios.get(`/api/get_my_quizzes?session_id=${session_id}`);
-        const formattedQuizzes = response.data.map((quiz, idx) => ({
-          id: quiz.id || idx,
-          name: quiz.name,
-          isPublic: quiz.isPublic || false,
-          questions: quiz.questions.map((q) => ({
-            question: q.question,
-            options: q.answers,
-            answer: q.correctAnswer,
-          })),
-        }));
-        setQuizzes(formattedQuizzes);
-      } catch (error) {
-        console.error("Error fetching quizzes:", error);
-      }
+      const formatQuiz = (quiz, isCollaborator = false) => ({
+  id: quiz.quiz_id,
+  name: quiz.quiz_name,
+  isPublic: quiz.isPublic || false,
+  isCollaborator,
+  role: quiz.role || null, // <-- ADD THIS LINE
+  questions: quiz.questions.map((q) => {
+    const options = q.answers.map((a) => ({
+      id: a.answer_id,
+      text: a.answer_text,
+    }));
+
+    const correctAnswerId = options.find(opt => opt.text === q.correctAnswer)?.id;
+
+    return {
+      id: q.question_id,
+      question: q.question_text,
+      options,
+      answerId: correctAnswerId,
     };
+  }),
+});
 
-    fetchQuizzes();
-  }, []);
 
-  const handleEdit = (quizId) => {
-    const quizToEdit = quizzes.find((q) => q.id === quizId);
-    setEditingQuizId(quizId);
-    setEditingQuizData({
-      ...quizToEdit,
-      isPublic: quizToEdit.isPublic || false // Ensure isPublic is set
-    });
+      const allQuizzes = [
+        ...ownedRes.data.map((q) => formatQuiz(q, false)),
+        ...collabRes.data.map((q) => formatQuiz(q, true)),
+      ];
+
+      setQuizzes(allQuizzes);
+    } catch (err) {
+      console.error("Error fetching quizzes:", err);
+    }
   };
+
+  fetchAllQuizzes();
+}, []);
+
+
+  useEffect(() => {
+  const fetchUsers = async () => {
+    if (!collaboratorQuery.trim()) return setSearchResults([]);
+
+    try {
+      const session_id = getCookieValue("session_id");
+
+      const res = await axios.get(
+        `/api/search_users?query=${encodeURIComponent(collaboratorQuery)}&session_id=${encodeURIComponent(session_id)}&quiz_id=${editingQuizId}`
+      );
+
+      setSearchResults(res.data || []);
+    } catch (err) {
+      console.error("User search failed", err);
+    }
+  };
+
+  const timeout = setTimeout(fetchUsers, 300); // debounce
+  return () => clearTimeout(timeout);
+}, [collaboratorQuery, editingQuizId]); // 👈 Added editingQuizId to dependencies
+
+
+const handleEdit = async (quizId) => {
+  window.scrollTo({ top: 0, behavior: "instant" });
+  const quizToEdit = quizzes.find((q) => q.id === quizId);
+  if (!quizToEdit) return;
+
+  const isReadOnly = quizToEdit.role === "viewer"; // 👈 Add this
+
+  setEditingQuizId(quizId);
+  setDeletedQuestionIds([]);
+  setEditingQuizData({
+    ...quizToEdit,
+    isPublic: quizToEdit.isPublic || false,
+    isReadOnly,
+  });
+
+  try {
+    const response = await axios.get(`/api/get_collaborators?quiz_id=${quizId}`);
+    setCollaborators(response.data || []);
+  } catch (err) {
+    console.error("Failed to fetch collaborators:", err);
+    setCollaborators([]);
+  }
+};
+
+const isDisabled = editingQuizData?.isReadOnly;
+
 
   const handleDelete = async (quizId) => {
     const isConfirmed = window.confirm("Are you sure you want to delete this quiz?");
@@ -66,298 +151,618 @@ export default function MyQuizzes() {
     const session_id = getCookieValue("session_id");
 
     if (!session_id) {
-        alert("You must be logged in to delete a quiz.");
-        return;
+      alert("You must be logged in to delete a quiz.");
+      return;
     }
 
     try {
-        await axios.delete(`/api/delete_quiz/${quizId}`, {
-            headers: {
-                "Authorization": `Bearer ${session_id}`,
-            },
-        });
-        setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
-    } catch (error) {
-        console.error("Failed to delete quiz:", error);
-        alert("There was an error deleting the quiz.");
-    }
-};
-
-
-  const handleSave = async () => {
-  // Step 1: Validate the quiz data
-  if (!editingQuizData.name.trim()) {
-    alert("Quiz name cannot be empty.");
-    return;
-  }
-
-  for (let i = 0; i < editingQuizData.questions.length; i++) {
-    const q = editingQuizData.questions[i];
-
-    if (!q.question.trim()) {
-      alert(`Question ${i + 1} cannot be empty.`);
-      return;
-    }
-
-    for (let j = 0; j < q.options.length; j++) {
-      if (!q.options[j].trim()) {
-        alert(`All options for Question ${i + 1} must be filled.`);
-        return;
-      }
-    }
-
-    // Step 2: Check for duplicate options
-    const optionCounts = q.options.reduce((acc, option) => {
-      acc[option] = (acc[option] || 0) + 1;
-      return acc;
-    }, {});
-
-    const duplicates = Object.keys(optionCounts).filter((option) => optionCounts[option] > 1);
-
-    if (duplicates.length > 0) {
-      alert(`Question ${i + 1} has duplicate options: ${duplicates.join(", ")}`);
-      return;
-    }
-
-    // Step 3: Ensure there is a valid answer and it exists in the options
-    if (!q.answer.trim()) {
-      alert(`Please select a correct answer for Question ${i + 1}.`);
-      return;
-    }
-
-    if (!q.options.includes(q.answer)) {
-      alert(`The selected correct answer for Question ${i + 1} is invalid.`);
-      return;
-    }
-  }
-
-  // Step 4: Get the session ID to confirm the user is logged in
-  const session_id = getCookieValue("session_id");
-
-  if (!session_id) {
-    alert("You must be logged in to save a quiz.");
-    return;
-  }
-
-  // Step 5: Prepare the quiz data for submission
-  const quizData = {
-    quizName: editingQuizData.name,
-    questions: editingQuizData.questions.map((q) => ({
-      question: q.question,
-      options: q.options,
-      answer: q.answer,
-    })),
-    isPublic: editingQuizData.isPublic,
-    session_id, // Include session_id
-  };
-
-  // Step 6: Make API request to save the quiz
-  try {
-    const createResponse = await axios.post("/api/create_quiz", quizData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (createResponse.status === 200) {
-      // Step 7: If the quiz is created successfully, delete the old quiz and refresh the page
-      await axios.delete(`/api/delete_quiz/${editingQuizData.id}`, {
+      await axios.delete(`/api/delete_quiz/${quizId}`, {
         headers: {
           "Authorization": `Bearer ${session_id}`,
         },
       });
-
-      setTimeout(() => {
-        window.location.reload();
-      }, 100);
-
-      alert("Quiz updated successfully.");
+      setQuizzes((prev) => prev.filter((q) => q.id !== quizId));
+    } catch (error) {
+      console.error("Failed to delete quiz:", error);
+      alert("There was an error deleting the quiz.");
     }
-  } catch (error) {
-    console.error("Failed to update quiz:", error);
-    alert("There was an error updating your quiz.");
-  }
-};
+  };
+
+  const handleSave = async () => {
+    if (!editingQuizData.name.trim()) {
+      alert("Quiz name cannot be empty.");
+      return;
+    }
+
+    if (editingQuizData.questions.length === 0) {
+      alert("Quiz must contain at least one question.");
+      return;
+    }
+
+    for (let i = 0; i < editingQuizData.questions.length; i++) {
+      const q = editingQuizData.questions[i];
+
+      if (!q.question.trim()) {
+        alert(`Question ${i + 1} cannot be empty.`);
+        return;
+      }
+
+      for (let j = 0; j < q.options.length; j++) {
+        if (!q.options[j].text.trim()) {
+          alert(`All options for Question ${i + 1} must be filled.`);
+          return;
+        }
+      }
+
+      const optionTexts = q.options.map((opt) => opt.text.trim());
+      const duplicateOptions = optionTexts.filter(
+          (text, idx) => optionTexts.indexOf(text) !== idx
+      );
+
+      if (duplicateOptions.length > 0) {
+        alert(`Question ${i + 1} has duplicate options.`);
+        return;
+      }
+
+      if (!q.answerId) {
+        alert(`Please select a correct answer for Question ${i + 1}.`);
+        return;
+      }
+
+      if (!q.options.some((opt) => opt.id === q.answerId)) {
+        alert(`Correct answer for Question ${i + 1} is not among options.`);
+        return;
+      }
+    }
+
+    const session_id = getCookieValue("session_id");
+
+    if (!session_id) {
+      alert("You must be logged in to save a quiz.");
+      return;
+    }
+
+    try {
+      const payload = {
+        session_id,
+        quiz_id: editingQuizId,
+        quiz_name: editingQuizData.name,
+        is_public: editingQuizData.isPublic,
+        questions: editingQuizData.questions.map((q) => ({
+          question_id: q.id,
+          question_text: q.question,
+          correct_answer_id: q.answerId,
+          answers: q.options.map((opt) => ({
+            answer_id: opt.id,
+            answer_text: opt.text,
+          })),
+        })),
+      };
+
+      console.log("Submitting quiz payload:", payload);
+
+      await axios.put("/api/update_quiz", payload);
+
+      for (const questionId of deletedQuestionIds) {
+        await axios.delete(`/api/delete_question/${questionId}`, {
+          headers: {
+            "Authorization": `Bearer ${session_id}`,
+          },
+        });
+      }
+      setDeletedQuestionIds([]);
 
 
+
+
+
+
+      alert("Quiz updated successfully!");
+      setEditingQuizId(null);
+      setEditingQuizData(null);
+
+      window.location.reload();
+    } catch (error) {
+      console.error("Failed to update quiz:", error);
+      alert("Error saving the quiz. Please try again.");
+    }
+  };
 
   const handleChangeQuestion = (index, value) => {
     const updatedQuestions = [...editingQuizData.questions];
     updatedQuestions[index].question = value;
-    setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
+    setEditingQuizData({...editingQuizData, questions: updatedQuestions});
   };
 
   const handleChangeOption = (qIndex, oIndex, value) => {
     const updatedQuestions = [...editingQuizData.questions];
-    updatedQuestions[qIndex].options[oIndex] = value;
-    setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
+    updatedQuestions[qIndex].options[oIndex].text = value;
+    setEditingQuizData({...editingQuizData, questions: updatedQuestions});
   };
 
-  const handleSetCorrectAnswer = (qIndex, value) => {
+  const handleSetCorrectAnswer = (qIndex, answerId) => {
     const updatedQuestions = [...editingQuizData.questions];
-    updatedQuestions[qIndex].answer = value;
-    setEditingQuizData({ ...editingQuizData, questions: updatedQuestions });
+    updatedQuestions[qIndex].answerId = answerId;
+    setEditingQuizData({...editingQuizData, questions: updatedQuestions});
+  };
+
+  const handleRemoveQuestion = (qIndex) => {
+    const questionToRemove = editingQuizData.questions[qIndex];
+
+    // Track the ID if it exists (i.e., it's from the database)
+    if (questionToRemove.id) {
+      setDeletedQuestionIds((prev) => [...prev, questionToRemove.id]);
+    }
+
+    // Remove from current editing state
+    const updatedQuestions = [...editingQuizData.questions];
+    updatedQuestions.splice(qIndex, 1);
+
+    setEditingQuizData({...editingQuizData, questions: updatedQuestions});
   };
 
   const handleAddQuestion = () => {
+    const newQuestionId = Date.now(); // Temp unique question ID
+    const baseAnswerId = newQuestionId + 1;
+
     const newQuestion = {
+      id: null, // Important: Let backend know it's a new question
       question: "",
-      options: ["", "", "", ""],
-      answer: "",
+      options: [
+        {id: baseAnswerId + 0, text: ""},
+        {id: baseAnswerId + 1, text: ""},
+        {id: baseAnswerId + 2, text: ""},
+        {id: baseAnswerId + 3, text: ""},
+      ],
+      answerId: null,
     };
-    setEditingQuizData({
-      ...editingQuizData,
-      questions: [...editingQuizData.questions, newQuestion],
-    });
+
+    setEditingQuizData((prevData) => ({
+      ...prevData,
+      questions: [...prevData.questions, newQuestion],
+    }));
   };
 
   const handleQuizNameChange = (value) => {
-    setEditingQuizData({ ...editingQuizData, name: value });
+    setEditingQuizData({...editingQuizData, name: value});
   };
 
   const filteredQuizzes = quizzes.filter((quiz) =>
-    quiz.name.toLowerCase().includes(searchTerm.toLowerCase())
+      quiz.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleStartQuiz = (code) => {
-    navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
+    const handleStartQuiz = async(code,quiz_id) => {
+      const max_players=30
+      const question_time=20
+      const session_id = getCookieValue("session_id");
+      const pre_question_time=3
+      const quizData={
+          session_id,
+          quiz_id,
+          code,
+          max_players,
+          question_time,
+          pre_question_time
+          }
+      try {
+            const response = await axios.post("/api/create_instance", quizData, {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+            if (response.status === 200) {
+                navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
+            }
+      } catch (error){
+          console.error("Error creating instance:", error);
+      }
   };
+if (collaborators?.length && currentUser) {
+  collaborators.forEach((user) => {
+    console.log(`[Remove Button] user_id=${user.user_id} | currentUser=${currentUser.user_id}`);
+  });
+}
 
   return (
-    <div className="quiz-container">
-      <Header />
-      <div className="quiz-card">
-        <h2>My Quizzes</h2>
+      <div className="quiz-container">
+        <Header/>
 
         {editingQuizId === null ? (
-          <>
-            <input
-              type="text"
-              placeholder="Search quizzes by name..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="quiz-input"
-            />
+            <>
+              {/* Your Own Quizzes */}
+              <div className="quiz-card">
+                <h2>My Quizzes</h2>
+                <input
+                    type="text"
+                    placeholder="Search quizzes by name..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="quiz-input"
+                />
+                <div className="quiz-list-container">
+                  <div className="quiz-list">
+                    {filteredQuizzes.length > 0 ? (
+                        filteredQuizzes.map((quiz) => (
+                            <div className="quiz-item" key={quiz.id}>
+                              <div className="quiz-info">
+                                <span className="quiz-name">{quiz.name}</span>
+                                <div className="quiz-badges">
+                                  {quiz.isCollaborator && <span className="badge-collab">Collab</span>}
+                                </div>
 
-            <div className="quiz-list">
-              {filteredQuizzes.length > 0 ? (
-                filteredQuizzes.map((quiz) => (
-                    <div className="quiz-item" key={quiz.id}>
-                      <div className="quiz-info">
-                        <span className="quiz-name">{quiz.name}</span>
-                        <span
-                            className="quiz-visibility-badge"
-                            style={{
-                              color: quiz.isPublic ? "#646cff" : "#ff4747",
-                              background: quiz.isPublic ? "rgba(100, 108, 255, 0.1)" : "rgba(255, 71, 71, 0.1)"
-                            }}
-                        >
-                          {quiz.isPublic ? "Public" : "Private"}
-                        </span>
-                      </div>
-                      <div className="quiz-actions">
-                        <button className="start-btn" onClick={() => handleStartQuiz(random.int(10000000, 99999999))}>
-                          🚀 Start
-                        </button>
-                        <button className="edit-btn" onClick={() => handleEdit(quiz.id)}>
-                          ✏️ Edit
-                        </button>
-                        <button className="delete-btn" onClick={() => handleDelete(quiz.id)}>
-                          🗑️ Delete
-                        </button>
+                                <span
+                                    className="quiz-visibility-badge"
+                                    style={{
+                                      color: quiz.isPublic ? "#646cff" : "#ff4747",
+                                      background: quiz.isPublic
+                                          ? "rgba(100, 108, 255, 0.1)"
+                                          : "rgba(255, 71, 71, 0.1)",
+                                    }}
+                                >
+    {quiz.isPublic ? "Public" : "Private"}
+  </span>
+                              </div>
+
+                              <div className="quiz-actions">
+                                <button
+                                    className="start-btn"
+                                    onClick={() =>
+                                        handleStartQuiz(random.int(10000000, 99999999), quiz.id)
+                                    }
+                                >
+                                  🚀 Start
+                                </button>
+                                <button
+                                    className="edit-btn"
+                                    onClick={() => handleEdit(quiz.id)}
+                                >
+                                  ✏️ Edit
+                                </button>
+                                {!quiz.isCollaborator && (
+                                    <button
+                                        className="delete-btn"
+                                        onClick={() => handleDelete(quiz.id)}
+                                    >
+                                      🗑️ Delete
+                                    </button>
+                                )}
+
+                              </div>
+                            </div>
+                        ))
+                    ) : (
+                        <p>No quizzes found.</p>
+                    )}
+                  </div>
+                </div>
+                </div>
+
+                {/* Collaborator Quizzes (if any) */}
+                {collaboratingQuizzes.length > 0 && (
+                    <div className="quiz-card">
+                      <h2>Collaborating On</h2>
+                      <div className="quiz-list">
+                        {collaboratingQuizzes.map((quiz) => (
+                            <div className="quiz-item" key={quiz.id}>
+                            <span className="quiz-name">
+  {quiz.name}
+                              {quiz.isCollaborator && (
+                                  <span className="badge-collab" title="You're a collaborator">
+      Collab
+    </span>
+                              )}
+</span>
+
+                              <div className="quiz-actions">
+                                <button
+                                    className="start-btn"
+                                    onClick={() =>
+                                        handleStartQuiz(random.int(10000000, 99999999))
+                                    }
+                                >
+                                  🚀 Start
+                                </button>
+                                <button
+                                    className="edit-btn"
+                                    onClick={() => handleEdit(quiz.id)}
+                                >
+                                  ✏️ Edit
+                                </button>
+                                {/* No delete for collaborators */}
+                              </div>
+                            </div>
+                        ))}
                       </div>
                     </div>
-                ))
+                )}
+              </>
               ) : (
-                  <p>No quizzes found.</p>
-              )}
-            </div>
-          </>
-        ) : (
-            <>
-              <input
-                  type="text"
-                  value={editingQuizData.name}
-                  onChange={(e) => handleQuizNameChange(e.target.value)}
-                  className="quiz-input"
-                  placeholder="Quiz name"
-              />
-
-              {/* Add Privacy Toggle */}
-              <div className="privacy-toggle">
-                <span style={{color: editingQuizData.isPublic ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
-                  Private
-                </span>
-                <label className="switch">
+              <div className="edit-section-wrapper">
+              {/* LEFT: quiz-card as quiz editor */}
+              <div className="quiz-card quiz-edit-panel">
+                <h2>Edit Quiz</h2>
+                <div className="input-wrapper" style={{marginBottom: "1rem"}}>
                   <input
-                    type="checkbox"
-                    checked={editingQuizData.isPublic}
-                    onChange={() => setEditingQuizData({
-                      ...editingQuizData,
-                      isPublic: !editingQuizData.isPublic
-                    })}
+                      disabled={isDisabled}
+
+                      type="text"
+                      maxLength={25}
+                      value={editingQuizData.name}
+                      onChange={(e) => handleQuizNameChange(e.target.value)}
+                      className="quiz-input"
+                      placeholder="Quiz name"
                   />
-                  <span className="slider"></span>
-                </label>
-                <span style={{color: editingQuizData.isPublic ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
-                  Public
-                </span>
+                  <span className={getCounterClass(editingQuizData.name.length, 25)}>
+    {editingQuizData.name.length}/25
+  </span>
+                </div>
+
+
+                <div className="privacy-toggle">
+            <span
+                style={{
+                  color: editingQuizData.isPublic
+                      ? "rgba(255, 255, 255, 0.5)"
+                      : "#ff4747",
+                }}
+            >
+              Private
+            </span>
+                  <label className="switch">
+                    <input
+                        disabled={isDisabled}
+                        type="checkbox"
+                        checked={editingQuizData.isPublic}
+                        onChange={() =>
+                            setEditingQuizData((prev) => ({
+                              ...prev,
+                              isPublic: !prev.isPublic,
+                            }))
+                        }
+                    />
+                    <span className="slider"></span>
+                  </label>
+                  <span
+                      style={{
+                        color: editingQuizData.isPublic
+                            ? "#646cff"
+                            : "rgba(255, 255, 255, 0.5)",
+                      }}
+                  >
+              Public
+            </span>
+                </div>
+
+                {editingQuizData.questions.map((q, qIndex) => (
+                    <div key={qIndex} className="question-block">
+                      <div className="input-wrapper" style={{marginBottom: "1rem"}}>
+  <textarea
+        disabled={isDisabled}
+      maxLength={60}
+      placeholder={`Question ${qIndex + 1}`}
+      value={q.question}
+      onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
+      className="question-input"
+  />
+                        <span className={getCounterClass(q.question.length, 60)}>
+    {q.question.length}/60
+  </span>
+                      </div>
+
+
+                      {q.options.map((option, optIndex) => (
+                          <div key={optIndex} className="option-row">
+                            <input
+                                disabled={isDisabled}
+                                type="radio"
+                                name={`correct-${qIndex}`}
+                                checked={q.answerId === option.id}
+                                onChange={() => handleSetCorrectAnswer(qIndex, option.id)}
+                                className="option-radio"
+                            />
+                            <div className="input-wrapper">
+                              <input
+                                    disabled={isDisabled}
+                                  type="text"
+                                  maxLength={25}
+                                  placeholder={`Option ${optIndex + 1}`}
+                                  value={option.text}
+                                  onChange={(e) =>
+                                      handleChangeOption(qIndex, optIndex, e.target.value)
+                                  }
+                                  className="option-input"
+                              />
+                              <span className={getCounterClass(option.text.length, 25)}>
+    {option.text.length}/25
+  </span>
+                            </div>
+
+                          </div>
+                      ))}
+
+                      <button
+                            disabled={isDisabled}
+                          onClick={() => handleRemoveQuestion(qIndex)}
+                          className="remove-question-btn"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                ))}
+
+                <button onClick={handleAddQuestion} className="add-question-btn" disabled={isDisabled}>
+                  + Add Question
+                </button>
+
+                <button onClick={handleSave} className="submit-btn" disabled={isDisabled}>
+                  Save Quiz
+                </button>
               </div>
 
-              {editingQuizData.questions.map((q, qIndex) => (
-                <div key={qIndex} className="question-block">
-                  <textarea
-                    placeholder={`Question ${qIndex + 1}`}
-                    value={q.question}
-                    onChange={(e) => handleChangeQuestion(qIndex, e.target.value)}
-                    className="question-input"
-                  />
+              {/* RIGHT: floating beside quiz-card */}
 
-                  {q.options.map((option, optIndex) => (
-                    <div key={optIndex} className="option-row">
-                      <input
-                        type="radio"
-                        name={`correct-${qIndex}`}
-                        checked={q.answer === option}
-                        onChange={() => handleSetCorrectAnswer(qIndex, option)}
-                        className="option-radio"
-                      />
-                      <input
-                        type="text"
-                        placeholder={`Option ${optIndex + 1}`}
-                        value={option}
-                        onChange={(e) => handleChangeOption(qIndex, optIndex, e.target.value)}
-                        className="option-input"
-                      />
+              <div className="collaborator-panel ">
+                <h4>Collaborators</h4>
+                <input
+                    disabled={isDisabled}
+                    type="text"
+                    value={collaboratorQuery}
+                    onChange={(e) => setCollaboratorQuery(e.target.value)}
+                    placeholder="Search by username..."
+                    className="collaborator-input"
+                />
+                {searchResults.length > 0 && (
+                    <ul className="collab-results">
+                      {searchResults.map((user) => (
+                          <li
+                              key={user.user_id}
+                              onClick={async () => {
+                                const session_id = getCookieValue("session_id");
+
+                                try {
+                                  await axios.post("/api/add_collaborators", {
+                                    quiz_id: editingQuizId,
+                                    user_ids: [user.user_id],
+                                    session_id,
+                                  });
+
+                                  setCollaborators((prev) => [...prev, user]);
+                                  setCollaboratorQuery("");
+                                  setSearchResults([]);
+
+                                  setTimeout(() => {
+                                    const lastChip = document.querySelector(".collab-added ul li:last-child");
+                                    if (lastChip) {
+                                      lastChip.scrollIntoView({behavior: "smooth", block: "nearest"});
+                                    }
+                                  }, 100);
+                                } catch (error) {
+                                  console.error("Failed to add collaborator:", error);
+                                  alert("Could not add collaborator. Please try again.");
+                                }
+                              }}
+
+
+                          >
+                            {user.username}
+                          </li>
+                      ))}
+                    </ul>
+                )}
+                {collaborators.length > 0 && (
+
+                    <div className="collab-added">
+                      <ul>
+                        {collaborators.map((user) => (
+                            <li key={user.user_id} id={`collab-${user.user_id}`} className="collab-user-row">
+                              {user.username}
+                              <select
+                                  disabled={isDisabled}
+                                  value={user.role}
+                                  onChange={async (e) => {
+                                    const newRole = e.target.value;
+                                    const session_id = getCookieValue("session_id");
+
+                                    try {
+                                      await axios.post("/api/update_collaborator_role", {
+                                        quiz_id: editingQuizId,
+                                        user_id: user.user_id,
+                                        role: newRole,
+                                        session_id,
+                                      });
+
+                                      setCollaborators((prev) =>
+                                          prev.map((u) =>
+                                              u.user_id === user.user_id ? {...u, role: newRole} : u
+                                          )
+                                      );
+                                    } catch (err) {
+                                      console.error("Failed to update role:", err);
+                                      alert("Could not update collaborator role. Please try again.");
+                                    }
+                                  }}
+                                  className="role-select"
+                              >
+
+                                <option value="viewer">Viewer</option>
+                                <option value="editor">Editor</option>
+
+                              </select>
+
+
+                                  <button
+
+
+                                        disabled={isDisabled && !(currentUser?.user_id === user.user_id)}
+
+                                      onClick={async () => {
+                                        const session_id = getCookieValue("session_id");
+                                        try {
+                                          await axios.post("/api/remove_collaborator", {
+                                            session_id,
+                                            collaborator_id: user.user_id,
+                                            quiz_id: editingQuizId,
+                                          });
+
+                                          if (currentUser && user.user_id === currentUser.user_id) {
+                                            window.location.reload(); // you removed yourself
+                                          } else {
+                                            const liEl = document.getElementById(`collab-${user.user_id}`);
+                                            if (liEl) {
+                                              liEl.classList.add("removing");
+                                              setTimeout(() => {
+                                                setCollaborators((prev) =>
+                                                    prev.filter((c) => c.user_id !== user.user_id)
+                                                );
+                                              }, 250);
+                                            } else {
+                                              setCollaborators((prev) =>
+                                                  prev.filter((c) => c.user_id !== user.user_id)
+                                              );
+                                            }
+                                          }
+                                        } catch (err) {
+                                          console.error("Failed to remove collaborator:", err);
+                                          alert("Could not remove collaborator. Try again.");
+                                        }
+                                      }}
+                                      className="remove-collaborator-btn"
+                                      title={
+                                        currentUser?.user_id === user.user_id
+                                            ? "Remove yourself"
+                                            : "Remove collaborator"
+                                      }
+                                  >
+                                    ✕
+                                  </button>
+
+
+                            </li>
+
+                        ))}
+                      </ul>
                     </div>
-                  ))}
-                </div>
-              ))}
+                )}
+              </div>
+              </div>
 
-              <button onClick={handleAddQuestion} className="add-question-btn">
-                + Add Question
-              </button>
-
-              <button onClick={handleSave} className="submit-btn">
-                Save Quiz
-              </button>
-            </>
         )}
-      </div>
 
-      <button
-        onClick={() => {
-          if (editingQuizId !== null) {
-            setEditingQuizId(null);
-            setEditingQuizData(null);
-          } else {
-            navigate("/manager");
-          }
-        }}
-        className="go-back-btn"
-      >
-        ⬅ Go Back
-      </button>
-    </div>
+        <button
+            onClick={() => {
+              if (editingQuizId !== null) {
+                setEditingQuizId(null);
+                setEditingQuizData(null);
+
+              } else {
+                navigate("/manager");
+              }
+            }}
+            className="go-back-btn"
+        >
+          ⬅ Go Back
+        </button>
+      </div>
   );
+
 }
