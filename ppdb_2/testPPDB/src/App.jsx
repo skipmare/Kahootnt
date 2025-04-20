@@ -5,13 +5,15 @@ import Home from './pages/home.jsx';
 import Links from './pages/links.jsx'
 import Header from './pages/Header.jsx'
 import Host from './pages/host.jsx'
-import { Login, Signup } from './pages/lognup.jsx'
+import { Login, Signup, Confirm } from './pages/lognup.jsx'
 import Manager from './pages/manager.jsx'
 import CreateQuiz from './pages/CreateQuiz.jsx'
 import MyQuizzes from "./pages/MyQuizzes.jsx";
 import BrowseQuizzes  from "./pages/BrowseQuizzes.jsx";
 import Join from "./pages/join.jsx";
 import Profile from "./pages/Profile.jsx";
+import Leaderboard from "./pages/leaderboard.jsx";
+import Endboard from "./pages/endboard.jsx";
 
 function Redir({thelink}) {
 
@@ -66,12 +68,15 @@ function App() {
         <Route path="/host/:code" element={<Host />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/join/:code" element={<Join />} />
+        <Route path="/confirm/:id" element={<Confirm />} />
         <Route path="/manager" element={<Manager />} />
         <Route path="/browse" element={<BrowseQuizzes />} />
         <Route path="/links" element={<Links />} />
         <Route path="*" element={<NotFound />} />
         <Route path="/create-quiz" element={<CreateQuiz />} />
         <Route path="/my-quizzes" element={<MyQuizzes />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
+        <Route path="/endboard" element={<Endboard />} />
 
       </Routes>
     </Router>

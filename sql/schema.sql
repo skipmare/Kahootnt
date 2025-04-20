@@ -1,22 +1,22 @@
 CREATE TABLE IF NOT EXISTS users (
-    username varchar(255) NOT NULL UNIQUE,
+    user_id BIGSERIAL PRIMARY KEY, -- Added user_id as the primary key
+    username varchar(255) NOT NULL UNIQUE,  -- Retained username as a varchar
     password varchar(255) NOT NULL,
     email varchar(255) NOT NULL UNIQUE,
-    session_id varchar(255) UNIQUE,
-    PRIMARY KEY (username)
+    session_id varchar(255) UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS quizzes (
     q_name varchar(255) NOT NULL,
     qz_id BIGSERIAL PRIMARY KEY,
-    u_id varchar(255) NOT NULL REFERENCES users(username) ON DELETE CASCADE ON UPDATE CASCADE,
+    u_id bigint NOT NULL REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE, -- Referencing user_id instead of username
     q_desc varchar(255),
     public boolean NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS questions (
     qu_id BIGSERIAL PRIMARY KEY,
-    u_id varchar(255) NOT NULL REFERENCES quizzes(u_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    u_id bigint NOT NULL REFERENCES quizzes(u_id) ON DELETE CASCADE ON UPDATE CASCADE, -- Referencing user_id
     qz_id bigint NOT NULL REFERENCES quizzes(qz_id) ON DELETE CASCADE ON UPDATE CASCADE,
     q_desc varchar(255),
     q_ques varchar(255)
@@ -26,14 +26,14 @@ CREATE TABLE IF NOT EXISTS answers (
     a_id BIGSERIAL PRIMARY KEY,
     qz_id bigint NOT NULL,
     qu_id bigint NOT NULL,
-    u_id varchar(255) NOT NULL,
+    u_id bigint NOT NULL, -- Changed from varchar(255) to bigint for user_id
     a_ans varchar(255),
     a_correct boolean NOT NULL,
     FOREIGN KEY (qu_id, qz_id, u_id) REFERENCES questions(qu_id, qz_id, u_id) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS statistics (
-    u_id varchar(255) NOT NULL UNIQUE REFERENCES users(username) ON DELETE CASCADE ON UPDATE CASCADE,
+    u_id bigint NOT NULL UNIQUE REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE, -- Referencing user_id
     correct_answers bigint NOT NULL,
     quizzes_won bigint NOT NULL,
     quizzes_played bigint NOT NULL,
@@ -41,14 +41,44 @@ CREATE TABLE IF NOT EXISTS statistics (
 );
 
 CREATE TABLE IF NOT EXISTS user_settings (
-    u_set_id varchar(255) NOT NULL UNIQUE REFERENCES users(username) ON DELETE CASCADE ON UPDATE CASCADE,
+    u_set_id bigint NOT NULL UNIQUE REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE, -- Referencing user_id
     theme boolean NOT NULL DEFAULT TRUE,
     PRIMARY KEY (u_set_id)
 );
 
 CREATE TABLE IF NOT EXISTS collaborators (
-    u_id varchar(255) NOT NULL,
+    u_id bigint NOT NULL, -- Changed to bigint for user_id
     qz_id bigint NOT NULL,
     CONSTRAINT fk_collaborators_quizzes FOREIGN KEY (qz_id, u_id) REFERENCES quizzes(qz_id, u_id) ON DELETE CASCADE ON UPDATE CASCADE,
     PRIMARY KEY (u_id, qz_id)
+);
+
+CREATE TABLE IF NOT EXISTS collaborator_roles (
+    u_id bigint NOT NULL,
+    qz_id bigint NOT NULL,
+    role varchar(50) NOT NULL CHECK (role IN ('viewer', 'editor')),
+    PRIMARY KEY (u_id, qz_id),
+    FOREIGN KEY (u_id, qz_id) REFERENCES collaborators(u_id, qz_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS quiz_instances (
+    q_i_id bigint PRIMARY KEY,
+    qz_id bigint NOT NULL REFERENCES quizzes(qz_id),
+    curr_q_id bigint NOT NULL,
+    host_id bigint NOT NULL REFERENCES users(user_id),
+    max_players INT NOT NULL,
+    question_time INT NOT NULL,
+    pre_question_time INT NOT NULL,
+    instance_data_json JSON NOT NULL,
+    status varchar(255) NOT NULL,
+    nexttime DATETIME,
+    lbdata JSON
+);
+
+CREATE TABLE IF NOT EXISTS quiz_performances (
+    q_i_id bigint NOT NULL REFERENCES quiz_instances(q_i_id),
+    score INT NOT NULL,
+    u_id bigint NOT NULL REFERENCES users(user_id),
+    selected_answer INT NOT NULL,
+    PRIMARY KEY (q_i_id, u_id)
 );

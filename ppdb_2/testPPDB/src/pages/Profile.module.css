@@ -178,6 +178,14 @@
   background-color: #ff3333;
 }
 
+.button.blue-btn {
+  background-color: #007bff;
+}
+
+.button.blue-btn:hover {
+    background-color: #0324a9;
+}
+
 .button {
   padding: 0.4em 0.8em;
   border: none;

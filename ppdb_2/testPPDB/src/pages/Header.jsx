@@ -15,7 +15,7 @@ const Spacer = ({ height = '20px' }) => (
   />
 );
 
-const Header = () => {
+const Header = ({show=true}) => {
     const [showLogoutMenu, setShowLogoutMenu] = React.useState(false);
   const [name, setName] = useState('');
 
@@ -102,6 +102,9 @@ const Header = () => {
           </div>
           )
       }
+  if(!show){
+      return (<p> </p>);
+  }
   return (
   <div>
     <header>
@@ -119,7 +122,7 @@ const Header = () => {
             {showLogoutMenu && (
               <div className="popup">
                   <p>are you sure you want to log out?</p>
-                  <p><button onClick={handleCancel}>no</button> <button onClick={handleLogout}>yes</button></p>
+                  <p><button onClick={handleLogout} style={{backgroundColor: "red"}}>logout</button> <button onClick={handleCancel}  style={{backgroundColor: '#0324a9'}}>cancel</button></p>
               </div>
           )}
       </nav>

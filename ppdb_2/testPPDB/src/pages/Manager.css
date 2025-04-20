@@ -45,3 +45,53 @@
   background-color: #ffffff33;
   transform: scale(1.03);
 }
+/* PasswordBox.css */
+.password-box-container {
+    position: relative;
+}
+
+.password-criteria-box {
+    position: absolute;
+    top: 35px; /* Adjusted distance */
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.95); /* Slightly lighter background */
+    border: 1px solid #ccc;
+    padding: 8px; /* Reduced padding */
+    box-shadow: 0 4px 4px rgba(0, 0, 0, 0.2); /* Slightly smaller shadow */
+    width: 100%;
+    max-width: 250px; /* Limit the width */
+    z-index: 10;
+    display: none; /* Initially hidden */
+}
+
+.password-criteria-box.show {
+    display: block; /* Show when criteria box should be visible */
+}
+
+.password-criteria {
+    margin: 0;
+    padding: 0;
+    font-size: 12px; /* Smaller font */
+}
+
+.password-criteria li {
+    list-style-type: none;
+    margin: 4px 0; /* Reduced space between list items */
+}
+
+.password-criteria li.green {
+    color: green;
+}
+
+.password-criteria li.red {
+    color: red;
+}
+
+.password-toggle-btn {
+    margin-left: 8px; /* Reduced margin */
+    font-size: 12px; /* Smaller button font size */
+    padding: 4px 8px; /* Smaller button padding */
+    background-color: #f0f0f0;
+    border: 1px solid #ccc;
+    cursor: pointer;
+}

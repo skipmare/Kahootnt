@@ -1,0 +1,153 @@
+/* === AUTH COMPONENT STYLES (Scoped) === */
+
+.auth-section {
+  max-width: 500px;
+  margin: 3rem auto;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(10px);
+  animation: auth-popIn 0.3s ease;
+}
+
+.auth-input {
+  width: 100%;
+  padding: 12px 14px;
+  margin-top: 0.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #000000;
+  font-size: 1rem;
+  box-sizing: border-box;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.auth-input:focus {
+  outline: none;
+  border-color: #646cff;
+  box-shadow: 0 0 10px rgba(100, 108, 255, 0.4);
+}
+
+.auth-label {
+  font-weight: 500;
+  color: #323232;
+}
+
+.auth-button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background-color: lavender;
+  color: #000000;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.25s ease, transform 0.1s ease;
+  margin-bottom: 1rem;
+}
+
+.auth-button:hover {
+  background-color: #ffffff;
+}
+
+.auth-button:active {
+  transform: scale(0.97);
+}
+
+.auth-password-toggle-btn {
+  margin-top: -1rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  background: transparent;
+  color: #5e5e5e;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.auth-password-toggle-btn:hover {
+  color: #fff;
+}
+
+.auth-error {
+  color: #ff4d4d;
+  font-size: 0.95rem;
+  margin-top: -1rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.auth-password-criteria-box {
+  background: rgba(0, 0, 0, 0.6);
+  padding: 1rem;
+  border-radius: 10px;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: #fff;
+  animation: auth-fadeIn 0.3s ease;
+}
+
+.auth-password-criteria {
+  list-style: none;
+  padding-left: 0;
+}
+
+.auth-password-criteria li {
+  margin-bottom: 0.25rem;
+}
+
+.auth-password-criteria .green {
+  color: #28a745;
+}
+
+.auth-password-criteria .red {
+  color: #ff4d4d;
+}
+
+/* Scoped Animations */
+@keyframes auth-fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Scoped Auth Link Buttons */
+.auth-link-button {
+  background-color: transparent;
+  border: 1px solid #646cff;
+  color: #646cff;
+  font-weight: 600;
+}
+
+.auth-link-button:hover {
+  background-color: #646cff;
+  color: white;
+}
+
+/* Mobile */
+@media screen and (max-width: 600px) {
+  .auth-section {
+    margin: 2rem 1rem;
+    padding: 1.5rem;
+  }
+}
