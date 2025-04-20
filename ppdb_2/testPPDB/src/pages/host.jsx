@@ -27,7 +27,7 @@ export default function Host() {
   const [endLb, setEndLb] = useState([]);
   const [timeLeft, setTimeLeft] = useState(0);
   const [nextText, setNextText] = useState("next question");
-  const [players, setPlayers] = useState("next question");
+      const [players, setPlayers] = useState(["1", "9", "10"]);
       const [noQuiz, setNoQuiz] = useState(false);
       const [showLb, setShowLb] = useState(true);
 
@@ -145,26 +145,94 @@ export default function Host() {
 
         return () => clearInterval(interval);
     }, [noQuiz, podium]);
-
+const Spacer = ({ height = '50px' }) => (
+  <div
+    style={{
+      visibility: 'hidden',
+      height,
+      width: '100%'
+    }}
+  />
+);
   return (
       <div>
         <Header show={noQuiz}/>
         {notStarted && (
             <div>
-                <h1>Welcome to {username}'s quiz!</h1>
-                <p>scan this or enter with the code below!</p>
-                <QRCode value={url} size={256} />
-                <p id="code">{code}</p>
-                <button onClick={()=>{navigator.clipboard.writeText(url)}}>copy link</button>
-                <button onClick={()=>{statusFunc(true)}}>start quiz</button>
+                <h1 style={{
+                    position: 'fixed',
+                    top: 0,
+                    right: 0,
+                    left: 0,
+                    zIndex: 9998,
+                    textAlign: 'center',
+                    backgroundColor: 'RGB(70,23,143)',
+                    display: 'flex',
+                    flexDirection: 'row',
+                    color: 'white',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    margin: '0 auto',
+                    padding: 0
+                }}>
+                    Welcome to {username}'s quiz!
+                    <div style={{ marginTop: 10}}>
+                        <QRCode value={url} size={320} />
+                    </div>
+                </h1>
+                <div style={{
+                    display: 'flex',
+                    marginTop: '0px',
+                    padding: '0 40px',
+                    justifyContent: 'center'
+                }}>
+
+                    <button onClick={() => navigator.clipboard.writeText(url)}
+                         style={{marginRight: 50, minWidth:150}}>
+                        copy link
+                    </button>
+                    <p id="code" style={{
+                        fontSize: '30px',
+                        fontWeight: 'bold',
+                                    minWidth: window.innerWidth/3-50,
+                        marginRight: 50
+                    }}>
+                        {code}
+                    </p>
+                    <button onClick={() => statusFunc(true)}
+                        style={{backgroundColor: 'green',color: 'white',minWidth:150}}>
+                        start quiz
+                    </button>
+                </div>
+                <Spacer />
                 <p>Players: </p>
-                {players.length === 0 ? (
-                    <p>No players found</p>
-                ) : (
-                    players.map((player) => (
-                        <button>{player}</button>
-                    ))
-                )}
+               <div style={{
+                    marginTop: '20px',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(5, minmax(150px, 1fr))',
+                    gap: '20px',
+                    padding: '0px',
+                    minWidth: window.innerWidth - 250,
+                    textAlign: 'center'
+                }}>
+                    {players.length === 0 ? (
+                        <p style={{
+                            gridColumn: '1 / -1',
+                            textAlign: 'center'
+                        }}>
+                            No players found
+                        </p>
+                    ) : (
+                        players.map((player) => (
+                            <button style={{
+                                padding: '10px',
+                                minHeight: '40px'
+                            }}>
+                                {player}
+                            </button>
+                        ))
+                    )}
+                </div>
             </div>
         )}
         {prequestion && (
@@ -174,18 +242,64 @@ export default function Host() {
             </div>
         )}
         {question && (
-            <div>
+            <div style={{ margin: 0, padding: 0 }}>
                 <h1>Question {id}: {currentQText}</h1>
-                <p>
-                    <button>{answer1}</button>
-                    <button>{answer2}</button>
-                </p>
-                <p>
-                    <button>{answer3}</button>
-                    <button>{answer4}</button>
-                </p>
-                <p>{timeLeft} seconds left</p>
-                <button onClick={()=>{statusFunc(true)}}>skip timer</button>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    marginBottom: 20
+                }}>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/3,
+                        backgroundColor: 'red',
+                        marginRight: 20,
+                        color: 'white',
+                        fontSize: '2rem',
+                        fontWeight: 'bold'
+                        }}
+                        >{answer1}</button>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/3,
+                        backgroundColor: 'blue',
+                        marginLeft: 20,
+                        color: 'white',
+                        fontSize: '2rem',
+                        fontWeight: 'bold'
+                        }}
+                        >{answer2}</button>
+                </div>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    marginTop: 20
+                }}>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/3,
+                        backgroundColor: 'green',
+                        marginRight: 20,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        fontSize: '2rem'
+                        }}
+                        >{answer3}</button>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/3,
+                        backgroundColor: 'goldenRod',
+                        marginLeft: 20,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        fontSize: '2rem'
+                        }}
+                        >{answer4}</button>
+                </div>
+                <p>{timeLeft} seconds left
+                <button style={{marginLeft: 20}} onClick={()=>{statusFunc(true)}}>skip timer</button></p>
             </div>
         )}
         {lb && (

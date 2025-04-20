@@ -13,7 +13,7 @@ export default function Join() {
     const [question, setQuestion] = useState(false);
     const [lb, setLb] = useState(false);
     const [podium, setPodium] = useState(false);
-      const [players, setPlayers] = useState("next question");
+      const [players, setPlayers] = useState(["1","2","3","4","5","6","7","8"]);
       const [length, setLength] = useState(1);
   const [timeLeft, setTimeLeft] = useState(0);
 
@@ -96,10 +96,10 @@ export default function Join() {
             setLb(true)
             if (response.data.result==="correct"){
                 setSuccess("You were right :) +1")
-            }else if (response.data.result==="no answer"){
-                setSuccess("You didn't select an answer :| +0")
-            }else{
+            }else if (response.data.result==="incorrect"){
                 setSuccess("You were wrong :( +0")
+            }else{
+                setSuccess("You didn't select an answer :| +0")
             }
         } else if (status==="endlb") {
             setLb(false)
@@ -154,13 +154,32 @@ export default function Join() {
             <div>
                 <h1>See your name on screen?</h1>
                 <p>Players: </p>
-                {players.length === 0 ? (
-                    <p>No players found</p>
-                ) : (
-                    players.map((player) => (
-                        <button>{player}</button>
-                    ))
-                )}
+                <div style={{
+                    marginTop: '40px',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+                    gap: '20px',
+                    padding: '20px',
+                    textAlign: 'center'
+                }}>
+                    {players.length === 0 ? (
+                        <p style={{
+                            gridColumn: '1 / -1',
+                            textAlign: 'center'
+                        }}>
+                            No players found
+                        </p>
+                    ) : (
+                        players.map((player) => (
+                            <button style={{
+                                padding: '10px',
+                                minHeight: '40px'
+                            }}>
+                                {player}
+                            </button>
+                        ))
+                    )}
+                </div>
             </div>
         )}
         {prequestion && (
@@ -170,16 +189,62 @@ export default function Join() {
             </div>
         )}
         {question && (
-            <div>
+            <div style={{ margin: 0, padding: 0 }}>
                 <h1>Question {id}: {timeLeft} seconds left</h1>
-                <p>
-                    <button onClick={()=>{selectAnswer(0)}}>A</button>
-                    <button onClick={()=>{selectAnswer(1)}}>B</button>
-                </p>
-                <p>
-                    <button onClick={()=>{selectAnswer(2)}}>C</button>
-                    <button onClick={()=>{selectAnswer(3)}}>D</button>
-                </p>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    marginBottom: 20
+                }}>
+                    <button style={{
+                        width: 'calc(50% - 10px)',
+                        height: window.innerHeight/3,
+                        backgroundColor: 'red',
+                        marginRight: 20,
+                        color: 'white',
+                        fontSize: '2rem',
+                        fontWeight: 'bold'
+                        }}
+                        onClick={()=>{selectAnswer(0)}}>A</button>
+                    <button style={{
+                        width: 'calc(50% - 10px)',
+                        height: window.innerHeight/3,
+                        backgroundColor: 'blue',
+                        marginLeft: 20,
+                        color: 'white',
+                        fontSize: '2rem',
+                        fontWeight: 'bold'
+                        }}
+                        onClick={()=>{selectAnswer(1)}}>B</button>
+                </div>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    marginTop: 20
+                }}>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/3,
+                        backgroundColor: 'green',
+                        marginRight: 20,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        fontSize: '2rem'
+                        }}
+                        onClick={()=>{selectAnswer(2)}}>C</button>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/3,
+                        backgroundColor: 'goldenRod',
+                        marginLeft: 20,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        fontSize: '2rem'
+                        }}
+                        onClick={()=>{selectAnswer(3)}}>D</button>
+                </div>
                 <p>{selected}</p>
             </div>
         )}

@@ -66,7 +66,7 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
     A: "red",
     B: "blue",
     C: "green",
-    D: "yellow",
+    D: "goldenRod",
   };
 
   useEffect(() => {
