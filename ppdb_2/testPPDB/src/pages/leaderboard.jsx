@@ -95,7 +95,7 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
 
   return (
     <div>
-      <div className="dashboard-container">
+      <div className="dashboard-container" style={{padding: 0, margin: 0}}>
         {lb && (
             <div className="leaderboard-container">
               <h2 className="leaderboard-title">🏆 Leaderboard 🏆</h2>
@@ -114,7 +114,7 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
             </div>
         )}
 
-        <div className="chart-container">
+        <div className="chart-container" style={{padding: 0}}>
           <h2 className="chart-title">📊 Answer Stats</h2>
           <Chart
             chartType="ColumnChart"
@@ -123,7 +123,7 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
             data={answerStats}
             options={chartOptions}
           />
-          <h2 className={"correct-answer-title"}>Correct Answer: {correctAnswer}</h2>
+          <h2 className={"correct-answer-title"} style={{marginTop: 0}}>Correct Answer: {correctAnswer}</h2>
         </div>
       </div>
     </div>

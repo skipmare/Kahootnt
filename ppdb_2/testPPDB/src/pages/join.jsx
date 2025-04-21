@@ -190,15 +190,17 @@ export default function Join() {
         )}
         {question && (
             <div style={{ margin: 0, padding: 0 }}>
-                <h1>Question {id}: {timeLeft} seconds left</h1>
+                <h1 style={{margin: 0, padding: 5}}>Question {id}: {timeLeft} seconds left</h1>
                 <div style={{
                     display: 'flex',
                     flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    marginBottom: 20
+                    justifyContent: 'center',
+                    marginBottom: 10,
+                    marginLeft: 0,
+                    padding: 0
                 }}>
                     <button style={{
-                        width: 'calc(50% - 10px)',
+                        width: window.innerWidth/2-40,
                         height: window.innerHeight/3,
                         backgroundColor: 'red',
                         marginRight: 20,
@@ -208,7 +210,7 @@ export default function Join() {
                         }}
                         onClick={()=>{selectAnswer(0)}}>A</button>
                     <button style={{
-                        width: 'calc(50% - 10px)',
+                        width: window.innerWidth/2-40,
                         height: window.innerHeight/3,
                         backgroundColor: 'blue',
                         marginLeft: 20,
@@ -221,11 +223,13 @@ export default function Join() {
                 <div style={{
                     display: 'flex',
                     flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    marginTop: 20
+                    justifyContent: 'center',
+                    marginTop: 20,
+                    marginLeft: 0,
+                    padding: 0
                 }}>
                     <button style={{
-                        width: window.innerWidth/2,
+                        width: window.innerWidth/2-40,
                         height: window.innerHeight/3,
                         backgroundColor: 'green',
                         marginRight: 20,
@@ -235,7 +239,7 @@ export default function Join() {
                         }}
                         onClick={()=>{selectAnswer(2)}}>C</button>
                     <button style={{
-                        width: window.innerWidth/2,
+                        width: window.innerWidth/2-40,
                         height: window.innerHeight/3,
                         backgroundColor: 'goldenRod',
                         marginLeft: 20,
@@ -245,7 +249,7 @@ export default function Join() {
                         }}
                         onClick={()=>{selectAnswer(3)}}>D</button>
                 </div>
-                <p>{selected}</p>
+                <p style={{padding: 3, margin: 0}}>{selected}</p>
             </div>
         )}
         {lb && (

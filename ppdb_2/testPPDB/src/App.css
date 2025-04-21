@@ -1,8 +1,9 @@
 #root {
   max-width: 1800px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 0rem;
   text-align: center;
+  padding-bottom: 2rem;
 }
 
 .logo {
