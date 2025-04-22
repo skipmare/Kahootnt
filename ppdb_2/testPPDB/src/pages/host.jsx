@@ -5,6 +5,7 @@ import axios from "axios";
 import Header from './Header.jsx';
 import Leaderboard from "./leaderboard.jsx";
 import Endboard from "./endboard.jsx";
+import "./host.css"
 
 export default function Host() {
   const { code } = useParams();
@@ -16,6 +17,7 @@ export default function Host() {
   const [question, setQuestion] = useState(false);
   const [lb, setLb] = useState(false);
   const [podium, setPodium] = useState(false);
+  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
   const [answer1, setAnswer1] = useState("answer 1");
   const [answer2, setAnswer2] = useState("answer 2");
   const [answer3, setAnswer3] = useState("answer 3");
@@ -30,14 +32,39 @@ export default function Host() {
       const [players, setPlayers] = useState(["1", "9", "10"]);
       const [noQuiz, setNoQuiz] = useState(false);
       const [showLb, setShowLb] = useState(true);
-
-
+      const [maxPlayers, setMaxPlayers] = useState(0);
+      const [qtime, setQTime] = useState(0);
+      const [pqtime, setPQTime] = useState(0);
   const getCookieValue = (cookieName) => {
     return document.cookie
       .split("; ")
       .find((row) => row.startsWith(`${cookieName}=`))
       ?.split("=")[1];
   };
+  const handleCancel = ()=>{
+      setShowSettingsMenu(false)
+      }
+  const updateSettings=async ()=>{
+      try {
+          const session_id = getCookieValue("session_id");
+          if (!session_id) return;
+          const instance_id=code
+          const question_time=qtime
+          const pre_question_time=pqtime
+          const max_players=maxPlayers
+          const quizData={session_id,instance_id,question_time,pre_question_time,max_players}
+          const response = await axios.post("/api/instance_settings", quizData, {
+              headers: {
+                  "Content-Type": "application/json",
+              },
+          });
+          if (response.status === 200) {
+              handleCancel()
+          }
+      } catch (error){
+          console.error("Error updating settings:", error);
+      }
+    }
     const statusFunc = async(advance)=>{
         const session_id = getCookieValue("session_id");
         if (!session_id) return;
@@ -70,6 +97,9 @@ export default function Host() {
             setNoQuiz(false)
             setLength(response.data.length)
             setPlayers(response.data.players)
+            setPQTime(response.data.pqtime)
+            setQTime(response.data.qtime)
+            setMaxPlayers(response.data.mplayers)
         } else if (status==="prequestion") {
             setNotStarted(false)
             setLb(false)
@@ -136,15 +166,15 @@ export default function Host() {
         const interval = setInterval(() => {
             if (noQuiz){
                 console.log("quiz not found");
-            }else if (podium){
-                console.log("no refresh on final podium");
+            }else if (podium||showSettingsMenu){
+                console.log("no refresh right now");
             }else {
                 statusFunc();
             }
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [noQuiz, podium]);
+    }, [noQuiz, podium, showSettingsMenu]);
 const Spacer = ({ height = '50px' }) => (
   <div
     style={{
@@ -186,11 +216,9 @@ const Spacer = ({ height = '50px' }) => (
                     padding: '0 40px',
                     justifyContent: 'center'
                 }}>
+                    <button onClick={()=>{setShowSettingsMenu(!showSettingsMenu)}}
+                        style={{marginRight: 50, minWidth:150}}>settings</button>
 
-                    <button onClick={() => navigator.clipboard.writeText(url)}
-                         style={{marginRight: 50, minWidth:150}}>
-                        copy link
-                    </button>
                     <p id="code" style={{
                         fontSize: '30px',
                         fontWeight: 'bold',
@@ -204,6 +232,10 @@ const Spacer = ({ height = '50px' }) => (
                         start quiz
                     </button>
                 </div>
+                <button onClick={() => navigator.clipboard.writeText(url)}
+                         style={{marginTop: 10, minWidth:150}}>
+                        copy link
+                </button>
                 <Spacer />
                 <p>Players: </p>
                <div style={{
@@ -233,6 +265,54 @@ const Spacer = ({ height = '50px' }) => (
                         ))
                     )}
                 </div>
+                {showSettingsMenu && (
+                    <div className='popup' style={{marginTop: 50}}>
+                        <h1>quiz settings</h1>
+                        <p>
+                            max players: {maxPlayers}
+                            <div className="custom-slider-container">
+                                <input
+                                    type="range"
+                                    min="1"
+                                    max="50"
+                                    value={maxPlayers}
+                                    onChange={(e) => setMaxPlayers(parseInt(e.target.value))}
+                                    className="custom-slider"
+                                />
+                            </div>
+                        </p>
+                        <p>
+                            question time: {qtime}
+                            <div className="custom-slider-container">
+                                <input
+                                    type="range"
+                                    min="5"
+                                    max="150"
+                                    value={qtime}
+                                    onChange={(e) => setQTime(parseInt(e.target.value))}
+                                    className="custom-slider"
+                                />
+                            </div>
+                        </p>
+                        <p>
+                            pre question time: {pqtime}
+                            <div className="custom-slider-container">
+                                <input
+                                    type="range"
+                                    min="1"
+                                    max="10"
+                                    value={pqtime}
+                                    onChange={(e) => setPQTime(parseInt(e.target.value))}
+                                    className="custom-slider"
+                                />
+                            </div>
+                        </p>
+                        <p>
+                            <button onClick={handleCancel} style={{backgroundColor: 'red', padding: '1rem', marginRight: 20}}>cancel</button>
+                            <button onClick={()=>{updateSettings()}} style={{backgroundColor: 'purple', padding: '1rem'}}>update</button>
+                        </p>
+                    </div>
+                )}
             </div>
         )}
         {prequestion && (
@@ -320,7 +400,7 @@ const Spacer = ({ height = '50px' }) => (
         {noQuiz && (
             <div>
                 <h1>It seems like the quiz you're hosting doesnt exist</h1>
-                <button onClick={()=>{statusFunc(true)}}>reload</button>
+                <button onClick={()=>{statusFunc(false)}}>reload</button>
             </div>
         )}
       </div>

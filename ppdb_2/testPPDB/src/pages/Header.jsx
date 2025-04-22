@@ -10,7 +10,11 @@ const Spacer = ({ height = '20px' }) => (
     style={{
       visibility: 'hidden',
       height,
-      width: '100%'
+      width: '100%',
+      top: 0,
+    right: 0,
+    left: 0,
+    zIndex:10
     }}
   />
 );
@@ -98,7 +102,7 @@ const Header = ({show=true}) => {
                 </ul>
               </nav>
             </header>
-            <Spacer height="150px" />
+            <Spacer height="250px" />
           </div>
           )
       }
@@ -127,7 +131,7 @@ const Header = ({show=true}) => {
           )}
       </nav>
     </header>
-    <Spacer height="150px" />
+    <Spacer height="250px" />
 
     </div>
   );

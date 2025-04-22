@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS quiz_instances (
 CREATE TABLE IF NOT EXISTS quiz_performances (
     q_i_id bigint NOT NULL REFERENCES quiz_instances(q_i_id),
     score INT NOT NULL,
+    correct_answers INT NOT NULL,
     u_id bigint NOT NULL REFERENCES users(user_id),
     selected_answer INT NOT NULL,
     PRIMARY KEY (q_i_id, u_id)

@@ -170,12 +170,10 @@ class Performance(db.Model):
     u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
     q_i_id = db.Column(db.BigInteger, db.ForeignKey('quiz_instances.q_i_id'), primary_key=True, nullable=False)
     score = db.Column(db.Integer, nullable=False)
+    correct_answers = db.Column(db.Integer, nullable=False)
     selected_answer = db.Column(db.Integer, nullable=False)
     instance = db.relationship('Instance', backref='quiz_performances', lazy=True, viewonly=True)
     player = db.relationship('User', backref='quiz_performances', lazy=True)
-
-
-
 
 
 class CollaboratorRole(db.Model):
@@ -1018,7 +1016,8 @@ def add_player():
             u_id=playerid,
             q_i_id=qiid,
             score = 0,
-            selected_answer = -1
+            selected_answer = -1,
+            correct_answers = 0
         )
         db.session.add(new_performance)
         db.session.commit()
@@ -1046,11 +1045,13 @@ def instance_settings():
         user = User.query.filter_by(session_id=sessionid).first()
         if not user:
             return jsonify({"message": "bad session id"}), 500  # Return error response
-        instance = Instance.query.filter_by(Instance.q_i_id == qiid).first()
+        instance = Instance.query.filter_by(q_i_id = qiid).first()
         if not instance:
             return jsonify({"message": "quiz instance doesnt exist"}), 500  # Return error response
         if instance.host_id!=user.user_id:
             return jsonify({"message": "not your quiz"}), 500  # Return error response
+        if maxplayers<len(instance.performances):
+            return jsonify({"message": "max players cannot be lower than player count"}), 500  # Return error response
         instance.question_time=questiontime
         instance.pre_question_time=prequestiontime
         instance.max_players=maxplayers
@@ -1117,6 +1118,24 @@ def advance_quiz():
 
                 if instance.curr_q_id == len(instance.instance_data_json["questions"]):
                     instance.status = "endlb"
+                    thelb=instance.lbdata
+                    scoredict=dict()
+                    for thing in thelb["users"]:
+                        if thing["score"] in scoredict:
+                            scoredict[thing["score"]].append(thing["name"])
+                        else:
+                            scoredict[thing["score"]] = [thing["name"]]
+
+                    for performance in instance.performances:
+                        statistics=Statistics.query.filter_by(u_id=performance.player.user_id).first()
+                        statistics.correct_answers+=performance.correct_answers
+                        for thing in scoredict:
+                            if performance.player.username==scoredict[thing][0]:
+                                statistics.quizzes_won+=1
+                            break
+                        statistics.quizzes_played+=1
+                    db.session.commit()
+
             case "question":
                 question = instance.instance_data_json["questions"][instance.curr_q_id]
                 correct = 0
@@ -1129,7 +1148,7 @@ def advance_quiz():
                 for performance in instance.performances:
                     if performance.selected_answer == correct:
                         performance.score += 1
-                    #performance.selected_answer = -1  # Reset answer
+                        performance.correct_answers += 1
                 db.session.commit()
                 lb = {'users': []}
                 lbdict = dict()
@@ -1212,7 +1231,11 @@ def get_status():
                     "advance": False,
                     "length":len(instance.instance_data_json["questions"]),
                     "players": [],
-                    "status": instance.status
+                    "status": instance.status,
+                    "qtime": instance.question_time,
+                    "pqtime": instance.pre_question_time,
+                    "mplayers": instance.max_players
+
                 }
                 for performance in instance.performances:
                     returnvalue["players"].append(performance.player.username)
