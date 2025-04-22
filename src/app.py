@@ -442,13 +442,15 @@ def get_my_quizzes():
             }
 
             for question in quiz.questions:
+                sorted_answers = sorted(question.answers, key=lambda a: a.a_id)
+
                 answers = [
                     {'answer_id': answer.a_id, 'answer_text': answer.a_ans}
-                    for answer in question.answers
+                    for answer in sorted_answers
                 ]
 
                 correct_answer = next(
-                    (answer.a_ans for answer in question.answers if answer.a_correct), None
+                    (answer.a_ans for answer in sorted_answers if answer.a_correct), None
                 )
 
                 question_data = {
@@ -953,16 +955,19 @@ def create_instance():
         }
 
         for question in quiz.questions:
-            answers = [answer.a_ans for answer in question.answers]
+            answers = [answer.a_ans for answer in sorted(question.answers, key=lambda a: a.a_id)]
             correct_answer = next(
                 (answer.a_ans for answer in question.answers if answer.a_correct),
                 None
             )
+            correct_answer_index = answers.index(correct_answer)
+
             quiz_data['questions'].append({
                 'text': question.q_ques,
                 'id': question.qu_id,
                 'answers': answers,
-                'correctAnswer': correct_answer
+                'correctAnswer': correct_answer,
+                'correctAnswerIndex': correct_answer_index  # <-- add this
             })
 
         new_instance = Instance(
