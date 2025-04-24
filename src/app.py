@@ -1331,10 +1331,7 @@ def update_quiz():
             return jsonify({"message": "Quiz not found"}), 404
 
         is_owner = quiz.u_id == user.user_id
-
-        # Check if user is a collaborator on this quiz
         is_collaborator = db.session.query(Collaborator).filter_by(qz_id=quiz_id, u_id=user.user_id).first() is not None
-
 
         if not (is_owner or is_collaborator):
             print("❌ Unauthorized: not owner or collaborator")
@@ -1343,6 +1340,10 @@ def update_quiz():
         print(f"✅ Updating quiz: {quiz.qz_id} | Title: {quiz_name} | Public: {is_public}")
         quiz.q_name = quiz_name
         quiz.public = is_public
+
+        # Track new ID generators once
+        next_question_id = (db.session.query(func.max(Question.qu_id)).scalar() or 0) + 1
+        next_answer_id = (db.session.query(func.max(Answer.a_id)).scalar() or 0) + 1
 
         for i, q_data in enumerate(questions):
             print(f"\n--- Processing Question {i + 1} ---")
@@ -1374,38 +1375,41 @@ def update_quiz():
 
             else:  # New question
                 print("➕ Creating new question")
-                new_question_id = get_next_question_id()
+                new_question_id = next_question_id
+                next_question_id += 1
                 print(f"🆕 Assigned Question ID: {new_question_id}")
 
                 new_question = Question(
                     qu_id=new_question_id,
                     q_ques=q_data['question_text'],
                     qz_id=quiz.qz_id,
-                    u_id=quiz.u_id,  # ✅ This must match quizzes.u_id (not just user.user_id directly)
+                    u_id=quiz.u_id
                 )
                 db.session.add(new_question)
 
-                next_answer_id = get_next_answer_id()
-
                 for a_data in q_data['answers']:
                     is_correct = a_data['answer_id'] == q_data['correct_answer_id']
-
                     new_answer = Answer(
                         a_id=next_answer_id,
                         a_ans=a_data['answer_text'],
                         a_correct=is_correct,
                         qu_id=new_question_id,
                         qz_id=quiz.qz_id,
-                        u_id=quiz.u_id  # ✅ must match question.u_id
+                        u_id=quiz.u_id
                     )
                     db.session.add(new_answer)
-                    print(
-                        f"🆕 Adding answer ID {next_answer_id} | Correct: {is_correct} | Text: {a_data['answer_text']}")
+                    print(f"🆕 Adding answer ID {next_answer_id} | Correct: {is_correct} | Text: {a_data['answer_text']}")
                     next_answer_id += 1
 
         db.session.commit()
         print("✅ Quiz update committed successfully.")
         return jsonify({"message": "Quiz updated successfully"}), 200
+
+    except Exception as e:
+        print(f"❌ Error during update_quiz: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Failed to update quiz"}), 500
+
 
     except Exception as e:
         print(f"❌ Error during update_quiz: {e}")
