@@ -145,6 +145,30 @@ export default function Host() {
       }
         }
 
+    useEffect(() => {
+        const handleBeforeUnload = (e) => {
+          e.preventDefault();
+          e.returnValue = '';
+
+          const makeApiCall = async () => {
+            const session_id = getCookieValue("session_id");
+              if (!session_id) return;
+              try {
+                  const response = await axios.delete(`/api/remove_instance?session_id=${session_id}&instance_id=${code}`);
+              } catch (error){
+                  console.error("Error removing instance:", error);
+              }
+          };
+
+          makeApiCall();
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        return () => {
+          window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+      }, []);
 
     const fetchUsername = async () => {
       const session_id = getCookieValue("session_id");

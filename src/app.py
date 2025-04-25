@@ -1029,6 +1029,55 @@ def add_player():
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "failed to add player"}), 500  # Return error response
 
+# Route to remove a player from a quiz instance
+@app.route('/api/remove_player', methods=['DELETE'])
+def remove_player():
+    try:
+        sessionid = request.args.get("session_id")
+        qiid = request.args.get("instance_id")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        instance = Instance.query.filter_by(q_i_id = qiid).first()
+        if not instance:
+            return jsonify({"message": "quiz instance doesnt exist"}), 500  # Return error response
+        performance = Performance.query.filter_by(u_id = user.user_id, q_i_id = qiid).first()
+        if not performance:
+            return jsonify({"message": "performance doesnt exist"}), 404 # Return success response
+
+        db.session.delete(performance)
+        db.session.commit()
+
+        return jsonify({"message": "Player removed successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error removing player: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to remove player"}), 500  # Return error response
+
+# Route to remove a quiz instance
+@app.route('/api/remove_instance', methods=['DELETE'])
+def remove_instance():
+    try:
+        sessionid = request.args.get("session_id")
+        qiid = request.args.get("instance_id")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        instance = Instance.query.filter_by(q_i_id = qiid, host_id = user.user_id).first()
+        if not instance:
+            return jsonify({"message": "instance doesnt exist"}), 404 # Return success response
+        for performance in instance.performances:
+            db.session.delete(performance)
+        db.session.delete(instance)
+        db.session.commit()
+        return jsonify({"message": "instance removed successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error removing instance: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to remove instance"}), 500  # Return error response
+
 # Route to alter a quiz instance's settings
 @app.route('/api/instance_settings', methods=['POST'])
 def instance_settings():
