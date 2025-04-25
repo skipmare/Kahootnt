@@ -208,7 +208,13 @@ export function Login() {
 
     const nameInputRef = React.useRef();
     const passwordInputRef = React.useRef();
+    React.useEffect(() => {
+      document.body.classList.add('no-scroll');
 
+      return () => {
+        document.body.classList.remove('no-scroll');
+      };
+    }, []);
     const handleLogin = async () => {
         let result = await makeSession({ identifier: nameormail, password });
         if (result === "success") {
@@ -268,6 +274,14 @@ export function Signup() {
     const emailRef = React.useRef();
     const passwordRef = React.useRef();
     const confirmRef = React.useRef();
+    React.useEffect(() => {
+      document.body.classList.add('no-scroll');
+
+      return () => {
+        document.body.classList.remove('no-scroll');
+      };
+    }, []);
+
 
     const handleSignup = async () => {
         if (name.length < 4) {
@@ -327,6 +341,7 @@ export function Signup() {
             }
         }
     };
+
 
     const logurl = `/login${url}`;
 

@@ -19,13 +19,6 @@ body, html {
   width: 100%;
 }
 
-.content-container {
-  position: relative;
-  z-index: 10;
-  width: 100%;
-  height: 100%;
-}
-
 .area {
   position: fixed;
   top: 0;
@@ -160,7 +153,11 @@ body, html {
   justify-content: center;
   align-items: center;
   padding: 1rem;
+  padding-top: 120px; /* makes space for the header */
+  box-sizing: border-box;
 }
+
+
 
 .auth-section {
   max-width: 500px;
@@ -335,3 +332,7 @@ body, html {
   }
 }
 
+.no-scroll {
+  overflow: hidden;
+  height: 100vh;
+}
