@@ -27,7 +27,7 @@ function Home() {
             <Header />
             <h1>Welcome to Kahootn't!</h1>
             <div className={styles["button-container"]}>
-                <Link to="/manager"><button className={styles.button}>manage your quizzes</button></Link>
+                <Link to="/my-quizzes"><button className={styles.button}>manage your quizzes</button></Link>
                 <button className={styles.button} onClick={handleJoin}>join a quiz</button>
                 <Link to="/browse"><button className={styles.button}>browse quizzes</button></Link>
             </div>

@@ -371,7 +371,32 @@ if (collaborators?.length && currentUser) {
             <>
               {/* Your Own Quizzes */}
               <div className="quiz-card">
-                <h2>My Quizzes</h2>
+                <div style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center", /* better than flex-start */
+                  paddingRight: "10px",
+                  marginBottom: "1rem",
+                  position: "relative"
+                }}>
+                  <h2 style={{margin: 0}}>My Quizzes</h2>
+
+                  {/* Tooltip container */}
+                  <div className="tooltip-container">
+                    <button
+                        onClick={() => navigate("/create-quiz")}
+                        className="create-quiz-button"
+                        style={{
+                          marginTop: "2px", /* slight downward nudge for perfect centering */
+                        }}
+                    >
+                      +
+                    </button>
+                    <span className="tooltip-text">Create New Quiz</span>
+                  </div>
+                </div>
+
+
                 <input
                     type="text"
                     placeholder="Search quizzes by name..."
@@ -435,15 +460,15 @@ if (collaborators?.length && currentUser) {
                     )}
                   </div>
                 </div>
-                </div>
+              </div>
 
-                {/* Collaborator Quizzes (if any) */}
-                {collaboratingQuizzes.length > 0 && (
-                    <div className="quiz-card">
-                      <h2>Collaborating On</h2>
-                      <div className="quiz-list">
-                        {collaboratingQuizzes.map((quiz) => (
-                            <div className="quiz-item" key={quiz.id}>
+              {/* Collaborator Quizzes (if any) */}
+              {collaboratingQuizzes.length > 0 && (
+                  <div className="quiz-card">
+                    <h2>Collaborating On</h2>
+                    <div className="quiz-list">
+                      {collaboratingQuizzes.map((quiz) => (
+                          <div className="quiz-item" key={quiz.id}>
                             <span className="quiz-name">
   {quiz.name}
                               {quiz.isCollaborator && (
@@ -755,7 +780,7 @@ if (collaborators?.length && currentUser) {
                 setEditingQuizData(null);
 
               } else {
-                navigate("/manager");
+                navigate("/home");
               }
             }}
             className="go-back-btn"

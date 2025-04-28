@@ -196,13 +196,13 @@ const getCounterClass = (current, max) =>
         <Header />
       </div>
       <div className="quiz-card">
-        {!showForm && (
+        {showForm && (
           <button onClick={createNewQuiz} className="create-quiz-btn">
             Create New Quiz
           </button>
         )}
 
-        {showForm && (
+        {!showForm && (
 
               <div className="quiz-form-animate">
               <h2 className="quiz-title">Create a Quiz</h2>
@@ -332,7 +332,7 @@ const getCounterClass = (current, max) =>
               </div>
         )}
       </div>
-      <button onClick={() => navigate("/manager")} className="go-back-btn">
+      <button onClick={() => navigate("/my-quizzes")} className="go-back-btn">
         ⬅ Go Back
       </button>
 

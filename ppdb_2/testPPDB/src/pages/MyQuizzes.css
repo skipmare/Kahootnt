@@ -29,6 +29,58 @@
   font-size: 1.1em;
   white-space: nowrap;
 }
+.create-quiz-button {
+  background: linear-gradient(135deg, #28a745, #218838);
+  color: white;
+  font-size: 16px; /* upgraded + symbol size */
+  font-weight: bold;
+  border: none;
+  border-radius: 8px; /* slightly smoother corners */
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s ease; /* smoother animation */
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.create-quiz-button:hover {
+  transform: translateY(-2px) scale(1.1); /* slight lift and scale */
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(135deg, #30c850, #219d38); /* greener on hover */
+}
+.tooltip-container {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip-text {
+  visibility: hidden;
+  width: 140px;
+  background: rgba(50, 50, 50, 0.85);
+  color: #fff;
+  text-align: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  position: absolute;
+  z-index: 1;
+  top: 110%;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tooltip-container:hover .tooltip-text {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(5px);
+}
+
 
 .quiz-badges {
   display: flex;
