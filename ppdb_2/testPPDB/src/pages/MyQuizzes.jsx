@@ -413,20 +413,20 @@ if (collaborators?.length && currentUser) {
                                 <span className="quiz-name">{quiz.name}</span>
                                 <div className="quiz-badges">
                                   {quiz.isCollaborator && <span className="badge-collab">Collab</span>}
+                                  <span
+                                      className="quiz-visibility-badge"
+                                      style={{
+                                        color: quiz.isPublic ? "#646cff" : "#ff4747",
+                                        background: quiz.isPublic
+                                            ? "rgba(100, 108, 255, 0.1)"
+                                            : "rgba(255, 71, 71, 0.1)",
+                                      }}
+                                  >
+      {quiz.isPublic ? "Public" : "Private"}
+    </span>
                                 </div>
-
-                                <span
-                                    className="quiz-visibility-badge"
-                                    style={{
-                                      color: quiz.isPublic ? "#646cff" : "#ff4747",
-                                      background: quiz.isPublic
-                                          ? "rgba(100, 108, 255, 0.1)"
-                                          : "rgba(255, 71, 71, 0.1)",
-                                    }}
-                                >
-    {quiz.isPublic ? "Public" : "Private"}
-  </span>
                               </div>
+
 
                               <div className="quiz-actions">
                                 <button

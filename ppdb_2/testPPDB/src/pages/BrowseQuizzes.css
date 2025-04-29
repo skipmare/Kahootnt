@@ -170,3 +170,17 @@
   box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);  /* Enhanced shadow on hover */
 }
 
+.question-scroll-container {
+  max-height: 550px;  /* Match quiz-list-container */
+  overflow-y: auto;
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(4px);
+  padding: 1rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.question-scroll-container:hover {
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+}

@@ -94,35 +94,39 @@ const BrowseQuizzes = () => {
         <div className="quiz-card">
           <h2>{selectedQuiz.name}</h2>
           <p className="quiz-creator">Created by {selectedQuiz.creator || "idk"}</p>
+            <div className="question-scroll-container">
+
           <div className="questions">
             {selectedQuiz.questions.map((question, index) => (
-                <div key={index} className="question-block">
-                  <div className="question-title">
-                    <h3>Question {index + 1}: {question.text}</h3>
-                  </div>
-                  <ul className="answer-list">
-                    {question.answers.map((answer, i) => (
-                        <li key={i} className="answer-item">{answer}</li>
-                    ))}
-                  </ul>
-                  <p><strong>Correct Answer:</strong> {question.correctAnswer}</p>
+                <div className="question-block" key={index}>
+                    <div className="question-title">
+                        <h3>Question {index + 1}: {question.text}</h3>
+                    </div>
+                    <ul className="answer-list">
+                        {question.answers.map((answer, i) => (
+                            <li key={i} className="answer-item">{answer}</li>
+                        ))}
+                    </ul>
+                    <p className="correct-answer">Correct Answer: {question.correctAnswer}</p>
                 </div>
+
             ))}
           </div>
+            </div>
 
 
-          {/* Go Back Button */}
-          <button onClick={handleGoBack} className="go-back-btn">
-            ⬅ Go Back
-          </button>
+            {/* Go Back Button */}
+            <button onClick={handleGoBack} className="go-back-btn">
+                ⬅ Go Back
+            </button>
         </div>
       ) : (
           // Display the quiz list
           <div className="quiz-card">
-            <h2>Browse Quizzes</h2>
+              <h2>Browse Quizzes</h2>
 
-            {/* Search Bar */}
-            <input
+              {/* Search Bar */}
+              <input
                 type="text"
                 placeholder="Search quizzes by name..."
                 value={searchQuery}

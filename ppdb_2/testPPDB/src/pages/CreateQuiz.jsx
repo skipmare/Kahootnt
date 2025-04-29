@@ -239,6 +239,7 @@ const getCounterClass = (current, max) =>
                 Public
               </span>
               </div>
+<div className="question-scroll-container">
 
               {questions.map((q, qIndex) => (
                   <QuestionInput
@@ -251,6 +252,7 @@ const getCounterClass = (current, max) =>
                       removeQuestion={removeQuestion} // Pass the remove function
                   />
               ))}
+                </div>
               <button onClick={addQuestion} className="add-question-btn">
                 + Add Question
               </button>
