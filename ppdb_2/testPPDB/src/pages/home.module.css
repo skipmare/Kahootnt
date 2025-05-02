@@ -61,3 +61,23 @@
 .popup .join-button:hover {
   background-color: #45a049;
 }
+
+/* Hide all buttons by default on smaller screens */
+@media (max-width: 768px) {
+    .manageButton,
+    .browseButton {
+        display: none; /* Hide these buttons on small screens */
+    }
+  .popup {
+    width: 80vw;
+    margin: 0 auto;
+  }
+}
+
+/* Show all buttons on larger screens */
+@media (min-width: 769px) {
+    .manageButton,
+    .browseButton {
+        display: inline-block; /* Show these buttons on larger screens */
+    }
+}

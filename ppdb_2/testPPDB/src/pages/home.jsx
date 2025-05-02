@@ -27,10 +27,15 @@ function Home() {
             <Header />
             <h1>Welcome to Kahootn't!</h1>
             <div className={styles["button-container"]}>
-                <Link to="/my-quizzes"><button className={styles.button}>manage your quizzes</button></Link>
-                <button className={styles.button} onClick={handleJoin}>join a quiz</button>
-                <Link to="/browse"><button className={styles.button}>browse quizzes</button></Link>
+            <Link to="/my-quizzes">
+                <button className={`${styles.button} ${styles.manageButton}`}>manage your quizzes</button>
+            </Link>
+            <button className={`${styles.button} ${styles.joinButton}`} onClick={handleJoin}>join a quiz</button>
+            <Link to="/browse">
+                <button className={`${styles.button} ${styles.browseButton}`}>browse quizzes</button>
+            </Link>
             </div>
+
             {showJoinMenu && (
                 <div className={styles.popup}>
                     <TextBox query="code" text={joincode} setText={setJoincode} placeholder="code" />
@@ -40,7 +45,6 @@ function Home() {
                     </p>
                 </div>
             )}
-            <p>Go to <Link to="/links">the links page</Link></p>
         </div>
     );
 }
