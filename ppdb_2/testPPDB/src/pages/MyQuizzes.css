@@ -1,4 +1,9 @@
 /* ========= QUIZ LIST ========= */
+.quiz-container {
+  max-width: 80vw;
+  max-height: 80vh;
+}
+
 .quiz-list {
   margin-top: 1rem;
   display: flex;
@@ -19,9 +24,8 @@
 
 .quiz-info {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .quiz-name {
@@ -85,11 +89,13 @@
 .quiz-badges {
   display: flex;
   align-items: center;
+  margin-top: 0.5rem;
+  margin-left: 0;
   gap: 8px;
-  margin-left: 8px;
 }
 .quiz-card {
   animation: popIn 0.3s ease;
+  min-width: 700px;
 }
 
 .quiz-actions button {
@@ -217,6 +223,51 @@
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(10px);
   transition: 0.3s;
+}
+
+.submit-btn:disabled {
+  background-color: grey;
+  color: black;
+  cursor: not-allowed;
+}
+
+.submit-btn:hover:disabled:hover {
+  transform: none;
+  background-color: grey;
+  color: black;
+  border-color: grey;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.add-question-btn:disabled {
+  background-color: grey;
+  color: black;
+  cursor: not-allowed;
+}
+
+.add-question-btn:hover:disabled:hover {
+  transform: none;
+  background-color: grey;
+  color: black;
+  border-color: grey;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.remove-question-btn:disabled {
+  background-color: grey;
+  color: black;
+  cursor: not-allowed;
+}
+
+.remove-question-btn:hover:disabled:hover {
+  transform: none;
+  background-color: grey;
+  color: black;
+  border-color: grey;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 /* ========== COLLABORATOR PANEL ========== */

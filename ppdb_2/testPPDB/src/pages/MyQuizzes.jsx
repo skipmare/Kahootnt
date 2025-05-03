@@ -429,20 +429,6 @@ if (collaborators?.length && currentUser) {
 
 
                               <div className="quiz-actions">
-                                <button
-                                    className="start-btn"
-                                    onClick={() =>
-                                        handleStartQuiz(random.int(10000000, 99999999), quiz.id)
-                                    }
-                                >
-                                  🚀 Start
-                                </button>
-                                <button
-                                    className="edit-btn"
-                                    onClick={() => handleEdit(quiz.id)}
-                                >
-                                  ✏️ Edit
-                                </button>
                                 {!quiz.isCollaborator && (
                                     <button
                                         className="delete-btn"
@@ -451,6 +437,20 @@ if (collaborators?.length && currentUser) {
                                       🗑️ Delete
                                     </button>
                                 )}
+                                <button
+                                    className="edit-btn"
+                                    onClick={() => handleEdit(quiz.id)}
+                                >
+                                  ✏️ Edit
+                                </button>
+                                <button
+                                    className="start-btn"
+                                    onClick={() =>
+                                        handleStartQuiz(random.int(10000000, 99999999), quiz.id)
+                                    }
+                                >
+                                  🚀 Start
+                                </button>
 
                               </div>
                             </div>
@@ -480,18 +480,18 @@ if (collaborators?.length && currentUser) {
 
                               <div className="quiz-actions">
                                 <button
+                                    className="edit-btn"
+                                    onClick={() => handleEdit(quiz.id)}
+                                >
+                                  ✏️ Edit
+                                </button>
+                                <button
                                     className="start-btn"
                                     onClick={() =>
                                         handleStartQuiz(random.int(10000000, 99999999))
                                     }
                                 >
                                   🚀 Start
-                                </button>
-                                <button
-                                    className="edit-btn"
-                                    onClick={() => handleEdit(quiz.id)}
-                                >
-                                  ✏️ Edit
                                 </button>
                                 {/* No delete for collaborators */}
                               </div>
