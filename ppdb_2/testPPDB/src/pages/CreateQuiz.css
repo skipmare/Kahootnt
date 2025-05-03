@@ -154,12 +154,6 @@
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.correct-answer:hover {
-  transform: scale(1.03);
-  box-shadow: 0 4px 12px rgba(79, 255, 157, 0.45);
-}
-
-
 /* Option Layout */
 .option-row {
   display: flex;
