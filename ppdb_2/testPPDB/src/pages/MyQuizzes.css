@@ -209,6 +209,7 @@
   max-width: 1200px;
   width: 100%;
   margin: 2rem auto;
+  max-height: 80vh;
 }
 
 /* Shared between quiz editor and collaborators */
@@ -223,6 +224,20 @@
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(10px);
   transition: 0.3s;
+  max-height: 70vh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.quiz-edit-panel::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.collaborator-panel::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .submit-btn:disabled {
