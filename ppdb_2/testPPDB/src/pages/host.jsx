@@ -6,6 +6,10 @@ import Header from './Header.jsx';
 import Leaderboard from "./leaderboard.jsx";
 import Endboard from "./endboard.jsx";
 import "./host.css"
+import TriangleIcon from '../assets/triangle.svg?react';
+import SquareIcon from '../assets/square.svg?react';
+import CircleIcon from '../assets/circle.svg?react';
+import PentagonIcon from '../assets/pentagon.svg?react';
 
 export default function Host() {
   const { code } = useParams();
@@ -361,9 +365,15 @@ const Spacer = ({ height = '50px' }) => (
                         marginRight: 20,
                         color: 'white',
                         fontSize: '2rem',
-                        fontWeight: 'bold'
+                        fontWeight: 'bold',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                         }}
-                        >{answer1}</button>
+                        >
+                        <img src={TriangleIcon} style={{ width: '25%', height: '25%' }} />
+                        {answer1}
+                    </button>
                     <button style={{
                         width: window.innerWidth/2,
                         height: window.innerHeight/3,
@@ -371,9 +381,15 @@ const Spacer = ({ height = '50px' }) => (
                         marginLeft: 20,
                         color: 'white',
                         fontSize: '2rem',
-                        fontWeight: 'bold'
+                        fontWeight: 'bold',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                         }}
-                        >{answer2}</button>
+                        >
+                        <img src={SquareIcon} style={{ width: '25%', height: '25%' }} />
+                        {answer2}
+                    </button>
                 </div>
                 <div style={{
                     display: 'flex',
@@ -388,9 +404,15 @@ const Spacer = ({ height = '50px' }) => (
                         marginRight: 20,
                         color: 'white',
                         fontWeight: 'bold',
-                        fontSize: '2rem'
+                        fontSize: '2rem',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                         }}
-                        >{answer3}</button>
+                        >
+                        <img src={PentagonIcon} style={{ width: '25%', height: '25%' }} />
+                        {answer3}
+                    </button>
                     <button style={{
                         width: window.innerWidth/2,
                         height: window.innerHeight/3,
@@ -398,9 +420,15 @@ const Spacer = ({ height = '50px' }) => (
                         marginLeft: 20,
                         color: 'white',
                         fontWeight: 'bold',
-                        fontSize: '2rem'
+                        fontSize: '2rem',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                         }}
-                        >{answer4}</button>
+                        >
+                        <img src={CircleIcon} style={{ width: '25%', height: '25%' }} />
+                        {answer4}
+                    </button>
                 </div>
                 <p>{timeLeft} seconds left
                 <button style={{marginLeft: 20}} onClick={()=>{statusFunc(true)}}>skip timer</button></p>

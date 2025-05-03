@@ -2,7 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {Link, useParams} from 'react-router-dom';
 import Header from './Header.jsx';
 import axios from "axios";
-
+import TriangleIcon from '../assets/triangle.svg?react';
+import SquareIcon from '../assets/square.svg?react';
+import CircleIcon from '../assets/circle.svg?react';
+import PentagonIcon from '../assets/pentagon.svg?react';
 
 export default function Join() {
     const { code } = useParams();
@@ -33,16 +36,16 @@ export default function Join() {
           setSelected("")
       }
       else if (answer === 0) {
-          setSelected("You've selected answer A")
+          setSelected("You've selected red")
       }
       else if (answer === 1) {
-          setSelected("You've selected answer B")
+          setSelected("You've selected blue")
       }
       else if (answer === 2) {
-          setSelected("You've selected answer C")
+          setSelected("You've selected green")
       }
       else if (answer === 3) {
-          setSelected("You've selected answer D")
+          setSelected("You've selected yellow")
       }
   }
   const selectAnswer =async(answer) => {
@@ -229,21 +232,25 @@ export default function Join() {
                         height: window.innerHeight/3,
                         backgroundColor: 'red',
                         marginRight: 20,
-                        color: 'white',
-                        fontSize: '2rem',
-                        fontWeight: 'bold'
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                         }}
-                        onClick={()=>{selectAnswer(0)}}>A</button>
+                        onClick={()=>{selectAnswer(0)}}>
+                            <img src={TriangleIcon} style={{ width: '50%', height: '50%' }} />
+                        </button>
                     <button style={{
                         width: window.innerWidth/2-40,
                         height: window.innerHeight/3,
                         backgroundColor: 'blue',
                         marginLeft: 20,
-                        color: 'white',
-                        fontSize: '2rem',
-                        fontWeight: 'bold'
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                         }}
-                        onClick={()=>{selectAnswer(1)}}>B</button>
+                        onClick={()=>{selectAnswer(1)}}>
+                            <img src={SquareIcon} style={{ width: '50%', height: '50%' }} />
+                        </button>
                 </div>
                 <div style={{
                     display: 'flex',
@@ -258,21 +265,25 @@ export default function Join() {
                         height: window.innerHeight/3,
                         backgroundColor: 'green',
                         marginRight: 20,
-                        color: 'white',
-                        fontWeight: 'bold',
-                        fontSize: '2rem'
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                         }}
-                        onClick={()=>{selectAnswer(2)}}>C</button>
+                        onClick={()=>{selectAnswer(2)}}>
+                            <img src={PentagonIcon} style={{ width: '50%', height: '50%' }} />
+                        </button>
                     <button style={{
                         width: window.innerWidth/2-40,
                         height: window.innerHeight/3,
                         backgroundColor: 'goldenRod',
                         marginLeft: 20,
-                        color: 'white',
-                        fontWeight: 'bold',
-                        fontSize: '2rem'
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                         }}
-                        onClick={()=>{selectAnswer(3)}}>D</button>
+                        onClick={()=>{selectAnswer(3)}}>
+                            <img src={CircleIcon} style={{ width: '50%', height: '50%' }} />
+                        </button>
                 </div>
                 <p style={{padding: 3, margin: 0}}>{selected}</p>
             </div>

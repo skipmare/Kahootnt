@@ -2,6 +2,10 @@ import React, { useEffect, useState } from "react";
 import { Chart } from "react-google-charts";
 import Header from "./Header";
 import "./leaderboard.css";
+import TriangleIcon from '../assets/triangle.svg?react';
+import SquareIcon from '../assets/square.svg?react';
+import CircleIcon from '../assets/circle.svg?react';
+import PentagonIcon from '../assets/pentagon.svg?react';
 
 const players = [
   { name: "Alice", score: 95 },
@@ -31,6 +35,7 @@ const chartOptions = {
   backgroundColor: "transparent",
   legend: { position: "none" },
   hAxis: {
+    textPosition: 'none',
     textStyle: {
       bold: true,
       fontSize: 16,
@@ -67,6 +72,13 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
     B: "blue",
     C: "green",
     D: "goldenRod",
+  };
+
+  const iconMapping = {
+    A: TriangleIcon,
+    B: SquareIcon,
+    C: PentagonIcon,
+    D: CircleIcon
   };
 
   useEffect(() => {
@@ -123,6 +135,24 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
             data={answerStats}
             options={chartOptions}
           />
+          <div style={{
+              display: 'flex',
+              justifyContent: 'space-evenly',
+              alignItems: 'center',
+              width: '71.8%',
+              marginTop: '-70px',
+              padding: '0 14%'
+             }}>
+            {Object.entries(iconMapping).map(([key, iconUrl]) => (
+              <div key={key} style={{ textAlign: 'center' }}>
+                <img
+                  src={iconUrl}
+                  alt={`${key} icon`}
+                  style={{ width: '40px', height: '40px' }}
+                />
+              </div>
+            ))}
+          </div>
           <h2 className={"correct-answer-title"} style={{marginTop: 0}}>Correct Answer: {correctAnswer}</h2>
         </div>
       </div>
