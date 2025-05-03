@@ -557,8 +557,9 @@ if (collaborators?.length && currentUser) {
               Public
             </span>
                 </div>
-
+                <div className="question-scroller">
                 {editingQuizData.questions.map((q, qIndex) => (
+
                     <div key={qIndex} className="question-block">
                       <div className="input-wrapper" style={{marginBottom: "1rem"}}>
   <textarea
@@ -613,8 +614,9 @@ if (collaborators?.length && currentUser) {
                         Remove
                       </button>
                     </div>
-                ))}
 
+                ))}
+                </div>
                 <button onClick={handleAddQuestion} className="add-question-btn" disabled={isDisabled}>
                   + Add Question
                 </button>

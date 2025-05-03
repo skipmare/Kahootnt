@@ -191,11 +191,11 @@ const getCounterClass = (current, max) =>
   };
 
   return (
-    <div className="quiz-container">
+    <div className="create-quiz-container">
       <div className="headwrapper">
         <Header />
       </div>
-      <div className="quiz-card">
+      <div className="create-quiz-card">
         {showForm && (
           <button onClick={createNewQuiz} className="create-quiz-btn">
             Create New Quiz
@@ -239,7 +239,7 @@ const getCounterClass = (current, max) =>
                 Public
               </span>
               </div>
-<div className="question-scroll-container">
+<div className="create-question-scroll-container">
 
               {questions.map((q, qIndex) => (
                   <QuestionInput
@@ -256,7 +256,7 @@ const getCounterClass = (current, max) =>
               <button onClick={addQuestion} className="add-question-btn">
                 + Add Question
               </button>
-              <div className="collaborator-panel" style={{marginTop: "2rem"}}>
+              <div className="collaborator-panel" style={{marginTop: "0.5rem"}}>
                 <h4>Add Collaborators</h4>
                 <input
                     type="text"
