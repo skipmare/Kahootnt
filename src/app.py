@@ -530,15 +530,15 @@ def get_user_settings(u_id="test_user"):
 @app.route('/api/get_statistics', methods=['GET'])
 def get_statistics():
     try:
-        session_id = request.args.get('session_id')
-        if not session_id:
-            return jsonify({"message": "Session ID is missing"}), 400
+        username = request.args.get('username')
+        if not username:
+            return jsonify({"message": "Username is missing"}), 400
 
-        # Find the user by session_id
-        user = User.query.filter_by(session_id=session_id).first()
+        # Find the user by username
+        user = User.query.filter_by(username=username).first()
 
         if not user:
-            return jsonify({"message": "Invalid session ID"}), 404
+            return jsonify({"message": "Invalid username"}), 404
 
         # Query statistics using the user's user_id, not username
         statistics = Statistics.query.filter_by(u_id=user.user_id).first()

@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import Header from "./Header";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import {useNavigate, useParams} from "react-router-dom";
 import styles from "./Profile.module.css";
 
 export default function Profile() {
@@ -13,6 +13,8 @@ export default function Profile() {
       const [usernameError, setUsernameError] = React.useState("");
       const navigate = useNavigate();
       const [keepQuizzes, setKeepQuizzes] = React.useState(false);  // state to track the checkbox
+      const {username} = useParams();
+      const [ownProfile, setOwnProfile] = React.useState(false);
 
       const [userStats, setUserStats] = React.useState({
           username: "",
@@ -39,15 +41,40 @@ export default function Profile() {
       ?.split("=")[1];
   };
 
+    useEffect(() => {
+    // redirect to profile page if no username is provided
+    const performRedirect = async () => {
+      if (!username) {
+        const session_id = getCookieValue("session_id");
+        if (!session_id) {
+          navigate('/login');
+          return;
+        }
+        try {
+          const user_response = await axios.get(`/api/get_user?session_id=${session_id}`);
+          if (user_response.status === 200) {
+            navigate('/profile/' + user_response.data.username, { replace: true });
+          }
+        } catch (error) {
+          console.error("Error fetching user data for redirect:", error);
+        }
+      }
+    };
+    performRedirect();
+  }, [navigate, username]); // Rerun if navigate function changes or if username param changes
+
+
+
       useEffect(() => {
         // Fetch user data from the backend
         const fetchUserData = async () => {
 
          const session_id = getCookieValue("session_id");
          if (!session_id) return;
+          if (!username) return;
 
          try {
-            const response = await axios.get(`/api/get_statistics?session_id=${session_id}`);
+            const response = await axios.get(`/api/get_statistics?username=${username}`);
             const data = response.data;
             const response2 = await axios.get(`/api/get_user?session_id=${session_id}`);
             const data2 = response2.data;
@@ -69,6 +96,8 @@ export default function Profile() {
                   confirmPassword: ""
                 });
 
+              setOwnProfile(data2.username === username);
+
             } else {
               console.error("Failed to fetch user data:", data.message);
             }
@@ -78,7 +107,7 @@ export default function Profile() {
         };
 
         fetchUserData();
-      }, []);
+      }, [username]);
 
       const handleDeleteAccount = () => {
         setShowDeleteConfirmation(true);
@@ -325,130 +354,135 @@ export default function Profile() {
     <Header />
 
     <main className={styles["profile-container"]}>
-      <h1 className={styles["profile-heading"]}>Hello {userStats.username}!</h1>
-
+      {ownProfile ? (
+        <h1 className={styles["profile-heading"]}>Hello {username}!</h1>
+      ) : (
+        <h1 className={styles["profile-heading"]}>{username}'s profile!</h1>
+      )}
       <div className={styles["boxes-container"]}>
-        <div className={styles["settings-box"]}>
-          <h2>Settings</h2>
+        {ownProfile? (
+          <div className={styles["settings-box"]}>
+            <h2>Settings</h2>
 
-          <div className={styles["settings-list"]}>
-            {/* Username */}
-            <div className={styles["settings-item"]}>
-              <span className={styles["settings-label"]}>Username</span>
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={editableInfo.username}
-                  onChange={(e) => handleInputChange("username", e.target.value)}
-                  className={styles["settings-value"]}
-                />
-              ) : (
-                <span className={styles["settings-value"]}>{userStats.username}</span>
-              )}
-            </div>
-            {isEditing && usernameError && (
-              <div className={styles["settings-item"]} style={{ color: "red" }}>
-                {usernameError}
-              </div>
-            )}
-
-            {/* Email */}
-            <div className={styles["settings-item"]}>
-              <span className={styles["settings-label"]}>Email</span>
-              {isEditing ? (
-                <input
-                  type="email"
-                  value={editableInfo.email}
-                  onChange={(e) => handleInputChange("email", e.target.value)}
-                  className={styles["settings-value"]}
-                />
-              ) : (
-                <span className={styles["settings-value"]}>{userStats.email}</span>
-              )}
-            </div>
-            {isEditing && emailError && (
-              <div className={styles["settings-item"]} style={{ color: "red" }}>
-                {emailError}
-              </div>
-            )}
-
-            {/* Current Password */}
-            <div className={styles["settings-item"]}>
-              <span className={styles["settings-label"]}>Password</span>
-              {isEditing ? (
-                <input
-                  type="password"
-                  value={editableInfo.currentPassword}
-                  onChange={(e) => handleInputChange("currentPassword", e.target.value)}
-                  placeholder="Enter current password"
-                  className={styles["settings-value"]}
-                />
-              ) : (
-                <span className={styles["settings-value"]}>●●●●●●●●●●●●●●●</span>
-              )}
-            </div>
-
-              {/* New Password */}
-            {isEditing && (
+            <div className={styles["settings-list"]}>
+              {/* Username */}
               <div className={styles["settings-item"]}>
-                <span className={styles["settings-label"]}>New Password</span>
-                <input
-                  type="password"
-                  value={editableInfo.password}
-                  onChange={(e) => handleInputChange("password", e.target.value)}
-                  placeholder="New password"
-                  className={styles["settings-value"]}
-                />
+                <span className={styles["settings-label"]}>Username</span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={editableInfo.username}
+                    onChange={(e) => handleInputChange("username", e.target.value)}
+                    className={styles["settings-value"]}
+                  />
+                ) : (
+                  <span className={styles["settings-value"]}>{userStats.username}</span>
+                )}
               </div>
-            )}
+              {isEditing && usernameError && (
+                <div className={styles["settings-item"]} style={{ color: "red" }}>
+                  {usernameError}
+                </div>
+              )}
 
-
-            {/* Confirm Password */}
-            {isEditing && (
+              {/* Email */}
               <div className={styles["settings-item"]}>
-                <span className={styles["settings-label"]}>Confirm New Password</span>
-                <input
-                  type="password"
-                  value={editableInfo.confirmPassword}
-                  onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
-                  placeholder="Confirm new password"
-                  className={styles["settings-value"]}
-                />
+                <span className={styles["settings-label"]}>Email</span>
+                {isEditing ? (
+                  <input
+                    type="email"
+                    value={editableInfo.email}
+                    onChange={(e) => handleInputChange("email", e.target.value)}
+                    className={styles["settings-value"]}
+                  />
+                ) : (
+                  <span className={styles["settings-value"]}>{userStats.email}</span>
+                )}
               </div>
-            )}
+              {isEditing && emailError && (
+                <div className={styles["settings-item"]} style={{ color: "red" }}>
+                  {emailError}
+                </div>
+              )}
 
-            {/* Password Error */}
-            {isEditing && passwordError && (
-              <div className={styles["settings-item"]} style={{ color: "red" }}>
-                {passwordError}
+              {/* Current Password */}
+              <div className={styles["settings-item"]}>
+                <span className={styles["settings-label"]}>Password</span>
+                {isEditing ? (
+                  <input
+                    type="password"
+                    value={editableInfo.currentPassword}
+                    onChange={(e) => handleInputChange("currentPassword", e.target.value)}
+                    placeholder="Enter current password"
+                    className={styles["settings-value"]}
+                  />
+                ) : (
+                  <span className={styles["settings-value"]}>●●●●●●●●●●●●●●●</span>
+                )}
+              </div>
+
+                {/* New Password */}
+              {isEditing && (
+                <div className={styles["settings-item"]}>
+                  <span className={styles["settings-label"]}>New Password</span>
+                  <input
+                    type="password"
+                    value={editableInfo.password}
+                    onChange={(e) => handleInputChange("password", e.target.value)}
+                    placeholder="New password"
+                    className={styles["settings-value"]}
+                  />
+                </div>
+              )}
+
+
+              {/* Confirm Password */}
+              {isEditing && (
+                <div className={styles["settings-item"]}>
+                  <span className={styles["settings-label"]}>Confirm New Password</span>
+                  <input
+                    type="password"
+                    value={editableInfo.confirmPassword}
+                    onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
+                    placeholder="Confirm new password"
+                    className={styles["settings-value"]}
+                  />
+                </div>
+              )}
+
+              {/* Password Error */}
+              {isEditing && passwordError && (
+                <div className={styles["settings-item"]} style={{ color: "red" }}>
+                  {passwordError}
+                </div>
+              )}
+            </div>
+
+            {!isEditing ? (
+              <button
+                className={`${styles["button"]} ${styles["yellow-btn"]}`}
+                onClick={handleEdit}
+              >
+                ✏️ Edit
+              </button>
+            ) : (
+              <div className={styles["edit-buttons"]}>
+                <button
+                  className={`${styles["button"]} ${styles["green-btn"]}`}
+                  onClick={handleSave}
+                >
+                  ✅ Save
+                </button>
+                <button
+                  className={`${styles["button"]} ${styles["blue-btn"]}`}
+                  onClick={cancelEdit}
+                >
+                  ❌ Cancel
+                </button>
               </div>
             )}
           </div>
-
-          {!isEditing ? (
-            <button
-              className={`${styles["button"]} ${styles["yellow-btn"]}`}
-              onClick={handleEdit}
-            >
-              ✏️ Edit
-            </button>
-          ) : (
-            <div className={styles["edit-buttons"]}>
-              <button
-                className={`${styles["button"]} ${styles["green-btn"]}`}
-                onClick={handleSave}
-              >
-                ✅ Save
-              </button>
-              <button
-                className={`${styles["button"]} ${styles["blue-btn"]}`}
-                onClick={cancelEdit}
-              >
-                ❌ Cancel
-              </button>
-            </div>
-          )}
-        </div>
+        ): null}
 
         {/* Stats Box */}
         <div className={styles["stats-box"]}>
@@ -471,22 +505,26 @@ export default function Profile() {
               <span className={styles["stat-value"]}>{userStats.correctAnswers}</span>
             </div>
           </div>
-          <button
-            onClick={handleResetStats}
-            className={`${styles["button"]} ${styles["red-btn"]}`}
-          >
-            🗑️ Reset Stats
-          </button>
+          {ownProfile ? (
+            <button
+              onClick={handleResetStats}
+              className={`${styles["button"]} ${styles["red-btn"]}`}
+            >
+              🗑️ Reset Stats
+            </button>
+            ): null}
         </div>
       </div>
 
       {/* Delete Account */}
-      <button
-        onClick={handleDeleteAccount}
-        className={`${styles["button"]} ${styles["red-btn"]}`}
-      >
-        🗑️ Delete Account
-      </button>
+      {ownProfile ? (
+        <button
+          onClick={handleDeleteAccount}
+          className={`${styles["button"]} ${styles["red-btn"]}`}
+        >
+          🗑️ Delete Account
+        </button>
+      ) : null}
 
       {/* Delete Confirmation Popup */}
       {showDeleteConfirmation && (

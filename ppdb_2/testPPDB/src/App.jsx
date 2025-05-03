@@ -67,6 +67,7 @@ function App() {
         <Route path="/host" element={<Empty />} />
         <Route path="/host/:code" element={<Host />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/profile/:username" element={<Profile />} />
         <Route path="/join/:code" element={<Join />} />
         <Route path="/confirm/:id" element={<Confirm />} />
         <Route path="/manager" element={<Manager />} />
