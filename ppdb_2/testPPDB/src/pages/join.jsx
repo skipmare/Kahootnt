@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {Link, useParams} from 'react-router-dom';
+import {useNavigate, Link, useParams} from 'react-router-dom';
 import Header from './Header.jsx';
 import axios from "axios";
 import TriangleIcon from '../assets/triangle.svg?react';
@@ -24,6 +24,7 @@ export default function Join() {
     const [selectedID, setSelectedID] = useState(-1);
     const [success, setSuccess] = useState("");
     const [noQuiz, setNoQuiz] = useState(false);
+    const navigate = useNavigate();
     const getCookieValue = (cookieName) => {
     return document.cookie
       .split("; ")
@@ -199,11 +200,14 @@ export default function Join() {
                         </p>
                     ) : (
                         players.map((player) => (
-                            <button style={{
+                            <button
+                              onClick={() => navigate('/profile/' + player)}
+                              style={{
                                 padding: '10px',
                                 minHeight: '40px'
-                            }}>
-                                {player}
+                            }}
+                            >
+                              {player}
                             </button>
                         ))
                     )}

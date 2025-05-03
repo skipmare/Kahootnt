@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { QRCode } from 'react-qrcode';
-import { useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import axios from "axios";
 import Header from './Header.jsx';
 import Leaderboard from "./leaderboard.jsx";
@@ -39,6 +39,7 @@ export default function Host() {
       const [maxPlayers, setMaxPlayers] = useState(0);
       const [qtime, setQTime] = useState(0);
       const [pqtime, setPQTime] = useState(0);
+  const navigate = useNavigate();
   const getCookieValue = (cookieName) => {
     return document.cookie
       .split("; ")
@@ -284,11 +285,14 @@ const Spacer = ({ height = '50px' }) => (
                         </p>
                     ) : (
                         players.map((player) => (
-                            <button style={{
+                            <button
+                              onClick={() => navigate('/profile/' + player)}
+                              style={{
                                 padding: '10px',
                                 minHeight: '40px'
-                            }}>
-                                {player}
+                              }}
+                            >
+                              {player}
                             </button>
                         ))
                     )}
