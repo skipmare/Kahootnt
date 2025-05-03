@@ -156,7 +156,7 @@
   line-height: 1.4;
 }
 .quiz-list-container {
-  max-height: 550px;  /* Adjust this value to fit your design */
+  max-height: 50vh;  /* Adjust this value to fit your design */
   overflow-y: auto;   /* Enable vertical scrolling */
   margin-top: 10px;
   background: rgba(255, 255, 255, 0.1); /* Background color matching theme */
@@ -164,6 +164,8 @@
   padding: 1rem;
   border-radius: 12px;  /* Rounded corners */
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);  /* Light shadow effect */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .quiz-list-container:hover {
@@ -171,7 +173,7 @@
 }
 
 .question-scroll-container {
-  max-height: 550px;  /* Match quiz-list-container */
+  max-height: 50vh;  /* Match quiz-list-container */
   overflow-y: auto;
   margin-top: 10px;
   background: rgba(255, 255, 255, 0.1);
@@ -179,6 +181,8 @@
   padding: 1rem;
   border-radius: 12px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .question-scroll-container:hover {
