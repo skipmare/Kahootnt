@@ -16,6 +16,9 @@ from flask_cors import cross_origin
 import random
 import string
 
+from werkzeug.security import generate_password_hash, check_password_hash
+
+
 # Set up debug mode and host configuration
 DEBUG = False
 HOST = "127.0.0.1" if DEBUG else "0.0.0.0"
@@ -570,7 +573,8 @@ def create_user():
 
         username = user_data.get("name")
         email = user_data.get("email").lower()
-        password = user_data.get("password")
+        pre_pass = user_data.get("password")
+        password = generate_password_hash(pre_pass, method='pbkdf2:sha256', salt_length=16)
         uid = get_next_user_id()
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
@@ -669,8 +673,8 @@ def log_in():
         #user = User.query.filter_by(username=identifier).first()
         if not thisuser:
             thisuser = db.session.query(User).filter_by(email=func.lower(identifier)).first()
-        if thisuser.password != password:
-            return jsonify({"message": "Incorrect password"}), 401  # Return error response
+        if not check_password_hash(thisuser.password, password):
+            return jsonify({"message": "Incorrect password"}), 401
         thisuser.session_id = session_id
         db.session.commit()  # Commit the transaction
         print(session_id)
@@ -837,7 +841,8 @@ def update_user():
         user.username = user_data.get('username', user.username)
         # We are not updating email or password based on your requirements
         user.email = user_data.get('email', user.email)
-        user.password = user_data.get('password', user.password)
+        pre_pass = user_data.get('password', user.password)
+        user.password = generate_password_hash(pre_pass, method='pbkdf2:sha256', salt_length=16)
 
         # Commit changes to the user table
         db.session.commit()
@@ -886,7 +891,7 @@ def check_current_password():
         if not user:
             return jsonify({"message": "Invalid session ID"}), 404
 
-        if user.password == password:
+        if check_password_hash(user.password, password):
             return jsonify({"message": "Password is correct"}), 200
         else:
             return jsonify({"message": "Password is incorrect"}), 401
