@@ -229,7 +229,7 @@ export function Login() {
     return (
         <AnimatedBackground>
             <div className="content-container">
-                <Header />
+                <Header show={false}/>
                 <section className="auth-section">
                     <h1>Log in!</h1>
                     <TextBox
@@ -348,7 +348,7 @@ export function Signup() {
     return (
         <AnimatedBackground>
             <div className="content-container">
-                <Header />
+                <Header show={false}/>
                 <section className="auth-section">
                     <h1>Sign up!</h1>
                     <TextBox
@@ -390,7 +390,7 @@ export function Signup() {
 export function Confirm() {
     return (
         <div>
-            <Header />
+            <Header show={false}/>
             <p>Confirm Page</p>
             <p>page is under construction!</p>
         </div>

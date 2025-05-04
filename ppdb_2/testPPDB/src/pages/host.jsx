@@ -151,9 +151,7 @@ export default function Host() {
         }
 
     useEffect(() => {
-        const handleBeforeUnload = (e) => {
-          e.preventDefault();
-          e.returnValue = '';
+        const handleBeforeUnload = () => {
 
           const makeApiCall = async () => {
             const session_id = getCookieValue("session_id");
@@ -286,7 +284,7 @@ const Spacer = ({ height = '50px' }) => (
                     ) : (
                         players.map((player) => (
                             <button
-                              onClick={() => navigate('/profile/' + player)}
+                              onClick={() => window.open('/profile/' + player, '_blank')}
                               style={{
                                 padding: '10px',
                                 minHeight: '40px'

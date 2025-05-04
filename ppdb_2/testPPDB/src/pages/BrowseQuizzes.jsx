@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";  // Import axios
 import random from "random";  // Import random
@@ -51,6 +51,14 @@ const BrowseQuizzes = () => {
     setSelectedQuiz(quiz); // Set the selected quiz for viewing questions
   };
 
+  const scrollContainerRef = useRef(null);
+
+useEffect(() => {
+  if (scrollContainerRef.current) {
+    scrollContainerRef.current.scrollTop = 0; // Reset scroll to top
+  }
+}, [selectedQuiz]);
+
   const handleGoBack = () => {
     setSelectedQuiz(null); // Reset to quiz list view
   };
@@ -94,7 +102,7 @@ const BrowseQuizzes = () => {
         <div className="quiz-card">
           <h2>{selectedQuiz.name}</h2>
           <p className="quiz-creator">Created by {selectedQuiz.creator || "idk"}</p>
-            <div className="question-scroll-container">
+            <div className="question-scroll-container" ref={scrollContainerRef}>
 
           <div className="questions">
             {selectedQuiz.questions.map((question, index) => (
