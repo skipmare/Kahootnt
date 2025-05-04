@@ -49,42 +49,62 @@
 .password-box-container {
     position: relative;
 }
-
 .password-criteria-box {
-    position: absolute;
-    top: 35px; /* Adjusted distance */
-    left: 0;
-    background-color: rgba(255, 255, 255, 0.95); /* Slightly lighter background */
-    border: 1px solid #ccc;
-    padding: 8px; /* Reduced padding */
-    box-shadow: 0 4px 4px rgba(0, 0, 0, 0.2); /* Slightly smaller shadow */
-    width: 100%;
-    max-width: 250px; /* Limit the width */
-    z-index: 10;
-    display: none; /* Initially hidden */
+  position: absolute;
+  top: 70px; /* Reduced distance if smaller box */
+  left: 0;
+  width: 100%;
+  max-width: 220px; /* Smaller width */
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(200, 200, 200, 0.6);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem; /* Tighter padding */
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  font-size: 11px; /* Smaller text */
+  z-index: 10;
+  animation: fadeInCriteria 0.25s ease-in-out;
+  display: none;
 }
 
 .password-criteria-box.show {
-    display: block; /* Show when criteria box should be visible */
+  display: block;
 }
 
 .password-criteria {
-    margin: 0;
-    padding: 0;
-    font-size: 12px; /* Smaller font */
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
 .password-criteria li {
-    list-style-type: none;
-    margin: 4px 0; /* Reduced space between list items */
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 6px;
 }
 
-.password-criteria li.green {
-    color: green;
+.password-criteria li.green::before {
+  content: "✓";
+  color: #28a745;
+  font-weight: bold;
 }
 
-.password-criteria li.red {
-    color: red;
+.password-criteria li.red::before {
+  content: "✕";
+  color: #ff4d4d;
+  font-weight: bold;
+}
+
+@keyframes fadeInCriteria {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .password-toggle-btn {
