@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./MyQuizzes.css";
 import Header from "./Header.jsx";
@@ -682,7 +682,12 @@ if (collaborators?.length && currentUser) {
                       <ul>
                         {collaborators.map((user) => (
                             <li key={user.user_id} id={`collab-${user.user_id}`} className="collab-user-row">
-                              {user.username}
+                              <Link
+                                to={`/profile/${user.username}`}
+                                style={{ color: 'inherit', textDecoration: 'none' }}
+                              >
+                                {user.username}
+                              </Link>
                               <select
                                   disabled={isDisabled}
                                   value={user.role}
