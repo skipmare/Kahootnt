@@ -683,7 +683,11 @@ if (collaborators?.length && currentUser) {
                         {collaborators.map((user) => (
                             <li key={user.user_id} id={`collab-${user.user_id}`} className="collab-user-row">
                               <Link
-                                to={`/profile/${user.username}`}
+                                to="#"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  window.open(`/profile/${user.username}`, '_blank');
+                                }}
                                 style={{ color: 'inherit', textDecoration: 'none' }}
                               >
                                 {user.username}

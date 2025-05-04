@@ -89,7 +89,10 @@ const Header = ({show=true}) => {
     wrapit();
   }, [location]);
 
-  if (location.pathname.split('/')[1] === 'login' || location.pathname.split('/')[1] === 'signup'){
+    if(!show){
+        return (<p> </p>);
+    }
+    if (location.pathname.split('/')[1] === 'login' || location.pathname.split('/')[1] === 'signup'){
       return (
           <div>
             <header>
@@ -105,9 +108,6 @@ const Header = ({show=true}) => {
             <Spacer height="250px" />
           </div>
           )
-      }
-  if(!show){
-      return (<p> </p>);
   }
   return (
   <div>

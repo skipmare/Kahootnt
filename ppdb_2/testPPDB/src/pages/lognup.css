@@ -152,8 +152,7 @@ body, html {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 1rem;
-  padding-top: 120px; /* makes space for the header */
+  padding: 1rem; /* makes space for the header */
   box-sizing: border-box;
 }
 
