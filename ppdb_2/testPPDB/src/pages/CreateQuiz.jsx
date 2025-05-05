@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom"; // Import navigate hook
+import {Link, useNavigate} from "react-router-dom"; // Import navigate hook
 import "./CreateQuiz.css"; // Import CSS styles
 import axios from "axios";
 import Header from "./Header.jsx";  // Import axios
@@ -292,7 +292,16 @@ const getCounterClass = (current, max) =>
                       <ul>
                         {collaborators.map((user) => (
                             <li key={user.user_id} className="collab-user-row">
-                              {user.username}
+                              <Link
+                                to="#"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  window.open(`/profile/${user.username}`, '_blank');
+                                }}
+                                style={{ color: 'inherit', textDecoration: 'none' }}
+                              >
+                                {user.username}
+                              </Link>
                               <select
                                   value={user.role}
                                   onChange={(e) =>
