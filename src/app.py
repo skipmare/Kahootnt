@@ -1832,7 +1832,72 @@ def get_collaborating_quizzes():
 
     return jsonify(result), 200
 
+@app.route('/api/check_collab_permissions', methods=['GET'])
+def check_collab_permissions():
+    try:
+        session_id = request.args.get('session_id')
+        quiz_id_raw = request.args.get('quiz_id')
 
+        print(f"[check_collab_permissions] Raw input → session_id: {session_id}, quiz_id: {quiz_id_raw}")
+
+        if not session_id or not quiz_id_raw:
+            print("[check_collab_permissions] ❌ Missing session_id or quiz_id")
+            return jsonify({"message": "Missing session_id or quiz_id"}), 400
+
+        try:
+            quiz_id = int(quiz_id_raw)
+        except ValueError:
+            print(f"[check_collab_permissions] ❌ quiz_id is not a valid int: {quiz_id_raw}")
+            return jsonify({"message": "Invalid quiz_id"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+        if not user:
+            print(f"[check_collab_permissions] ❌ No user found with session_id={session_id}")
+            return jsonify({"message": "Invalid session ID"}), 403
+
+        print(f"[check_collab_permissions] ✅ Found user {user.username} (user_id={user.user_id})")
+
+        quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
+        if not quiz:
+            print(f"[check_collab_permissions] ❌ No quiz found with ID={quiz_id}")
+            return jsonify({"message": "Quiz not found"}), 404
+
+        print(f"[check_collab_permissions] ✅ Quiz '{quiz.q_name}' found, owned by user_id={quiz.u_id}")
+
+        # Owner always has editor access
+        if quiz.u_id == user.user_id:
+            print("[check_collab_permissions] ✅ User is the owner — granting editor access")
+            return jsonify({
+                "role": "owner",
+                "editable": True,
+                "has_access": True
+            }), 200
+
+        # Check collaborator
+        collab = Collaborator.query.filter_by(u_id=user.user_id, qz_id=quiz_id).first()
+        if not collab:
+            print(f"[check_collab_permissions] ❌ User {user.user_id} is NOT a collaborator on quiz {quiz_id}")
+            return jsonify({
+                "role": "none",
+                "editable": False,
+                "has_access": False
+            }), 200
+
+        print(f"[check_collab_permissions] ✅ User is a collaborator")
+
+        role_entry = CollaboratorRole.query.filter_by(u_id=user.user_id, qz_id=quiz_id).first()
+        role = role_entry.role if role_entry else "viewer"
+        print(f"[check_collab_permissions] ℹ️ Collaborator role is '{role}'")
+
+        return jsonify({
+            "role": role,
+            "editable": role == "editor",
+            "has_access": True
+        }), 200
+
+    except Exception as e:
+        print(f"[check_collab_permissions] ❌ Exception occurred: {e}")
+        return jsonify({"message": "Internal server error", "error": str(e)}), 500
 
 ##################
 # RUN DEV SERVER #
@@ -1840,7 +1905,6 @@ def get_collaborating_quizzes():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        #db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
         for user in User.query.all():

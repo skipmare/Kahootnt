@@ -17,23 +17,68 @@ export default function MyQuizzes() {
   const [searchResults, setSearchResults] = useState([]);
   const [collaboratingQuizzes] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
-
 useEffect(() => {
-  const fetchUser = async () => {
+  const fetchCurrentUser = async () => {
     const session_id = getCookieValue("session_id");
     if (!session_id) return;
 
     try {
       const res = await axios.get(`/api/get_user?session_id=${session_id}`);
-      console.log("Fetched user:", res.data);
-      setCurrentUser(res.data); // Contains username and email
+      setCurrentUser(res.data);
     } catch (err) {
-      console.error("Failed to fetch current user", err);
+      console.error("Failed to fetch current user:", err);
     }
   };
 
-  fetchUser();
+  fetchCurrentUser();
 }, []);
+
+useEffect(() => {
+  if (editingQuizId === null || !currentUser) return;
+
+  const interval = setInterval(async () => {
+    try {
+      const session_id = getCookieValue("session_id");
+      const res = await axios.get("/api/check_collab_permissions", {
+        params: {
+          session_id,
+          quiz_id: editingQuizId,
+        },
+      });
+
+      const data = res.data;
+      console.log("[check_collab_permissions] Frontend received:", data);
+
+      if (!data.has_access) {
+        setEditingQuizId(null);
+        setEditingQuizData(null);
+        window.location.reload();
+        return;
+      }
+
+      if (data.role !== editingQuizData.role) {
+        setEditingQuizData(prev => ({
+          ...prev,
+          isReadOnly: data.role === "viewer",
+          role: data.role
+        }));
+
+        setCollaborators(prev =>
+          prev.map(collab =>
+            collab.user_id === currentUser.user_id
+              ? { ...collab, role: data.role }
+              : collab
+          )
+        );
+      }
+    } catch (err) {
+      console.error("Failed to check permissions", err);
+    }
+  }, 1000);
+
+  return () => clearInterval(interval);
+}, [editingQuizId, editingQuizData, currentUser]); // ⬅️ include currentUser!
+
 
 const getCounterClass = (current, max) =>
   current > max ? "char-counter exceeded" : "char-counter";
@@ -130,7 +175,9 @@ const handleEdit = async (quizId) => {
     ...quizToEdit,
     isPublic: quizToEdit.isPublic || false,
     isReadOnly,
+    role: quizToEdit.role || null,
   });
+
 
   try {
     const response = await axios.get(`/api/get_collaborators?quiz_id=${quizId}`);
