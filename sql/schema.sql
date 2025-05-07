@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS statistics (
 CREATE TABLE IF NOT EXISTS user_settings (
     u_set_id bigint NOT NULL UNIQUE REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE, -- Referencing user_id
     theme boolean NOT NULL DEFAULT TRUE,
+    twofa boolean NOT NULL DEFAULT FALSE,
     PRIMARY KEY (u_set_id)
 );
 
@@ -81,5 +82,13 @@ CREATE TABLE IF NOT EXISTS quiz_performances (
     correct_answers INT NOT NULL,
     u_id bigint NOT NULL REFERENCES users(user_id),
     selected_answer INT NOT NULL,
+    recent_answer DATETIME,
     PRIMARY KEY (q_i_id, u_id)
+);
+
+CREATE TABLE IF NOT EXISTS verifications (
+    code bigint PRIMARY KEY,
+    type varchar(255) NOT NULL,
+    exp_date DATETIME,
+    info JSON
 );

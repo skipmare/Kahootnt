@@ -116,6 +116,7 @@ class User_Settings(db.Model):
     __tablename__ = 'user_settings'
     u_set_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
     theme = db.Column(db.Boolean, nullable=False, default=True)  # Boolean to indicate light or dark mode
+    twofa = db.Column(db.Boolean, nullable=False, default=False)  # Boolean to indicate light or dark mode
 
     user = db.relationship('User', backref='user_settings', lazy=True)
 
@@ -175,6 +176,8 @@ class Performance(db.Model):
     score = db.Column(db.Integer, nullable=False)
     correct_answers = db.Column(db.Integer, nullable=False)
     selected_answer = db.Column(db.Integer, nullable=False)
+    recent_answer = db.Column(db.DateTime, nullable=True)
+
     instance = db.relationship('Instance', backref='quiz_performances', lazy=True, viewonly=True)
     player = db.relationship('User', backref='quiz_performances', lazy=True)
 
@@ -197,6 +200,14 @@ class CollaboratorRole(db.Model):
 
     def __repr__(self):
         return f"<CollaboratorRole User ID {self.u_id}, Quiz ID {self.qz_id}, Role: {self.role}>"
+
+class Verification(db.Model):
+    __tablename__ = 'verifications'
+
+    code = db.Column(db.BigInteger, primary_key=True)
+    info = db.Column(db.JSON, nullable=False)
+    type = db.Column(db.String(255), nullable=False)
+    exp_date = db.Column(db.DateTime, nullable=True)
 
 # Helper function to load SQL schema if needed
 def load_sql():
@@ -563,9 +574,42 @@ def get_statistics():
         print(f"Error: {e}")
         return jsonify({"message": "Failed to get statistics"}), 500  # Return error if any issue occurs
 
+@app.route('/api/get_settings', methods=['GET'])
+def get_settings():
+    try:
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "session_id is missing"}), 400
+
+        # Find the user by username
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid username"}), 404
+
+        # Query statistics using the user's user_id, not username
+        settings = User_Settings.query.filter_by(u_set_id=user.user_id).first()
+
+        if not settings:
+            return jsonify({"message": "Settings not found."}), 404  # Return error if settings is not found
+
+        # Prepare settings data for the response
+        settings_data = {
+            'twofa': settings.twofa
+        }
+
+        return jsonify(settings_data), 200  # Return settings data in JSON format
+
+    except Exception as e:
+        print(f"Error: {e}")
+        return jsonify({"message": "Failed to get statistics"}), 500  # Return error if any issue occurs
+
+def make_session_id(username):
+    return username+"_"+datetime.datetime.now().strftime("%d%m%y_%H%M%S")
+
 # Route to create a new user
-@app.route('/api/create_user', methods=['POST'])
-def create_user():
+@app.route('/api/pre_create_user', methods=['POST'])
+def pre_create_user():
     try:
         user_data = request.get_json()  # Get the user data from the request body
         if not user_data:
@@ -573,8 +617,70 @@ def create_user():
 
         username = user_data.get("name")
         email = user_data.get("email").lower()
+        user_exists = db.session.query(exists().where(User.username == username)).scalar()
+
+        if username.startswith("DeletedUser"):
+            return jsonify({"message": "You cannot name yourself 'DeletedUser'. Please try another name."}), 400
+
+        if user_exists:
+            return jsonify({"message": "username already taken!"}), 404  # Return error response
+        user_exists = db.session.query(exists().where(func.lower(User.username) == func.lower(username))).scalar()
+        if user_exists:
+            existing=db.session.query(User).filter(func.lower(User.username) == func.lower(username)).first()
+            return jsonify({"message": "username too similar to existing username \""+existing.username+"\"!"}), 404  # Return error response
+        user_exists = db.session.query(exists().where(User.email == email)).scalar()
+        if user_exists:
+            return jsonify({"message": "email already taken!"}), 404  # Return error response
+        code=random.randint(000000,999999)
+        code_exists=db.session.query(exists().where(Verification.code == code)).scalar()
+        while code_exists:
+            code = random.randint(000000, 999999)
+            code_exists = db.session.query(exists().where(Verification.code == code)).scalar()
+        new_user = Verification(
+            code=code,
+            type="create_user",
+            exp_date=datetime.datetime.now() + timedelta(minutes=15),
+            info = user_data
+        )
+        db.session.add(new_user)
+
+        msg = Message(
+            subject="Complete your account!",
+            recipients=[email],
+        )
+
+        msg.html = (
+                "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                "<h1 style='color: #4A90E2;'>Welcome to Kahootn't, " + username + "!</h1>"
+                                                                                  "<p>your code is:</p>"
+                                                                                  "<h1>"+str(code)+"</h1>"
+                                                                                  "<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/"+str(code)+"' style='color: #4A90E2; text-decoration: none;'>follow this link</a></p>"
+                                                                                  "<p>— The Kahootn't Team</p>"
+                                                                                  "</div>"
+        )
+
+        try:
+            mail.send(msg)
+        except Exception:
+            return jsonify({"message": "e-mail failed"}), 500  # Return error response
+
+        db.session.commit()
+        return jsonify({"message": "user precreated successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error creating User: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to precreate user"}), 500  # Return error response
+
+
+def create_user(user_data):
+    try:
+        username = user_data.get("name")
+        email = user_data.get("email").lower()
         pre_pass = user_data.get("password")
         password = generate_password_hash(pre_pass, method='pbkdf2:sha256', salt_length=16)
+
+        twofa = user_data.get("twofa")
         uid = get_next_user_id()
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
@@ -631,36 +737,41 @@ def create_user():
         )
         new_user_settings = User_Settings(
             u_set_id=new_user.user_id,
-            theme=False
+            theme=False,
+            twofa=twofa
         )
         db.session.add(new_statistics)
         db.session.add(new_user_settings)
         db.session.commit()  # Commit the transaction
-        return jsonify({"message": "User created successfully."}), 200  # Return success response
+        session_id=make_session_id(username)
+        theuser=User.query.filter_by(username=username).first()
+        theuser.session_id=session_id
+        db.session.commit()
+        return jsonify({"message": "User created successfully.", "session_id": session_id}), 201  # Return success response
 
     except Exception as e:
         print(f"Error creating User: {e}")
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "failed to create user"}), 500  # Return error response
+
 # Route to log in
-@app.route('/api/log_in', methods=['POST'])
-def log_in():
+@app.route('/api/pre_log_in', methods=['POST'])
+def pre_log_in():
     try:
         login_data = request.get_json()  # Get the quiz data from the request body
         if not login_data:
             return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
 
         identifier = login_data.get("identifier")
-        session_id = login_data.get("session_id")
+        #session_id = login_data.get("session_id")
         password = login_data.get("password")
-
         missing_fields = []
         if not identifier:
             return jsonify({"message": "missing identifier."}), 400  # Return error if no JSON is provided
         if not password:
             return jsonify({"message": "missing password."}), 400  # Return error if no JSON is provided
-        if not session_id:
-            return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
+        #if not session_id:
+        #    return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
         if missing_fields:
             return jsonify({
                 "message": "Missing required fields",
@@ -674,17 +785,131 @@ def log_in():
         if not thisuser:
             thisuser = db.session.query(User).filter_by(email=func.lower(identifier)).first()
         if not check_password_hash(thisuser.password, password):
-            return jsonify({"message": "Incorrect password"}), 401
-        thisuser.session_id = session_id
-        db.session.commit()  # Commit the transaction
-        print(session_id)
+            return jsonify({"message": "Incorrect password"}), 401  # Return error response
+        newsessionid = make_session_id(thisuser.username)
+        user_settings = User_Settings.query.filter_by(u_set_id=thisuser.user_id).first()
+        if user_settings.twofa:
+            time=datetime.datetime.now()
+            Verification.query.filter(Verification.exp_date<time).delete(synchronize_session=False)
+            code = login_data.get("code")
+            if code:
+                verification=Verification.query.filter_by(type="log_in",code=code).first()
+                if verification:
+                    if verification.info.get("identifier")==login_data.get("identifier"):
+                        thisuser.session_id = newsessionid
+                        db.session.commit()  # Commit the transaction
+                        print(newsessionid)
+                        db.session.delete(verification)
+                        db.session.commit()
+                        return jsonify({"message": "Logged in successfully.", "session_id": newsessionid}), 200  # Return success response
+                    else:
+                        return jsonify({"message": "Incorrect verification code"}), 401  # Return error response
+                else:
+                    return jsonify({"message": "Incorrect verification code"}), 401  # Return error response
 
-        return jsonify({"message": "Logged in successfully."}), 200  # Return success response
+            code = random.randint(111111, 999999)
+            code_exists = db.session.query(exists().where(Verification.code == code)).scalar()
+            while code_exists:
+                code = random.randint(000000, 999999)
+                code_exists = db.session.query(exists().where(Verification.code == code)).scalar()
+            new_user = Verification(
+                code=code,
+                type="log_in",
+                exp_date=datetime.datetime.now()+timedelta(minutes=15),
+                info=login_data
+            )
+            db.session.add(new_user)
+            db.session.commit()
+            msg = Message(
+                subject="Your verification code!",
+                recipients=[thisuser.email],
+            )
+
+            msg.html = (
+                    "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                    "<h1 style='color: #4A90E2;'>Hi " + thisuser.username + "!</h1>"
+                                                                                      "<p>your code is:</p>"
+                                                                                      "<h1>" + str(code) + "</h1>"
+                                                                                  "<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/"+str(code)+"' style='color: #4A90E2; text-decoration: none;'>follow this link</a></p>"
+                                                                                                           "<p>— The Kahootn't Team</p>"
+                                                                                                           "</div>"
+            )
+
+            try:
+                mail.send(msg)
+            except Exception:
+                return jsonify({"message": "e-mail failed"}), 500  # Return error response
+            return jsonify({"message": "Logged in successfully."}), 201  # Return success response
+
+        thisuser.session_id = newsessionid
+        db.session.commit()  # Commit the transaction
+        print(newsessionid)
+
+        return jsonify({"message": "Logged in successfully.", "session_id":newsessionid}), 200  # Return success response
 
     except Exception as e:
         print(f"Error Logging in: {e}")
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "Failed to log in."}), 500  # Return error response
+
+
+# Route to verify things
+@app.route('/api/do_verification', methods=['POST'])
+def do_verification():
+    try:
+        verification_data = request.get_json()  # Get the quiz data from the request body
+        if not verification_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        code = verification_data.get("code")
+
+        if not code:
+            return jsonify({"message": "missing code."}), 400  # Return error if no JSON is provided
+
+
+        time = datetime.datetime.now()
+        Verification.query.filter(Verification.exp_date < time).delete(synchronize_session=False)
+
+        verification = Verification.query.filter_by(code=code).first()
+        if not verification:
+            return jsonify({"message": "Incorrect verification code"}), 401  # Return error response
+        match verification.type:
+            case "create_user":
+                thing=create_user(verification.info)
+                db.session.delete(verification)
+                db.session.commit()
+                return thing
+            case "log_in":
+                try:
+                    time = datetime.datetime.now()
+                    identifier = verification.info.get("identifier")
+                    thisuser = db.session.query(User).filter_by(username=identifier).first()
+                    Verification.query.filter(Verification.exp_date < time).delete(synchronize_session=False)
+                    session_id = verification.info.get("session_id")
+                    thisuser.session_id = session_id
+                    db.session.commit()  # Commit the transaction
+                    print(session_id)
+                    db.session.delete(verification)
+                    db.session.commit()
+                    return jsonify({"message": "Logged in successfully.", "code": session_id}), 200  # Return success response
+                except Exception as e:
+                    print(f"Error logging in: {e}")
+                    db.session.rollback()  # Rollback transaction in case of error
+                    return jsonify({"message": "Failed to log in."}), 500  # Return error response
+            case _:
+                session_id = verification_data.get("session_id")
+                if not session_id:
+                    return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
+                thisuser = User.query.filter_by(session_id=session_id).first()
+                if not thisuser:
+                    return jsonify({"message": "Incorrect session id"}), 404  # Return error response
+
+                return jsonify({"message": "Incorrect verification type"}), 401  # Return error response
+
+    except Exception as e:
+        print(f"Error verifying: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "Failed to verify."}), 500  # Return error response
 
 # Route to check if logged in
 @app.route('/api/isloggedin', methods=['POST'])
@@ -843,6 +1068,9 @@ def update_user():
         user.email = user_data.get('email', user.email)
         pre_pass = user_data.get('password', user.password)
         user.password = generate_password_hash(pre_pass, method='pbkdf2:sha256', salt_length=16)
+
+        settings=User_Settings.query.filter_by(u_set_id=user.user_id).first()
+        settings.twofa = user_data.get('twofa')
 
         # Commit changes to the user table
         db.session.commit()
@@ -1027,7 +1255,8 @@ def add_player():
             q_i_id=qiid,
             score = 0,
             selected_answer = -1,
-            correct_answers = 0
+            correct_answers = 0,
+            recent_answer = datetime.datetime.now()
         )
         db.session.add(new_performance)
         db.session.commit()
@@ -1141,7 +1370,12 @@ def select_answer():
         performance = Performance.query.filter_by(u_id=user.user_id, q_i_id=qiid).first()
         if not performance:
             return jsonify({"message": "this user is not playing this quiz"}), 500  # Return error response
+
+        if performance.selected_answer!=selectedanswer:
+            performance.recent_answer=datetime.datetime.now()
+
         performance.selected_answer=selectedanswer
+
         db.session.commit()
         return jsonify({"message": "Selected answer updated successfully."}), 200  # Return success response
 
@@ -1206,13 +1440,16 @@ def advance_quiz():
 
                 for performance in instance.performances:
                     if performance.selected_answer == correct:
-                        performance.score += 1
+                        diff=instance.nexttime-performance.recent_answer
+                        performance.score += diff.total_seconds()/instance.question_time*1000
                         performance.correct_answers += 1
                 db.session.commit()
                 lb = {'users': []}
                 lbdict = dict()
                 usertoscoredict = dict()
                 for performance in instance.performances:
+                    diff = instance.nexttime - performance.recent_answer
+                    newscore= diff.total_seconds() / instance.question_time * 1000
                     usertoscoredict[performance.player.username] = performance.selected_answer
                     if performance.score in lbdict:
                         lbdict[performance.score].add(performance.player.username)
@@ -1223,7 +1460,8 @@ def advance_quiz():
                         lb['users'].append({
                             'name': player,
                             'score': key,
-                            'answer': usertoscoredict[player]
+                            'answer': usertoscoredict[player],
+                            'newpoints': newscore
                         })
 
                 instance.status = "midlb"
@@ -1279,11 +1517,16 @@ def get_status():
                 advance=nu>instance.nexttime
                 delta=instance.nexttime-nu
                 timeleft=delta.total_seconds()
+                answered=0
+                for performance in instance.performances:
+                    answered+=int(performance.selected_answer!=-1)
                 returnvalue = {
                     "answers": question["answers"],
                     "advance": advance,
                     "status": instance.status,
-                    "timeleft": timeleft
+                    "timeleft": timeleft,
+                    "answered": answered,
+                    "players": len(instance.performances)
                 }
             case "not started":
                 returnvalue = {
@@ -1308,6 +1551,7 @@ def get_status():
                         correct = i
                         break
                 result=""
+                score=0
                 if isHost=='false':
                     for player in instance.lbdata["users"]:
                         if user.username==player["name"]:
@@ -1315,6 +1559,7 @@ def get_status():
                                 result="no answer"
                             elif question["answers"][player["answer"]]==question["correctAnswer"]:
                                 result="correct"
+                                score=player["newpoints"]
                             else:
                                 result="incorrect"
                             break
@@ -1324,7 +1569,8 @@ def get_status():
                     "advance": False,
                     "status": instance.status,
                     "correctID": correct,
-                    "result": result
+                    "result": result,
+                    "score": score
                 }
             case "endlb": #==podium
                 returnvalue = {
@@ -1905,6 +2151,7 @@ def check_collab_permissions():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
+        #db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
         for user in User.query.all():

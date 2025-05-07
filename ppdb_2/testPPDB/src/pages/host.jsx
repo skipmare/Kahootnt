@@ -40,6 +40,8 @@ export default function Host() {
       const [qtime, setQTime] = useState(0);
       const [pqtime, setPQTime] = useState(0);
   const navigate = useNavigate();
+      const [pAmt, setPAmt] = useState(0);
+      const [aAmt, setAAmt] = useState(0);
   const getCookieValue = (cookieName) => {
     return document.cookie
       .split("; ")
@@ -127,6 +129,8 @@ export default function Host() {
             setAnswer3(response.data.answers[2])
             setAnswer4(response.data.answers[3])
             setTimeLeft(Math.round(response.data.timeleft))
+            setPAmt(response.data.players)
+            setAAmt(response.data.answered)
         } else if (status==="midlb") {
             setQuestion(false)
             setNoQuiz(false)
@@ -432,8 +436,8 @@ const Spacer = ({ height = '50px' }) => (
                         {answer4}
                     </button>
                 </div>
-                <p>{timeLeft} seconds left
-                <button style={{marginLeft: 20}} onClick={()=>{statusFunc(true)}}>skip timer</button></p>
+                <p>{timeLeft} seconds left, {aAmt}/{pAmt} players answered</p>
+                <p><button style={{marginLeft: 20}} onClick={()=>{statusFunc(true)}}>skip timer</button></p>
             </div>
         )}
         {lb && (

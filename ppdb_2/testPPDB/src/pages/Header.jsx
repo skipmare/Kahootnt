@@ -75,7 +75,7 @@ const Header = ({show=true}) => {
     const pathParts = currentPath.split('/');
     const firstPart = currentPath.split('/')[1];
     const secondPart = thelink;
-    const noredir = firstPart === 'login' || firstPart === 'signup';
+    const noredir = firstPart === 'login' || firstPart === 'signup'|| firstPart === 'confirm';
     const loggedin=await checkLoggedIn();
     if (!noredir && !loggedin) {
       const redirectTo = `/login${currentPath}`;

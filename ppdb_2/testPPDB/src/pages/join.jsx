@@ -22,6 +22,7 @@ export default function Join() {
 
     const [selected, setSelected] = useState("");
     const [selectedID, setSelectedID] = useState(-1);
+    const [score, setScore] = useState(0);
     const [success, setSuccess] = useState("");
     const [noQuiz, setNoQuiz] = useState(false);
     const navigate = useNavigate();
@@ -88,23 +89,24 @@ export default function Join() {
             setPrequestion(true)
             setId(response.data.id)
             setAnswer(-1)
-            setTimeLeft(Math.round(response.data.timeleft))
+            setTimeLeft(Math.max(0, Math.round(response.data.timeleft)))
         } else if (status==="question") {
             setPrequestion(false)
             setQuestion(true)
             setNoQuiz(false)
-            setTimeLeft(Math.round(response.data.timeleft))
+            setTimeLeft(Math.max(0, Math.round(response.data.timeleft)))
         } else if (status==="midlb") {
             setQuestion(false)
             setNoQuiz(false)
             setLb(true)
             if (response.data.result==="correct"){
-                setSuccess("You were right :) +1")
+                setSuccess("You were right :) +")
             }else if (response.data.result==="incorrect"){
-                setSuccess("You were wrong :( +0")
+                setSuccess("You were wrong :( +")
             }else{
-                setSuccess("You didn't select an answer :| +0")
+                setSuccess("You didn't select an answer :| +")
             }
+            setScore(Math.round(response.data.score))
         } else if (status==="endlb") {
             setLb(false)
             setNoQuiz(false)
@@ -291,7 +293,7 @@ export default function Join() {
             </div>
         )}
         {lb && (
-            <h1>{success}</h1>
+            <h1>{success} {score}</h1>
         )}
         {podium && (
             <div>

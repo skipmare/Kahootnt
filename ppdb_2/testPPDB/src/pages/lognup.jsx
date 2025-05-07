@@ -1,6 +1,6 @@
 import Header from './Header.jsx'
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import React, { useState } from "react";
+import { Link, useNavigate, useLocation, useParams } from 'react-router-dom';
+import React, { useState, useEffect } from "react";
 import axios from "axios";  // Import axios
 import './lognup.css';
 import AnimatedBackground from '../AnimatedBackground'; // Import AnimatedBackground component (adjust path if needed)
@@ -144,20 +144,12 @@ function PasswordBox({
     );
 }
 
-async function makeSession({identifier, password}) {
+async function makeSession({identifier, password, code}) {
     console.log(identifier)
-    let session_id = `${identifier}_${new Date().toLocaleString()}`;
-    console.log(session_id);
-    session_id = session_id.replace(/\//g, '');
-    session_id = session_id.replace(/\ /g, '');
-    session_id = session_id.replace(/,/g, '');
-    session_id = session_id.replace(/:/g, '');
-    session_id=session_id.replace(/@/g,'');
-    console.log(session_id);
 
-    const userData = {identifier, password, session_id};
+    const userData = {identifier, password, code};
     try {
-        const response = await axios.post("/api/log_in", userData, {
+        const response = await axios.post("/api/pre_log_in", userData, {
             headers: {
                 "Content-Type": "application/json",
             },
@@ -165,8 +157,10 @@ async function makeSession({identifier, password}) {
 
         if (response.status === 200) {
             console.log(response.data.message);
-            document.cookie = `session_id=${encodeURIComponent(session_id)}; expires=Thu, 23 Mar 2035 12:00:00 UTC; path=/`;
+            document.cookie = `session_id=${encodeURIComponent(response.data.session_id)}; expires=Thu, 23 Mar 2035 12:00:00 UTC; path=/`;
             return "success";
+        } else if (response.status === 201) {
+            return "twofa"
         } else {
             console.log(response.data.message);
             return "Mismatch of username/email and password";
@@ -205,6 +199,9 @@ export function Login() {
     const [nameormail, setNameormail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+    const [verif, setVerif] = useState(false);
+    const [wait, setWait] = useState(false);
+    const [code, setCode] = React.useState("");
 
     const nameInputRef = React.useRef();
     const passwordInputRef = React.useRef();
@@ -216,12 +213,16 @@ export function Login() {
       };
     }, []);
     const handleLogin = async () => {
-        let result = await makeSession({ identifier: nameormail, password });
+        setWait(true)
+        let result = await makeSession({ identifier: nameormail, password, code });
         if (result === "success") {
             navigate(`/${thelink}`);
+        } else if (result === "twofa") {
+            setVerif(true)
         } else {
             setError(result);
         }
+        setWait(false)
     };
 
     const sigurl = `/signup/${thelink}`;
@@ -232,26 +233,58 @@ export function Login() {
                 <Header show={false}/>
                 <section className="auth-section">
                     <h1>Log in!</h1>
-                    <TextBox
-                        query="username or email"
-                        text={nameormail}
-                        setText={setNameormail}
-                        placeholder="Ka Hootn't"
-                        inputRef={nameInputRef}
-                        onEnter={() => passwordInputRef.current?.focus()}
-                    />
-                    <PasswordBox
-                        text={password}
-                        setText={setPassword}
-                        inputRef={passwordInputRef}
-                        onEnter={handleLogin}
-                    />
-                    <button className="auth-button" onClick={handleLogin}>Log in!</button>
-                    {error && <p id="error" className="auth-error">{error}</p>}
-                    <p>
-                        Don't have an account?{" "}
-                        <Link to={sigurl}><button className="auth-link-button">Sign up here!</button></Link>
-                    </p>
+                    {verif && (
+                        <div>
+                            {wait && (
+                                <p>awaiting server...</p>
+                            )}
+                            {!wait && (
+                                <div>
+                                    <p>please check your mailbox for the verification code</p>
+                                    <TextBox
+                                        query="code"
+                                        text={code}
+                                        setText={setCode}
+                                        placeholder="000000"
+                                        onEnter={handleLogin}
+                                    />
+                                    <button className="auth-button" onClick={handleLogin}>Verify!</button>
+                                    {error && <p id="error" className="auth-error">{error}</p>}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    {!verif && (
+                        <div>
+                            {wait && (
+                                <p>awaiting server...</p>
+                            )}
+                            {!wait && (
+                                <div>
+                                    <TextBox
+                                        query="username or email"
+                                        text={nameormail}
+                                        setText={setNameormail}
+                                        placeholder="Ka Hootn't"
+                                        inputRef={nameInputRef}
+                                        onEnter={() => passwordInputRef.current?.focus()}
+                                    />
+                                    <PasswordBox
+                                        text={password}
+                                        setText={setPassword}
+                                        inputRef={passwordInputRef}
+                                        onEnter={handleLogin}
+                                    />
+                                    <button className="auth-button" onClick={handleLogin}>Log in!</button>
+                                    {error && <p id="error" className="auth-error">{error}</p>}
+                                    <p>
+                                        Don't have an account?{" "}
+                                        <Link to={sigurl}><button className="auth-link-button">Sign up here!</button></Link>
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </section>
             </div>
         </AnimatedBackground>
@@ -265,6 +298,10 @@ export function Signup() {
     const [conf, setConf] = React.useState("");
     const [email, setEmail] = React.useState("");
     const [error, setError] = React.useState("");
+    const [verif, setVerif] = React.useState(false);
+    const [twofa, setTwoFA] = React.useState(false);
+    const [code, setCode] = React.useState("");
+    const [wait, setWait] = React.useState(false)
 
     const thelink = getLink();
     const url = `/${thelink}`;
@@ -312,22 +349,46 @@ export function Signup() {
             setError("Password and Confirmation do not match!");
             return;
         }
+        setWait(true)
+        if(verif){
+            try {
+                const userData = { code };
+                const response = await axios.post("/api/do_verification", userData, {
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                });
 
-        const userData = { name, password, email };
+                if (response.status === 201) {
+                    document.cookie = `session_id=${encodeURIComponent(response.data.session_id)}; expires=Thu, 23 Mar 2035 12:00:00 UTC; path=/`;
+                    navigate("/home")
+                } else {
+                    console.error(response.data.message);
+                    setError(response.data.message)
+                }
+            } catch (error) {
+                if (error.response) {
+                    setError(error.response.data.message || error.response.statusText);
+                } else if (error.request) {
+                    setError("No response received from server");
+                } else {
+                    setError(error.message);
+                }
+            }
+            setWait(false)
+            return;
+        }
+        const userData = { name, password, email, twofa };
+        setWait(true)
         try {
-            const response = await axios.post("/api/create_user", userData, {
+            const response = await axios.post("/api/pre_create_user", userData, {
                 headers: {
                     "Content-Type": "application/json",
                 },
             });
 
             if (response.status === 200) {
-                const y = await makeSession({ identifier: name, password });
-                if (y === "success") {
-                    navigate(url);
-                } else {
-                    setError(y);
-                }
+                setVerif(true)
             } else {
                 console.error(response.data.message);
             }
@@ -340,6 +401,7 @@ export function Signup() {
                 setError(error.message);
             }
         }
+        setWait(false)
     };
 
 
@@ -351,36 +413,85 @@ export function Signup() {
                 <Header show={false}/>
                 <section className="auth-section">
                     <h1>Sign up!</h1>
-                    <TextBox
-                        query="username"
-                        text={name}
-                        setText={setName}
-                        placeholder="Ka Hootn't"
-                        inputRef={nameRef}
-                        onEnter={() => emailRef.current?.focus()}
-                    />
-                    <TextBox
-                        query="email"
-                        text={email}
-                        setText={setEmail}
-                        placeholder="kahoot@nt.com"
-                        inputRef={emailRef}
-                        onEnter={() => passwordRef.current?.focus()}
-                    />
-                    <PasswordBox
-                        text={password}
-                        setText={setPassword}
-                        isSignup={true}
-                        conf={conf}
-                        setConf={setConf}
-                        inputRef={passwordRef}
-                        onEnter={() => confirmRef.current?.focus()}
-                        confirmInputRef={confirmRef}
-                        onConfirmEnter={handleSignup}
-                    />
-                    <button className="auth-button" onClick={handleSignup}>Sign up!</button>
-                    {error && <p id="error" className="auth-error">{error}</p>}
-                    <p>Already have an account? <Link to={logurl}><button className="auth-link-button">Log in here!</button></Link></p>
+                    {verif && (
+                        <div>
+                            {wait && (
+                                <p>awaiting server...</p>
+                            )}
+                            {!wait && (
+                                <div>
+                                    <p>please check your mailbox for the verification code</p>
+                                    <TextBox
+                                        query="code"
+                                        text={code}
+                                        setText={setCode}
+                                        placeholder="000000"
+                                        onEnter={handleSignup}
+                                    />
+                                    <button className="auth-button" onClick={handleSignup}>Verify!</button>
+                                    {error && <p id="error" className="auth-error">{error}</p>}
+                                 </div>
+                            )}
+                        </div>
+                    )}
+                    {!verif && (
+                        <div>
+                            {wait && (
+                                <p>awaiting server...</p>
+                            )}
+                            {!wait && (
+                                <div>
+                                    <TextBox
+                                        query="username"
+                                        text={name}
+                                        setText={setName}
+                                        placeholder="Ka Hootn't"
+                                        inputRef={nameRef}
+                                        onEnter={() => emailRef.current?.focus()}
+                                    />
+                                    <TextBox
+                                        query="email"
+                                        text={email}
+                                        setText={setEmail}
+                                        placeholder="kahoot@nt.com"
+                                        inputRef={emailRef}
+                                        onEnter={() => passwordRef.current?.focus()}
+                                    />
+                                    <PasswordBox
+                                        text={password}
+                                        setText={setPassword}
+                                        isSignup={true}
+                                        conf={conf}
+                                        setConf={setConf}
+                                        inputRef={passwordRef}
+                                        onEnter={() => confirmRef.current?.focus()}
+                                        confirmInputRef={confirmRef}
+                                        onConfirmEnter={handleSignup}
+                                    />
+                                    <div className="privacy-toggle">
+                                        <span style={{color: 'black'}}>2FA</span>
+                                        <span style={{color: twofa ? "rgba(255, 255, 255, 0.5)" : "#ff4747"}}>
+                                            disabled
+                                        </span>
+                                        <label className="switch">
+                                            <input
+                                                type="checkbox"
+                                                checked={twofa}
+                                                onChange={() => setTwoFA(!twofa)}
+                                            />
+                                            <span className="slider"></span>
+                                        </label>
+                                        <span style={{color: twofa ? "#646cff" : "rgba(255, 255, 255, 0.5)"}}>
+                                            enabled
+                                        </span>
+                                    </div>
+                                    <button className="auth-button" onClick={handleSignup}>Sign up!</button>
+                                    {error && <p id="error" className="auth-error">{error}</p>}
+                                    <p>Already have an account? <Link to={logurl}><button className="auth-link-button">Log in here!</button></Link></p>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </section>
             </div>
         </AnimatedBackground>
@@ -388,11 +499,50 @@ export function Signup() {
 }
 
 export function Confirm() {
+    const [error, setError] = React.useState("");
+    const [verif, setVerif] = React.useState(false);
+    const code=useParams().code
+    const verify =async() => {
+      try {
+            const userData = {code};
+            const response = await axios.post("/api/do_verification", userData, {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+
+            if (response.status === 201) {
+                document.cookie = `session_id=${encodeURIComponent(response.data.session_id)}; expires=Thu, 23 Mar 2035 12:00:00 UTC; path=/`;
+                setError("verified successfully")
+                setVerif(true)
+            } else if (response.status === 200){
+                setError("verified successfully")
+                setVerif(true)
+            }else{
+                console.error(response.data.message);
+                setError(response.data.message)
+            }
+        } catch (error) {
+            if (error.response) {
+                setError(error.response.data.message || error.response.statusText);
+            } else if (error.request) {
+                setError("No response received from server");
+            } else {
+                setError(error.message);
+            }
+        }
+      }
+    useEffect(() => {
+        verify()
+    }, []);
     return (
         <div>
             <Header show={false}/>
             <p>Confirm Page</p>
-            <p>page is under construction!</p>
+                        <p>{error}</p>
+            {verif && (
+                <Link to="/home">go home</Link>
+            )}
         </div>
     );
 }

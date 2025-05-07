@@ -15,6 +15,7 @@ export default function Profile() {
       const [keepQuizzes, setKeepQuizzes] = React.useState(false);  // state to track the checkbox
       const {username} = useParams();
       const [ownProfile, setOwnProfile] = React.useState(false);
+      const [twofa, setTwoFA] = React.useState(false);
 
       const [userStats, setUserStats] = React.useState({
           username: "",
@@ -78,6 +79,8 @@ export default function Profile() {
             const data = response.data;
             const response2 = await axios.get(`/api/get_user?session_id=${session_id}`);
             const data2 = response2.data;
+            const response3 = await axios.get(`/api/get_settings?session_id=${session_id}`);
+            const data3 = response3.data;
             if (response.status === 200 && response2.status === 200) {
               setUserStats({
                 username: data2.username,
@@ -97,6 +100,8 @@ export default function Profile() {
                 });
 
               setOwnProfile(data2.username === username);
+
+              setTwoFA(data3.twofa)
 
             } else {
               console.error("Failed to fetch user data:", data.message);
@@ -234,7 +239,8 @@ export default function Profile() {
     const response = await axios.put(`/api/update_user?session_id=${session_id}`, {
       username: editableInfo.username,
       email: editableInfo.email,
-      password: editableInfo.password || undefined
+      password: editableInfo.password || undefined,
+      twofa: twofa
     });
 
     if (response.status === 200) {
@@ -457,6 +463,24 @@ export default function Profile() {
                 </div>
               )}
             </div>
+
+            <div className={styles["settings-item"]}>
+                <span className={styles["settings-label"]}>2FA</span>
+                {isEditing ? (
+                    <div className="privacy-toggle">
+                        <label className="switch">
+                            <input
+                                type="checkbox"
+                                checked={twofa}
+                                onChange={() => setTwoFA(!twofa)}
+                            />
+                            <span className="slider"></span>
+                        </label>
+                    </div>
+                ) : (
+                  <span className={styles["settings-value"]}>{twofa ? (<span>enabled</span>):(<span>disabled</span>)}</span>
+                )}
+              </div>
 
             {!isEditing ? (
               <button
