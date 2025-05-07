@@ -3,6 +3,7 @@ import React from 'react';
 import { TextBox } from "./lognup.jsx";
 import { Link, useNavigate } from 'react-router-dom';
 import styles from "./home.module.css";
+import FriendSidebar from './FriendSidebar.jsx';
 
 function Home() {
     const [showJoinMenu, setShowJoinMenu] = React.useState(false);
@@ -22,31 +23,40 @@ function Home() {
         setJoincode("");
     };
 
-    return (
-        <div>
-            <Header />
-            <h1>Welcome to Kahootn't!</h1>
-            <div className={styles["button-container"]}>
-            <Link to="/my-quizzes">
-                <button className={`${styles.button} ${styles.manageButton}`}>manage your quizzes</button>
-            </Link>
-            <button className={`${styles.button} ${styles.joinButton}`} onClick={handleJoin}>join a quiz</button>
-            <Link to="/browse">
-                <button className={`${styles.button} ${styles.browseButton}`}>browse quizzes</button>
-            </Link>
-            </div>
+return (
+  <div>
+    <Header />
+    <h1>Welcome to Kahootn't!</h1>
+    <div className={styles["button-container"]}>
+      <Link to="/my-quizzes">
+        <button className={`${styles.button} ${styles.manageButton}`}>manage your quizzes</button>
+      </Link>
+      <button className={`${styles.button} ${styles.joinButton}`} onClick={handleJoin}>
+        join a quiz
+      </button>
+      <Link to="/browse">
+        <button className={`${styles.button} ${styles.browseButton}`}>browse quizzes</button>
+      </Link>
+    </div>
 
-            {showJoinMenu && (
-                <div className={styles.popup}>
-                    <TextBox query="code" text={joincode} setText={setJoincode} placeholder="code" />
-                    <p>
-                        <button className={styles["cancel-button"]} onClick={handleCancel}>cancel</button>
-                        <button className={styles["join-button"]} onClick={thecoolerhandleJoin}>join</button>
-                    </p>
-                </div>
-            )}
-        </div>
-    );
+    {showJoinMenu && (
+      <div className={styles.popup}>
+        <TextBox query="code" text={joincode} setText={setJoincode} placeholder="code" />
+        <p>
+          <button className={styles["cancel-button"]} onClick={handleCancel}>cancel</button>
+          <button className={styles["join-button"]} onClick={thecoolerhandleJoin}>join</button>
+        </p>
+      </div>
+    )}
+
+    <FriendSidebar
+      sessionId={
+        document.cookie.split("; ").find((c) => c.startsWith("session_id="))?.split("=")[1]
+      }
+    />
+  </div>
+);
+
 }
 
 export default Home;

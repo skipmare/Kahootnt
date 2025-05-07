@@ -6,6 +6,7 @@ from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from sqlalchemy.sql.ddl import DropTable
+from sqlalchemy import or_, and_
 
 from config import config_data as config
 import psycopg
@@ -208,6 +209,47 @@ class Verification(db.Model):
     info = db.Column(db.JSON, nullable=False)
     type = db.Column(db.String(255), nullable=False)
     exp_date = db.Column(db.DateTime, nullable=True)
+
+class FriendRequest(db.Model):
+    __tablename__ = 'friend_requests'
+    request_id = db.Column(db.BigInteger, primary_key=True)
+    from_user_id = db.Column(
+        db.BigInteger,
+        db.ForeignKey('users.user_id', ondelete='CASCADE'),
+        nullable=False
+    )
+    to_user_id = db.Column(
+        db.BigInteger,
+        db.ForeignKey('users.user_id', ondelete='CASCADE'),
+        nullable=False
+    )
+    status = db.Column(db.String(10), nullable=False)
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+    from_user = db.relationship('User', foreign_keys=[from_user_id], backref='sent_friend_requests')
+    to_user = db.relationship('User', foreign_keys=[to_user_id], backref='received_friend_requests')
+
+    __table_args__ = (
+        db.UniqueConstraint('from_user_id', 'to_user_id', name='unique_friend_request'),
+        db.CheckConstraint("status IN ('pending', 'accepted', 'rejected')"),
+    )
+
+class Friend(db.Model):
+    __tablename__ = 'friends'
+    user_id = db.Column(
+        db.BigInteger,
+        db.ForeignKey('users.user_id', ondelete='CASCADE'),
+        primary_key=True
+    )
+    friend_id = db.Column(
+        db.BigInteger,
+        db.ForeignKey('users.user_id', ondelete='CASCADE'),
+        primary_key=True
+    )
+    since = db.Column(db.DateTime, server_default=db.func.now())
+
+    user = db.relationship('User', foreign_keys=[user_id], backref='friends')
+    friend = db.relationship('User', foreign_keys=[friend_id], backref='friend_of')
 
 # Helper function to load SQL schema if needed
 def load_sql():
@@ -2145,17 +2187,186 @@ def check_collab_permissions():
         print(f"[check_collab_permissions] ❌ Exception occurred: {e}")
         return jsonify({"message": "Internal server error", "error": str(e)}), 500
 
+@app.route('/api/send_friend_request', methods=['POST'])
+def send_friend_request():
+    data = request.json
+    session_id = data.get("session_id")
+    to_user_id = data.get("to_user_id")
+
+    sender = User.query.filter_by(session_id=session_id).first()
+    if not sender:
+        return jsonify({"error": "Invalid session"}), 401
+
+    if sender.user_id == to_user_id:
+        return jsonify({"error": "Cannot send request to yourself"}), 400
+
+    # Check if already friends
+    existing_friend = Friend.query.filter_by(user_id=sender.user_id, friend_id=to_user_id).first()
+    if existing_friend:
+        return jsonify({"error": "Already friends"}), 400
+
+    # Check for existing request
+    existing_request = FriendRequest.query.filter(
+        or_(
+            and_(FriendRequest.from_user_id == sender.user_id, FriendRequest.to_user_id == to_user_id),
+            and_(FriendRequest.from_user_id == to_user_id, FriendRequest.to_user_id == sender.user_id),
+        )
+    ).first()
+    if existing_request:
+        return jsonify({"error": "Request already exists"}), 400
+
+    new_request = FriendRequest(
+        from_user_id=sender.user_id,
+        to_user_id=to_user_id,
+        status="pending"
+    )
+    db.session.add(new_request)
+    db.session.commit()
+
+    return jsonify({"message": "Request sent"}), 200
+
+@app.route('/api/friend_requests', methods=['GET'])
+def get_friend_requests():
+    session_id = request.args.get("session_id")
+    user = User.query.filter_by(session_id=session_id).first()
+    if not user:
+        return jsonify({"error": "Invalid session"}), 401
+
+    incoming = FriendRequest.query.filter_by(to_user_id=user.user_id, status="pending").all()
+    outgoing = FriendRequest.query.filter_by(from_user_id=user.user_id, status="pending").all()
+
+    return jsonify({
+        "incoming": [
+            {"user_id": req.from_user_id, "username": db.session.get(User, req.from_user_id).username}
+            for req in incoming
+        ],
+        "outgoing": [
+            {"user_id": req.to_user_id, "username": db.session.get(User, req.to_user_id).username}
+            for req in outgoing
+        ]
+    })
+
+@app.route('/api/respond_friend_request', methods=['POST'])
+def respond_friend_request():
+    data = request.json
+    session_id = data.get("session_id")
+    from_user_id = data.get("from_user_id")
+    action = data.get("action")  # "accept" or "reject"
+
+    user = User.query.filter_by(session_id=session_id).first()
+    if not user:
+        return jsonify({"error": "Invalid session"}), 401
+
+    friend_request = FriendRequest.query.filter_by(
+        from_user_id=from_user_id, to_user_id=user.user_id, status="pending"
+    ).first()
+
+    if not friend_request:
+        return jsonify({"error": "Request not found"}), 404
+
+    if action == "accept":
+        db.session.add(Friend(user_id=user.user_id, friend_id=from_user_id))
+        db.session.add(Friend(user_id=from_user_id, friend_id=user.user_id))
+    # For both accept or reject, delete the request
+    db.session.delete(friend_request)
+
+    db.session.commit()
+    return jsonify({"message": f"Request {action}ed"}), 200
+
+@app.route('/api/friends', methods=['GET'])
+def get_friends():
+    session_id = request.args.get("session_id")
+    user = User.query.filter_by(session_id=session_id).first()
+    if not user:
+        return jsonify({"error": "Invalid session"}), 401
+
+    friends = Friend.query.filter_by(user_id=user.user_id).all()
+    result = []
+    for f in friends:
+        friend_user = User.query.get(f.friend_id)
+        result.append({
+            "user_id": friend_user.user_id,
+            "username": friend_user.username
+        })
+
+    return jsonify({"friends": result})
+
+@app.route('/api/cancel_friend_request', methods=['POST'])
+def cancel_friend_request():
+    data = request.json
+    session_id = data.get("session_id")
+    to_user_id = data.get("to_user_id")
+
+    user = User.query.filter_by(session_id=session_id).first()
+    if not user:
+        return jsonify({"error": "Invalid session"}), 401
+
+    request_to_cancel = FriendRequest.query.filter_by(
+        from_user_id=user.user_id,
+        to_user_id=to_user_id,
+        status="pending"
+    ).first()
+
+    if not request_to_cancel:
+        return jsonify({"error": "Friend request not found"}), 404
+
+    db.session.delete(request_to_cancel)
+    db.session.commit()
+    return jsonify({"message": "Friend request canceled"}), 200
+@app.route('/api/remove_friend', methods=['POST'])
+def remove_friend():
+    data = request.get_json()
+    session_id = data.get("session_id")
+    friend_id = data.get("friend_id")
+
+    user = User.query.filter_by(session_id=session_id).first()
+    if not user:
+        return jsonify({"error": "Invalid session"}), 401
+
+    # Remove both directions of friendship
+    Friend.query.filter_by(user_id=user.user_id, friend_id=friend_id).delete()
+    Friend.query.filter_by(user_id=friend_id, friend_id=user.user_id).delete()
+    db.session.commit()
+
+    return jsonify({"message": "Friend removed"}), 200
+@app.route('/api/get_active_instance', methods=['GET'])
+def get_active_instance():
+    user_id = request.args.get("user_id")
+    instance = Instance.query.filter(
+        (Instance.host_id == user_id) |
+        (Instance.performances.any(Performance.u_id == user_id)),
+        Instance.status != "finished"
+    ).first()
+
+    if not instance:
+        return jsonify({"message": "No active instance"}), 404
+
+    return jsonify({
+        "instance_id": instance.q_i_id,
+        "status": instance.status,
+        "host_id": instance.host_id
+    }), 200
+
 ##################
 # RUN DEV SERVER #
-##################
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        #db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
+
+        # 🔥 Drop all quiz instances and related performances
+        print("🧹 Clearing quiz instances and performances...")
+        Performance.query.delete()
+        Instance.query.delete()
+        db.session.commit()
+        print("✅ All instances and performances deleted.")
+
+        print("\n🧑‍💻 Users:")
         for user in User.query.all():
-            print(user.username, user.user_id,user.email,user.password)
+            print(user.username, user.user_id, user.email, user.password)
+
+        print("\n📚 Quizzes:")
         for quiz in Quiz.query.all():
             print(quiz.q_name, quiz.qz_id, quiz.u_id)
 
