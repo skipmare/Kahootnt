@@ -1,22 +1,18 @@
 # Import necessary libraries
-import datetime
-from datetime import timedelta
-
+import datetime  # full module
+from datetime import timedelta  # optional, if you use it
 from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from sqlalchemy.sql.ddl import DropTable
 from sqlalchemy import or_, and_
-
 from config import config_data as config
 import psycopg
 from sqlalchemy import text, exists, and_, func
-from flask import session
 from flask_mail import Mail, Message
-from flask_cors import cross_origin
 import random
 import string
-
+from werkzeug.security import generate_password_hash
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 
 
@@ -58,11 +54,13 @@ db = SQLAlchemy(app)
 # Define the 'User' model for the users table
 class User(db.Model):
     __tablename__ = 'users'
-    user_id = db.Column(db.BigInteger, primary_key=True)  # Primary key for user_id
-    username = db.Column(db.String(255), nullable=False, unique=True)  # Username field
-    password = db.Column(db.String(255), nullable=False)  # Password for the user
-    email = db.Column(db.String(255), nullable=False, unique=True)  # Email for the user
-    session_id = db.Column(db.String(255), nullable=True)  # Session ID for the user
+    user_id = db.Column(db.BigInteger, primary_key=True)
+    username = db.Column(db.String(255), nullable=False, unique=True)
+    password = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(255), nullable=False, unique=True)
+    session_id = db.Column(db.String(255), nullable=True)
+    is_online = db.Column(db.Boolean, default=False)
+    last_seen = db.Column(db.DateTime(timezone=True))
 
     def __repr__(self):
         return f"<User {self.username} (ID: {self.user_id})>"
@@ -2321,6 +2319,7 @@ def respond_friend_request():
     db.session.commit()
     return jsonify({"message": f"Request {action}ed"}), 200
 
+
 @app.route('/api/friends', methods=['GET'])
 def get_friends():
     session_id = request.args.get("session_id")
@@ -2328,31 +2327,48 @@ def get_friends():
     if not user:
         return jsonify({"error": "Invalid session"}), 401
 
+    now = datetime.datetime.now(datetime.timezone.utc)
+    timeout = timedelta(minutes=5)
+
     friends = Friend.query.filter_by(user_id=user.user_id).all()
     result = []
     for f in friends:
         friend_user = User.query.get(f.friend_id)
+
+        is_recent = (
+            friend_user.last_seen and
+            (now - friend_user.last_seen) <= timeout
+        )
+        is_online = friend_user.is_online and is_recent
+
         result.append({
             "user_id": friend_user.user_id,
-            "username": friend_user.username
+            "username": friend_user.username,
+            "is_online": is_online
         })
 
     return jsonify({"friends": result})
+
+
 
 @app.route('/api/cancel_friend_request', methods=['POST'])
 def cancel_friend_request():
     data = request.json
     session_id = data.get("session_id")
-    to_user_id = data.get("to_user_id")
+    other_user_id = data.get("to_user_id")
 
     user = User.query.filter_by(session_id=session_id).first()
     if not user:
         return jsonify({"error": "Invalid session"}), 401
 
-    request_to_cancel = FriendRequest.query.filter_by(
-        from_user_id=user.user_id,
-        to_user_id=to_user_id,
-        status="pending"
+    # Try both directions (sent or received)
+    request_to_cancel = FriendRequest.query.filter(
+        FriendRequest.status == "pending",
+        (
+            (FriendRequest.from_user_id == user.user_id) & (FriendRequest.to_user_id == other_user_id)
+        ) | (
+            (FriendRequest.from_user_id == other_user_id) & (FriendRequest.to_user_id == user.user_id)
+        )
     ).first()
 
     if not request_to_cancel:
@@ -2361,6 +2377,7 @@ def cancel_friend_request():
     db.session.delete(request_to_cancel)
     db.session.commit()
     return jsonify({"message": "Friend request canceled"}), 200
+
 @app.route('/api/remove_friend', methods=['POST'])
 def remove_friend():
     data = request.get_json()
@@ -2395,11 +2412,22 @@ def get_active_instance():
         "host_id": instance.host_id
     }), 200
 
+@app.before_request
+def update_user_activity():
+    session_id = request.args.get("session_id") or (request.get_json().get("session_id") if request.is_json else None)
+    if session_id:
+        user = User.query.filter_by(session_id=session_id).first()
+        if user:
+            user.is_online = True
+            user.last_seen = datetime.datetime.now(datetime.timezone.utc)  # timezone-aware
+            db.session.commit()
+
 ##################
 # RUN DEV SERVER #
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
+        db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
@@ -2417,5 +2445,7 @@ if __name__ == "__main__":
         print("\n📚 Quizzes:")
         for quiz in Quiz.query.all():
             print(quiz.q_name, quiz.qz_id, quiz.u_id)
+
+        print("\n❓ Questions:")
 
     app.run(HOST, debug=DEBUG)

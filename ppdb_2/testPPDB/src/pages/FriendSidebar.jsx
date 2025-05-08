@@ -106,7 +106,17 @@ const renderUserCard = (user) => {
 
   return (
     <div key={user.user_id} className={styles.userCard}>
-      <span className={styles.username}>{user.username}</span>
+      <div className={styles.userInfo}>
+        {activeTab === "friends" && (
+          <span
+            className={`${styles.statusDot} ${
+              user.is_online ? styles.online : styles.offline
+            }`}
+            title={user.is_online ? "Online" : "Offline"}
+          />
+        )}
+        <span className={styles.username}>{user.username}</span>
+      </div>
 
       {activeTab === "add" && !alreadyOutgoing && (
         <button
@@ -130,33 +140,31 @@ const renderUserCard = (user) => {
         </button>
       )}
 
-{activeTab === "friends" && (
-  <div className={styles.actionButtons}>
-    <button
-      className={styles.iconBtn}
-      title="View Profile"
-      onClick={() => window.open('/profile/' + user.username, '_blank')}
-    >
-      👤
-    </button>
-
-    <button
-      className={styles.iconBtn}
-      title="Join Lobby"
-      onClick={() => handleJoinFriendLobby(user.user_id)}
-    >
-      🔗
-   </button>
-
-    <button
-      className={styles.iconBtnDanger}
-      title="Remove Friend"
-      onClick={() => handleRemoveFriend(user.user_id)}
-    >
-      ✖
-    </button>
-  </div>
-)}
+      {activeTab === "friends" && (
+        <div className={styles.actionButtons}>
+          <button
+            className={styles.iconBtn}
+            title="View Profile"
+            onClick={() => window.open('/profile/' + user.username, '_blank')}
+          >
+            👤
+          </button>
+          <button
+            className={styles.iconBtn}
+            title="Join Lobby"
+            onClick={() => handleJoinFriendLobby(user.user_id)}
+          >
+            🔗
+          </button>
+          <button
+            className={styles.iconBtnDanger}
+            title="Remove Friend"
+            onClick={() => handleRemoveFriend(user.user_id)}
+          >
+            ✖
+          </button>
+        </div>
+      )}
     </div>
   );
 };
@@ -259,13 +267,27 @@ case "add":
 {incoming.length === 0 ? (
   <p className={styles.emptyText}>None</p>
 ) : (
-  incoming.map((user) => (
-    <div key={user.user_id} className={styles.userCard}>
-      <span className={styles.username}>{user.username}</span>
-      <button onClick={() => handleAccept(user.user_id)} className={styles.addBtn}>✔</button>
+incoming.map((user) => (
+  <div key={user.user_id} className={styles.userCard}>
+    <span className={styles.username}>{user.username}</span>
+    <div className={styles.actionButtons}>
+      <button
+        onClick={() => handleAccept(user.user_id)}
+        className={styles.addBtn}
+      >
+        ✔
+      </button>
+      <button
+        onClick={() => handleCancel(user.user_id)}
+        className={styles.addBtn}
+      >
+        ✖
+      </button>
     </div>
-  ))
+  </div>
+))
 )}
+
 
 <p className={styles.subheader}>Outgoing</p>
 {outgoing.length === 0 ? (

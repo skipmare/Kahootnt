@@ -1,10 +1,13 @@
 CREATE TABLE IF NOT EXISTS users (
-    user_id BIGSERIAL PRIMARY KEY, -- Added user_id as the primary key
-    username varchar(255) NOT NULL UNIQUE,  -- Retained username as a varchar
-    password varchar(255) NOT NULL,
-    email varchar(255) NOT NULL UNIQUE,
-    session_id varchar(255) UNIQUE
+    user_id BIGSERIAL PRIMARY KEY,            -- Unique user identifier
+    username VARCHAR(255) NOT NULL UNIQUE,    -- User's username
+    password VARCHAR(255) NOT NULL,           -- Hashed password
+    email VARCHAR(255) NOT NULL UNIQUE,       -- Unique email
+    session_id VARCHAR(255) UNIQUE,           -- Session tracking
+    is_online BOOLEAN DEFAULT FALSE,          -- Online status
+    last_seen TIMESTAMPTZ                     -- Last activity timestamp (timezone-aware)
 );
+
 
 CREATE TABLE IF NOT EXISTS quizzes (
     q_name varchar(255) NOT NULL,

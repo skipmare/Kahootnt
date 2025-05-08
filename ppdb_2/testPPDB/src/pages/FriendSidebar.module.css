@@ -46,6 +46,43 @@
 .iconBtn:hover {
   background: #ffffff66;
 }
+.userInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+@keyframes glowPulse {
+  0% {
+    box-shadow: 0 0 2px #2ecc71;
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    box-shadow: 0 0 8px #2ecc71;
+    transform: rotate(180deg) scale(1.2);
+  }
+  100% {
+    box-shadow: 0 0 2px #2ecc71;
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.online {
+  background-color: #2ecc71;
+  animation: glowPulse 2s linear infinite;
+}
+
+
+.offline {
+  background-color: #e74c3c; /* red */
+}
 
 .iconBtnDanger {
   background: #ff4d4d;
@@ -138,19 +175,39 @@
 }
 
 .userCard {
-  background: rgba(255, 255, 255, 0.2);
-  padding: 0.5rem 0.6rem;
-  border-radius: 8px;
   display: flex;
   align-items: center;
-  transition: all 0.2s ease;
-  font-weight: 500;
-  color: #1a1a1a;
-  overflow-x: hidden;
+  justify-content: space-between; /* Important: spaces username and button */
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
 }
+
 
 .userCard:hover {
   background: rgba(255, 255, 255, 0.3);
+}
+.scrollContainer {
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: #9993 #00000000; /* Firefox track/thumb */
+}
+
+.scrollContainer::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollContainer::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+.scrollContainer::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .username {
