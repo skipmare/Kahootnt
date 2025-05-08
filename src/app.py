@@ -953,6 +953,54 @@ def do_verification():
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "Failed to verify."}), 500  # Return error response
 
+
+# Route to log in
+@app.route('/api/reset_password', methods=['POST'])
+def reset_password():
+    try:
+        login_data = request.get_json()  # Get the quiz data from the request body
+        if not login_data:
+            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+
+        identifier = login_data.get("identifier")
+        if not identifier:
+            return jsonify({"message": "missing identifier."}), 400  # Return error if no JSON is provided
+        user_exists = db.session.query(exists().where(db.or_(User.username == identifier, User.email == func.lower(identifier)))).scalar()
+        if not user_exists:
+            return jsonify({"message": "User with identifier \""+identifier+"\" does not exist!"}), 404  # Return error response
+        thisuser = db.session.query(User).filter_by(username=identifier).first()
+        if not thisuser:
+            thisuser = db.session.query(User).filter_by(email=func.lower(identifier)).first()
+
+
+        msg = Message(
+            subject="Your new password!",
+            recipients=[thisuser.email],
+        )
+        new_password = ''.join(random.choices(string.digits, k=1))+''.join(random.choices(string.punctuation, k=1))+''.join(random.choices(string.ascii_letters + string.digits + string.punctuation, k=10))
+        msg.html = (
+                "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                "<h1 style='color: #4A90E2;'>Hi " + thisuser.username + "!</h1>"
+                                                                                  "<p>your new password is:</p>"
+                                                                                  "<h1>" + new_password + "</h1>"
+                                                                                                       "<p>— The Kahootn't Team</p>"
+                                                                                                       "</div>"
+        )
+        thisuser.password=generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
+        try:
+            mail.send(msg)
+        except Exception:
+            return jsonify({"message": "e-mail failed"}), 500  # Return error response
+
+        db.session.commit()  # Commit the transaction
+
+        return jsonify({"message": "Password reset successfully."}), 200  # Return success response
+
+    except Exception as e:
+        print(f"Error Logging in: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "Failed to log in."}), 500  # Return error response
+
 # Route to check if logged in
 @app.route('/api/isloggedin', methods=['POST'])
 def isloggedin():

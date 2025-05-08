@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import styles from "./friendSidebar.module.css";
+import styles from "./FriendSidebar.module.css";
 
 export default function FriendSidebar({ sessionId }) {
   const [activeTab, setActiveTab] = useState("friends");

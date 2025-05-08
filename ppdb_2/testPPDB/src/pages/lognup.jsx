@@ -202,6 +202,10 @@ export function Login() {
     const [verif, setVerif] = useState(false);
     const [wait, setWait] = useState(false);
     const [code, setCode] = React.useState("");
+    const [showResetMenu, setShowResetMenu] = useState(false)
+    const [reset, setReset] = useState(false)
+    const [resetWait, setResetWait] = useState(false)
+    const [resetError, setResetError] = useState("")
 
     const nameInputRef = React.useRef();
     const passwordInputRef = React.useRef();
@@ -224,7 +228,35 @@ export function Login() {
         }
         setWait(false)
     };
+    const handleCancel = () => {
+        setShowResetMenu(false);
+    };
+    const handleReset = async() => {
+        setResetWait(true)
+        const userData = {identifier: nameormail};
+        try {
+        const response = await axios.post("/api/reset_password", userData, {
+            headers: {
+                "Content-Type": "application/json",
+            },
+        });
 
+        if (response.status === 200) {
+            setReset(true)
+        } else {
+            setResetError(response.data.message);
+        }
+    } catch (error) {
+        if (error.response) {
+            setResetError(error.response.data.message || error.response.statusText);
+        } else if (error.request) {
+            setResetError("No response received from server");
+        } else {
+            setResetError(error.message);
+        }
+    }
+    setResetWait(false)
+    }
     const sigurl = `/signup/${thelink}`;
 
     return (
@@ -275,7 +307,32 @@ export function Login() {
                                         inputRef={passwordInputRef}
                                         onEnter={handleLogin}
                                     />
-                                    <button className="auth-button" onClick={handleLogin}>Log in!</button>
+                                    <button className="auth-button" onClick={handleLogin}>Log in!</button><p></p>
+                                    <button onClick={()=>{setShowResetMenu(true)}} style={{marginBottom:5}}>reset password</button>
+                                    {showResetMenu && (
+                                        <div className="popup">
+                                            <p>Reset Password</p>
+                                            {resetWait && (
+                                                <p>awaiting server...</p>
+                                            )}
+                                            {!resetWait && (
+                                                <div>
+                                                    {reset && (
+                                                        <div>
+                                                            <p>password reset successfully! check your mailbox for your new password!</p>
+                                                            <button onClick={handleCancel}>close</button>
+                                                        </div>
+                                                    )}
+                                                    {!reset && (
+                                                        <div>
+                                                            <p>Are you sure you want to reset your password? This cannot be undone!</p>
+                                                            <p><button onClick={handleReset} style={{backgroundColor: "red"}}>confirm</button> <button onClick={handleCancel}  style={{backgroundColor: '#0324a9'}}>cancel</button></p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                     {error && <p id="error" className="auth-error">{error}</p>}
                                     <p>
                                         Don't have an account?{" "}
@@ -342,7 +399,7 @@ export function Signup() {
         } else if (password.includes(" ")) {
             setError("Password must not contain spaces!");
             return;
-        } else if (!/[!@#$%^&*(),.?\":{}|<>]/.test(password)) {
+        } else if (!/[!"#$%&'()*+,-./:;<=>?@[\\\]^_`{|}~]/.test(password)) {
             setError("Password must contain a special character!");
             return;
         } else if (password !== conf) {
