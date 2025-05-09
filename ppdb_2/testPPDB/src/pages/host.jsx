@@ -176,7 +176,15 @@ export default function Host() {
           window.removeEventListener('beforeunload', handleBeforeUnload);
         };
       }, []);
-
+    const removePlayer=async(player)=>{
+        const session_id = getCookieValue("session_id");
+        if (!session_id) return;
+        try {
+            const response = await axios.delete(`/api/remove_player?session_id=${session_id}&instance_id=${code}&username=${player}`);
+        } catch (error){
+            alert(error);
+        }
+    }
     const fetchUsername = async () => {
       const session_id = getCookieValue("session_id");
       if (!session_id) return;
@@ -287,15 +295,29 @@ const Spacer = ({ height = '50px' }) => (
                         </p>
                     ) : (
                         players.map((player) => (
+                            <div>
                             <button
-                              onClick={() => window.open('/profile/' + player, '_blank')}
                               style={{
                                 padding: '10px',
                                 minHeight: '40px'
                               }}
                             >
-                              {player}
+                                <button
+                                  style={{
+                                    outline: 'none',
+                                  }}
+                                  onMouseOver={(e) => {
+                                    e.currentTarget.style.borderColor = 'white';
+                                  }}
+                                  onMouseOut={(e) => {
+                                    e.currentTarget.style.borderColor = 'white';
+                                  }}
+                                  onClick={() => window.open('/profile/' + player, '_blank')}>
+                                    {player}
+                                </button>
+                                <button onClick={()=>removePlayer(player)} style={{backgroundColor: 'red', color: 'white'}}><strong>X</strong></button>
                             </button>
+                            </div>
                         ))
                     )}
                 </div>

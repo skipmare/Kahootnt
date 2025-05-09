@@ -230,6 +230,7 @@ export function Login() {
     };
     const handleCancel = () => {
         setShowResetMenu(false);
+        setReset(false)
     };
     const handleReset = async() => {
         setResetWait(true)
@@ -333,7 +334,7 @@ export function Login() {
                                             )}
                                         </div>
                                     )}
-                                    {error && <p id="error" className="auth-error">{error}</p>}
+                                    {error && <p id="error" className="auth-error" style={{marginTop: 5}}>{error}</p>}
                                     <p>
                                         Don't have an account?{" "}
                                         <Link to={sigurl}><button className="auth-link-button">Sign up here!</button></Link>

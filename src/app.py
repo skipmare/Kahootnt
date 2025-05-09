@@ -1362,12 +1362,23 @@ def remove_player():
     try:
         sessionid = request.args.get("session_id")
         qiid = request.args.get("instance_id")
+        username = request.args.get("username")
         user = User.query.filter_by(session_id=sessionid).first()
         if not user:
             return jsonify({"message": "bad session id"}), 500  # Return error response
         instance = Instance.query.filter_by(q_i_id = qiid).first()
         if not instance:
             return jsonify({"message": "quiz instance doesnt exist"}), 500  # Return error response
+        if instance.host_id==user.user_id:
+            if username:
+                remove_user=User.query.filter_by(username=username).first()
+                performance = Performance.query.filter_by(u_id=remove_user.user_id, q_i_id=qiid).first()
+                if not performance:
+                    return jsonify({"message": "performance doesnt exist"}), 404  # Return success response
+                db.session.delete(performance)
+                db.session.commit()
+                return jsonify({"message": "Player "+username+" removed successfully."}), 200  # Return success response
+
         performance = Performance.query.filter_by(u_id = user.user_id, q_i_id = qiid).first()
         if not performance:
             return jsonify({"message": "performance doesnt exist"}), 404 # Return success response

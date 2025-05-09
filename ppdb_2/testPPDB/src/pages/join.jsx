@@ -139,8 +139,10 @@ export default function Join() {
           console.error("Error adding player:", error);
       }
         }
-     useEffect(() => {
+    useEffect(() => {
         addPlayer()
+    }, []);
+     useEffect(() => {
         const interval = setInterval(() => {
             if (noQuiz){
                 console.log("quiz not found");
