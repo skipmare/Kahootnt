@@ -222,22 +222,25 @@ const handleRemoveFriend = async (friendId) => {
   const renderTabContent = () => {
     switch (activeTab) {
       case "friends":
-        return (
-          <div className={styles.scrollContainer}>
-            <input
-              type="text"
-              placeholder="Search friends..."
-              className={styles.searchInput}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {friends.length === 0 ? (
-              <p className={styles.emptyText}>No friends yet.</p>
-            ) : (
-              friends.map(renderUserCard)
-            )}
-          </div>
-        );
+  return (
+    <div className={styles.scrollContainer}>
+      <input
+        type="text"
+        placeholder="Search friends..."
+        className={styles.searchInput}
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
+      {friends.length === 0 ? (
+        <p className={styles.emptyText}>No friends yet.</p>
+      ) : (
+        [...friends]
+          .sort((a, b) => Number(b.is_online) - Number(a.is_online))
+          .map(renderUserCard)
+      )}
+    </div>
+  );
+
 case "add":
   return (
     <div className={styles.scrollContainer}>
@@ -308,29 +311,40 @@ incoming.map((user) => (
     }
   };
 
-  return (
+return (
     <div className={styles.sidebarContainer}>
-      <div className={styles.tabBar}>
-        <button
-          className={`${styles.tabButton} ${activeTab === "friends" ? styles.active : ""}`}
-          onClick={() => setActiveTab("friends")}
-        >
-          Friends
-        </button>
-        <button
-          className={`${styles.tabButton} ${activeTab === "add" ? styles.active : ""}`}
-          onClick={() => setActiveTab("add")}
-        >
-          Add
-        </button>
-        <button
-          className={`${styles.tabButton} ${activeTab === "requests" ? styles.active : ""}`}
-          onClick={() => setActiveTab("requests")}
-        >
-          Requests
-        </button>
+      <div className={styles.tabBarWrapper}>
+        <div className={styles.tabBar}>
+          <button
+              className={`${styles.tabButton} ${activeTab === "friends" ? styles.active : ""}`}
+              onClick={() => setActiveTab("friends")}
+          >
+            Friends
+          </button>
+          <button
+              className={`${styles.tabButton} ${activeTab === "add" ? styles.active : ""}`}
+              onClick={() => setActiveTab("add")}
+          >
+            Add
+          </button>
+          <button
+              className={`${styles.tabButton} ${activeTab === "requests" ? styles.active : ""}`}
+              onClick={() => setActiveTab("requests")}
+          >
+            Requests
+          </button>
+        </div>
+
+        {incoming.length > 0 && (
+            <span className={styles.notificationBadge}>
+        {incoming.length > 99 ? "99+" : incoming.length}
+      </span>
+        )}
       </div>
+
       {renderTabContent()}
     </div>
-  );
+
+);
+
 }

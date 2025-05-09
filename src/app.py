@@ -2339,12 +2339,12 @@ def get_friends():
         return jsonify({"error": "Invalid session"}), 401
 
     now = datetime.datetime.now(datetime.timezone.utc)
-    timeout = timedelta(minutes=5)
+    timeout = timedelta(minutes=3)  # 3 minutes timeout
 
     friends = Friend.query.filter_by(user_id=user.user_id).all()
     result = []
     for f in friends:
-        friend_user = User.query.get(f.friend_id)
+        friend_user = db.session.get(User, f.friend_id)
 
         is_recent = (
             friend_user.last_seen and
@@ -2438,7 +2438,6 @@ def update_user_activity():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
