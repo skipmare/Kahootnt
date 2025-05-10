@@ -36,16 +36,18 @@ export function TextBox({ query, text, setText, placeholder, onEnter, inputRef }
 }
 
 function PasswordBox({
-                         text,
-                         setText,
-                         isSignup,
-                         conf,
-                         setConf,
-                         inputRef,
-                         onEnter,
-                         confirmInputRef,
-                         onConfirmEnter
-                     }) {
+  text,
+  setText,
+  isSignup,
+  conf,
+  setConf,
+  inputRef,
+  onEnter,
+  confirmInputRef,
+  onConfirmEnter,
+  setShowResetMenu // ✅ Add this line
+}) {
+
     const [type, setType] = useState("password");
     const [buttext, setButtext] = useState("show");
     const [criteria, setCriteria] = useState({
@@ -125,6 +127,14 @@ function PasswordBox({
                     />
                 </div>
             )}
+
+{!isSignup && (
+  <p className="forgot-password" onClick={() => setShowResetMenu(true)}>
+    <u>Forgotten your password?</u>
+  </p>
+)}
+
+
 
             <button onClick={handleToggle} className="auth-password-toggle-btn">
                 {buttext}
@@ -303,13 +313,15 @@ export function Login() {
                                         onEnter={() => passwordInputRef.current?.focus()}
                                     />
                                     <PasswordBox
-                                        text={password}
-                                        setText={setPassword}
-                                        inputRef={passwordInputRef}
-                                        onEnter={handleLogin}
-                                    />
+                                              text={password}
+                                              setText={setPassword}
+                                              inputRef={passwordInputRef}
+                                              onEnter={handleLogin}
+                                              isSignup={false}
+                                              setShowResetMenu={setShowResetMenu}
+                                            />
+
                                     <button className="auth-button" onClick={handleLogin}>Log in!</button><p></p>
-                                    <button onClick={()=>{setShowResetMenu(true)}} style={{marginBottom:5}}>reset password</button>
                                     {showResetMenu && (
                                         <div className="popup">
                                             <p>Reset Password</p>

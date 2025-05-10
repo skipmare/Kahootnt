@@ -178,7 +178,7 @@ body, html {
   padding: 12px 14px;
   margin-top: 0.25rem;
   margin-bottom: 1.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
   color: #000000;
@@ -268,6 +268,19 @@ body, html {
   list-style: none;
   padding-left: 0;
   z-index: 10;
+}
+.forgot-password {
+  padding-left: 3px; /* adjust as needed */
+  margin-top: -1.50rem;
+  font-size: 0.85rem;
+  color: #555;
+  cursor: pointer;
+  text-align: left;
+    text-decoration: none;
+}
+
+.forgot-password:hover {
+  color: #000;
 }
 
 .auth-password-criteria li {
