@@ -129,11 +129,12 @@ function PasswordBox({
             )}
 
 {!isSignup && (
-  <p className="forgot-password" onClick={() => setShowResetMenu(true)}>
-    <u>Forgotten your password?</u>
-  </p>
-)}
+    <p className="forgot-password" onClick={setShowResetMenu}>
 
+
+        <u>Forgotten your password?</u>
+    </p>
+)}
 
 
             <button onClick={handleToggle} className="auth-password-toggle-btn">
@@ -216,6 +217,10 @@ export function Login() {
     const [reset, setReset] = useState(false)
     const [resetWait, setResetWait] = useState(false)
     const [resetError, setResetError] = useState("")
+const [resetUsername, setResetUsername] = useState("");
+const [resetEmail, setResetEmail] = useState("");
+const [verifyWait, setVerifyWait] = useState(false);
+const [verifiedPair, setVerifiedPair] = useState(false);
 
     const nameInputRef = React.useRef();
     const passwordInputRef = React.useRef();
@@ -242,6 +247,15 @@ export function Login() {
         setShowResetMenu(false);
         setReset(false)
     };
+    const handleOpenResetMenu = () => {
+    setShowResetMenu(true);
+    setResetUsername("");
+    setResetEmail("");
+    setResetError("");
+    setVerifiedPair(false);
+    setReset(false);
+};
+
     const handleReset = async() => {
         setResetWait(true)
         const userData = {identifier: nameormail};
@@ -313,43 +327,110 @@ export function Login() {
                                         onEnter={() => passwordInputRef.current?.focus()}
                                     />
                                     <PasswordBox
-                                              text={password}
-                                              setText={setPassword}
-                                              inputRef={passwordInputRef}
-                                              onEnter={handleLogin}
-                                              isSignup={false}
-                                              setShowResetMenu={setShowResetMenu}
-                                            />
+    text={password}
+    setText={setPassword}
+    inputRef={passwordInputRef}
+    onEnter={handleLogin}
+    isSignup={false}
+    setShowResetMenu={handleOpenResetMenu}
+/>
+
 
                                     <button className="auth-button" onClick={handleLogin}>Log in!</button><p></p>
-                                    {showResetMenu && (
-                                        <div className="popup">
-                                            <p>Reset Password</p>
-                                            {resetWait && (
-                                                <p>awaiting server...</p>
-                                            )}
-                                            {!resetWait && (
-                                                <div>
-                                                    {reset && (
-                                                        <div>
-                                                            <p>password reset successfully! check your mailbox for your new password!</p>
-                                                            <button onClick={handleCancel}>close</button>
-                                                        </div>
-                                                    )}
-                                                    {!reset && (
-                                                        <div>
-                                                            <p>Are you sure you want to reset your password? This cannot be undone!</p>
-                                                            <p><button onClick={handleReset} style={{backgroundColor: "red"}}>confirm</button> <button onClick={handleCancel}  style={{backgroundColor: '#0324a9'}}>cancel</button></p>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
+{showResetMenu && (
+    <div className="popup-overlay">
+        <div className="resetpw-popup">
+            {reset ? (
+                <>
+                    <p style={{fontSize: "1.1rem", fontWeight: "500"}}>
+                        Check your email for your new password!
+                    </p>
+                    <button className="resetpw-button" onClick={handleCancel}>OK</button>
+                </>
+            ) : resetWait || verifyWait ? (
+                <p>awaiting server...</p>
+            ) : (
+                <div>
+                    {!verifiedPair ? (
+                        <>
+                            <p>Enter your username and email:</p>
+                            <TextBox query="username" text={resetUsername} setText={setResetUsername}
+                                     placeholder="KaHootnt"/>
+                            <TextBox query="email" text={resetEmail} setText={setResetEmail}
+                                     placeholder="example@email.com"/>
+                            {resetError && <p className="auth-error" style={{ marginBottom: "1rem" }}>{resetError}</p>}
+                            <div style={{display: "flex", justifyContent: "center", gap: "1rem"}}>
+                                <button
+                                    className="resetpw-button"
+                                    onClick={async () => {
+                                        setVerifyWait(true);
+                                        try {
+                                            const res = await axios.post("/api/verify_user_email", {
+                                                username: resetUsername,
+                                                email: resetEmail,
+                                            });
+                                            if (res.status === 200) {
+                                                setVerifiedPair(true);
+                                            } else {
+                                                setResetError(res.data.message);
+                                            }
+                                        } catch (e) {
+                                            setResetError(e.response?.data?.message || "Verification failed.");
+                                        }
+                                        setVerifyWait(false);
+                                    }}
+                                >
+                                    Next
+                                </button>
+
+                                <button className="resetpw-button" onClick={handleCancel}>Cancel</button>
+                            </div>
+
+                        </>
+                    ) : (
+                        <>
+                            <p>Are you sure you want to reset the password for <b>{resetUsername}</b>?</p>
+                            <button
+                                className="resetpw-button"
+                                style={{backgroundColor: "red"}}
+                                onClick={async () => {
+                                    setResetWait(true);
+                                    try {
+                                        const res = await axios.post("/api/reset_password", {
+                                            identifier: resetUsername
+                                        });
+                                        if (res.status === 200) {
+                                            setReset(true);
+                                        } else {
+                                            setResetError(res.data.message);
+                                        }
+                                    } catch (e) {
+                                        setResetError(e.response?.data?.message || "Reset failed.");
+                                    }
+                                    setResetWait(false);
+                                }}
+                            >
+                                Confirm
+                            </button>
+                            <button className="resetpw-button" style={{backgroundColor: '#0324a9'}}
+                                    onClick={handleCancel}>
+                                Cancel
+                            </button>
+                            {resetError && <p className="auth-error">{resetError}</p>}
+                        </>
+                    )}
+                </div>
+            )}
+        </div>
+    </div>
+)}
+
                                     {error && <p id="error" className="auth-error" style={{marginTop: 5}}>{error}</p>}
                                     <p>
                                         Don't have an account?{" "}
-                                        <Link to={sigurl}><button className="auth-link-button">Sign up here!</button></Link>
+                                        <Link to={sigurl}>
+                                            <button className="auth-link-button">Sign up here!</button>
+                                        </Link>
                                     </p>
                                 </div>
                             )}
@@ -382,11 +463,11 @@ export function Signup() {
     const passwordRef = React.useRef();
     const confirmRef = React.useRef();
     React.useEffect(() => {
-      document.body.classList.add('no-scroll');
+        document.body.classList.add('no-scroll');
 
-      return () => {
-        document.body.classList.remove('no-scroll');
-      };
+        return () => {
+            document.body.classList.remove('no-scroll');
+        };
     }, []);
 
 

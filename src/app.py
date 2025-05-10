@@ -14,6 +14,7 @@ import string
 from werkzeug.security import generate_password_hash
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
+import re
 
 
 # Set up debug mode and host configuration
@@ -798,99 +799,90 @@ def create_user(user_data):
 @app.route('/api/pre_log_in', methods=['POST'])
 def pre_log_in():
     try:
-        login_data = request.get_json()  # Get the quiz data from the request body
+        login_data = request.get_json()
         if not login_data:
-            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+            return jsonify({"message": "Invalid JSON."}), 400
 
-        identifier = login_data.get("identifier")
-        #session_id = login_data.get("session_id")
-        password = login_data.get("password")
-        missing_fields = []
+        identifier = login_data.get("identifier", "").strip()
+        password = login_data.get("password", "")
+        code = login_data.get("code")
+
         if not identifier:
-            return jsonify({"message": "missing identifier."}), 400  # Return error if no JSON is provided
+            return jsonify({"message": "missing identifier."}), 400
         if not password:
-            return jsonify({"message": "missing password."}), 400  # Return error if no JSON is provided
-        #if not session_id:
-        #    return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
-        if missing_fields:
-            return jsonify({
-                "message": "Missing required fields",
-                "fields": missing_fields
-            }), 400
-        user_exists = db.session.query(exists().where(db.or_(User.username == identifier, User.email == func.lower(identifier)))).scalar()
-        if not user_exists:
-            return jsonify({"message": "User with identifier \""+identifier+"\" does not exist!"}), 404  # Return error response
-        thisuser = db.session.query(User).filter_by(username=identifier).first()
-        #user = User.query.filter_by(username=identifier).first()
+            return jsonify({"message": "missing password."}), 400
+
+        # Case-insensitive regex match (PostgreSQL only)
+        thisuser = db.session.query(User).filter(
+            or_(
+                User.username.op("~*")(f'^{re.escape(identifier)}$'),
+                User.email.op("~*")(f'^{re.escape(identifier)}$')
+            )
+        ).first()
+
         if not thisuser:
-            thisuser = db.session.query(User).filter_by(email=func.lower(identifier)).first()
+            return jsonify({"message": f"User with identifier \"{identifier}\" does not exist!"}), 404
+
         if not check_password_hash(thisuser.password, password):
-            return jsonify({"message": "Incorrect password"}), 401  # Return error response
+            return jsonify({"message": "Incorrect password"}), 401
+
         newsessionid = make_session_id(thisuser.username)
+
         user_settings = User_Settings.query.filter_by(u_set_id=thisuser.user_id).first()
-        if user_settings.twofa:
-            time=datetime.datetime.now()
-            Verification.query.filter(Verification.exp_date<time).delete(synchronize_session=False)
-            code = login_data.get("code")
+        if user_settings and user_settings.twofa:
+            now = datetime.datetime.now()
+            Verification.query.filter(Verification.exp_date < now).delete(synchronize_session=False)
+
             if code:
-                verification=Verification.query.filter_by(type="log_in",code=code).first()
-                if verification:
-                    if verification.info.get("identifier")==login_data.get("identifier"):
-                        thisuser.session_id = newsessionid
-                        db.session.commit()  # Commit the transaction
-                        print(newsessionid)
-                        db.session.delete(verification)
-                        db.session.commit()
-                        return jsonify({"message": "Logged in successfully.", "session_id": newsessionid}), 200  # Return success response
-                    else:
-                        return jsonify({"message": "Incorrect verification code"}), 401  # Return error response
-                else:
-                    return jsonify({"message": "Incorrect verification code"}), 401  # Return error response
+                verification = Verification.query.filter_by(type="log_in", code=code).first()
+                if verification and verification.info.get("identifier", "").lower() == identifier.lower():
+                    thisuser.session_id = newsessionid
+                    db.session.commit()
+                    db.session.delete(verification)
+                    db.session.commit()
+                    return jsonify({"message": "Logged in successfully.", "session_id": newsessionid}), 200
+                return jsonify({"message": "Incorrect verification code"}), 401
 
             code = random.randint(111111, 999999)
-            code_exists = db.session.query(exists().where(Verification.code == code)).scalar()
-            while code_exists:
-                code = random.randint(000000, 999999)
-                code_exists = db.session.query(exists().where(Verification.code == code)).scalar()
-            new_user = Verification(
+            while db.session.query(exists().where(Verification.code == code)).scalar():
+                code = random.randint(111111, 999999)
+
+            verification = Verification(
                 code=code,
                 type="log_in",
-                exp_date=datetime.datetime.now()+timedelta(minutes=15),
+                exp_date=datetime.datetime.now() + timedelta(minutes=15),
                 info=login_data
             )
-            db.session.add(new_user)
+            db.session.add(verification)
             db.session.commit()
+
             msg = Message(
                 subject="Your verification code!",
                 recipients=[thisuser.email],
             )
-
             msg.html = (
-                    "<div style='font-family: Arial, sans-serif; color: #333;'>"
-                    "<h1 style='color: #4A90E2;'>Hi " + thisuser.username + "!</h1>"
-                                                                                      "<p>your code is:</p>"
-                                                                                      "<h1>" + str(code) + "</h1>"
-                                                                                  "<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/"+str(code)+"' style='color: #4A90E2; text-decoration: none;'>follow this link</a></p>"
-                                                                                                           "<p>— The Kahootn't Team</p>"
-                                                                                                           "</div>"
+                "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                f"<h1 style='color: #4A90E2;'>Hi {thisuser.username}!</h1>"
+                "<p>your code is:</p>"
+                f"<h1>{code}</h1>"
+                f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
+                "<p>— The Kahootn't Team</p>"
+                "</div>"
             )
-
             try:
                 mail.send(msg)
             except Exception:
-                return jsonify({"message": "e-mail failed"}), 500  # Return error response
-            return jsonify({"message": "Logged in successfully."}), 201  # Return success response
+                return jsonify({"message": "e-mail failed"}), 500
+
+            return jsonify({"message": "Verification required."}), 201
 
         thisuser.session_id = newsessionid
-        db.session.commit()  # Commit the transaction
-        print(newsessionid)
-
-        return jsonify({"message": "Logged in successfully.", "session_id":newsessionid}), 200  # Return success response
+        db.session.commit()
+        return jsonify({"message": "Logged in successfully.", "session_id": newsessionid}), 200
 
     except Exception as e:
-        print(f"Error Logging in: {e}")
-        db.session.rollback()  # Rollback transaction in case of error
-        return jsonify({"message": "Failed to log in."}), 500  # Return error response
+        db.session.rollback()
+        return jsonify({"message": "Failed to log in."}), 500
 
 
 # Route to verify things
@@ -956,48 +948,61 @@ def do_verification():
 @app.route('/api/reset_password', methods=['POST'])
 def reset_password():
     try:
-        login_data = request.get_json()  # Get the quiz data from the request body
+        login_data = request.get_json()
         if not login_data:
-            return jsonify({"message": "Invalid JSON."}), 400  # Return error if no JSON is provided
+            return jsonify({"message": "Invalid JSON."}), 400
 
-        identifier = login_data.get("identifier")
+        identifier = login_data.get("identifier", "").strip()
         if not identifier:
-            return jsonify({"message": "missing identifier."}), 400  # Return error if no JSON is provided
-        user_exists = db.session.query(exists().where(db.or_(User.username == identifier, User.email == func.lower(identifier)))).scalar()
-        if not user_exists:
-            return jsonify({"message": "User with identifier \""+identifier+"\" does not exist!"}), 404  # Return error response
-        thisuser = db.session.query(User).filter_by(username=identifier).first()
-        if not thisuser:
-            thisuser = db.session.query(User).filter_by(email=func.lower(identifier)).first()
+            return jsonify({"message": "missing identifier."}), 400
 
+        # Use case-insensitive regex match (PostgreSQL)
+        thisuser = db.session.query(User).filter(
+            or_(
+                User.username.op("~*")(f'^{re.escape(identifier)}$'),
+                User.email.op("~*")(f'^{re.escape(identifier)}$')
+            )
+        ).first()
+
+        if not thisuser:
+            return jsonify({"message": f"User with identifier \"{identifier}\" does not exist!"}), 404
+
+        # Generate new password
+        new_password = (
+            ''.join(random.choices(string.digits, k=1)) +
+            ''.join(random.choices(string.punctuation, k=1)) +
+            ''.join(random.choices(string.ascii_letters + string.digits + string.punctuation, k=10))
+        )
 
         msg = Message(
             subject="Your new password!",
             recipients=[thisuser.email],
         )
-        new_password = ''.join(random.choices(string.digits, k=1))+''.join(random.choices(string.punctuation, k=1))+''.join(random.choices(string.ascii_letters + string.digits + string.punctuation, k=10))
         msg.html = (
-                "<div style='font-family: Arial, sans-serif; color: #333;'>"
-                "<h1 style='color: #4A90E2;'>Hi " + thisuser.username + "!</h1>"
-                                                                                  "<p>your new password is:</p>"
-                                                                                  "<h1>" + new_password + "</h1>"
-                                                                                                       "<p>— The Kahootn't Team</p>"
-                                                                                                       "</div>"
+            f"<div style='font-family: Arial, sans-serif; color: #333;'>"
+            f"<h2 style='color: #4A90E2;'>Welcome back, {thisuser.username}!</h2>"
+            f"<p>We've generated a new password for your account:</p>"
+            f"<div style='background-color: #f0f0f0; padding: 1em; border: 1px dashed #4A90E2;'>"
+            f"<strong>{new_password}</strong></div>"
+            f"<p>Please change it after logging in.</p>"
+            f"<p>— The Kahootn't Team</p></div>"
         )
-        thisuser.password=generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
+
+        thisuser.password = generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
+
         try:
             mail.send(msg)
         except Exception:
-            return jsonify({"message": "e-mail failed"}), 500  # Return error response
+            return jsonify({"message": "e-mail failed"}), 500
 
-        db.session.commit()  # Commit the transaction
-
-        return jsonify({"message": "Password reset successfully."}), 200  # Return success response
+        db.session.commit()
+        return jsonify({"message": "Password reset successfully."}), 200
 
     except Exception as e:
-        print(f"Error Logging in: {e}")
-        db.session.rollback()  # Rollback transaction in case of error
-        return jsonify({"message": "Failed to log in."}), 500  # Return error response
+        print(f"Error resetting password: {e}")
+        db.session.rollback()
+        return jsonify({"message": "Failed to reset password."}), 500
+
 
 # Route to check if logged in
 @app.route('/api/isloggedin', methods=['POST'])
@@ -2432,6 +2437,24 @@ def update_user_activity():
             user.is_online = True
             user.last_seen = datetime.datetime.now(datetime.timezone.utc)  # timezone-aware
             db.session.commit()
+@app.route("/api/verify_user_email", methods=["POST"])
+def verify_user_email():
+    data = request.get_json()
+    username = data.get("username", "").strip().lower()
+    email = data.get("email", "").strip().lower()
+
+    if not username or not email:
+        return jsonify({"message": "Missing username or email."}), 400
+
+    user = db.session.query(User).filter(
+        func.lower(User.username) == username,
+        func.lower(User.email) == email
+    ).first()
+
+    if user:
+        return jsonify({"message": "User verified."}), 200
+    else:
+        return jsonify({"message": "No user matches that username and email."}), 404
 
 ##################
 # RUN DEV SERVER #
