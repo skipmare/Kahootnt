@@ -370,10 +370,12 @@ const [verifiedPair, setVerifiedPair] = useState(false);
                                                 email: resetEmail,
                                             });
                                             if (res.status === 200) {
+                                                setResetError("");
                                                 setVerifiedPair(true);
                                             } else {
                                                 setResetError(res.data.message);
                                             }
+
                                         } catch (e) {
                                             setResetError(e.response?.data?.message || "Verification failed.");
                                         }
