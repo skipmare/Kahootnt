@@ -293,8 +293,9 @@ const [verifiedPair, setVerifiedPair] = useState(false);
                     {verif && (
                         <div>
                             {wait && (
-                                <p>awaiting server...</p>
-                            )}
+  <div className="loader" />
+)}
+
                             {!wait && (
                                 <div>
                                     <p>please check your mailbox for the verification code</p>
@@ -313,9 +314,10 @@ const [verifiedPair, setVerifiedPair] = useState(false);
                     )}
                     {!verif && (
                         <div>
-                            {wait && (
-                                <p>awaiting server...</p>
-                            )}
+                           {wait && (
+  <div className="loader" />
+)}
+
                             {!wait && (
                                 <div>
                                     <TextBox
@@ -569,8 +571,9 @@ export function Signup() {
                     {verif && (
                         <div>
                             {wait && (
-                                <p>awaiting server...</p>
-                            )}
+  <div className="loader" />
+)}
+
                             {!wait && (
                                 <div>
                                     <p>please check your mailbox for the verification code</p>
@@ -589,9 +592,10 @@ export function Signup() {
                     )}
                     {!verif && (
                         <div>
-                            {wait && (
-                                <p>awaiting server...</p>
-                            )}
+                           {wait && (
+  <div className="loader" />
+)}
+
                             {!wait && (
                                 <div>
                                     <TextBox
