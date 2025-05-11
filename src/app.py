@@ -71,7 +71,8 @@ class Quiz(db.Model):
     __tablename__ = 'quizzes'
     qz_id = db.Column(db.BigInteger, primary_key=True)  # Quiz ID
     q_name = db.Column(db.String(255), nullable=False)  # Quiz name
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     nullable=False)
     q_desc = db.Column(db.String(255))  # Quiz description
     public = db.Column(db.Boolean, nullable=False)  # Flag if quiz is public
 
@@ -84,8 +85,10 @@ class Quiz(db.Model):
 class Question(db.Model):
     __tablename__ = 'questions'
     qu_id = db.Column(db.BigInteger, primary_key=True)  # Question ID
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
-    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)  # Quiz ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     nullable=False)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      nullable=False)
 
     q_desc = db.Column(db.String(255))  # Description of the question
     q_ques = db.Column(db.String(255))  # The question text
@@ -99,9 +102,12 @@ class Question(db.Model):
 class Answer(db.Model):
     __tablename__ = 'answers'
     a_id = db.Column(db.BigInteger, primary_key=True)  # Answer ID
-    qu_id = db.Column(db.BigInteger, db.ForeignKey('questions.qu_id'), nullable=False)  # Question ID (foreign key)
-    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)  # Quiz ID (foreign key)
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
+    qu_id = db.Column(db.BigInteger, db.ForeignKey('questions.qu_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      nullable=False)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      nullable=False)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     nullable=False)
 
     a_ans = db.Column(db.String(255))  # Answer text
     a_correct = db.Column(db.Boolean, nullable=False)  # Flag to indicate if this is the correct answer
@@ -114,7 +120,8 @@ class Answer(db.Model):
 # Define the 'User_Settings' model for the user_settings table
 class User_Settings(db.Model):
     __tablename__ = 'user_settings'
-    u_set_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
+    u_set_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                         primary_key=True)
     theme = db.Column(db.Boolean, nullable=False, default=True)  # Boolean to indicate light or dark mode
     twofa = db.Column(db.Boolean, nullable=False, default=False)  # Boolean to indicate light or dark mode
 
@@ -126,7 +133,8 @@ class User_Settings(db.Model):
 # Define the 'Statistics' model for the statistics table
 class Statistics(db.Model):
     __tablename__ = 'statistics'
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     primary_key=True)
     correct_answers = db.Column(db.BigInteger, nullable=False)  # Amount of correct answers
     quizzes_won = db.Column(db.BigInteger, nullable=False)  # Amount of quizzes won
     quizzes_played = db.Column(db.BigInteger, nullable=False)  # Amount of quizzes played
@@ -140,8 +148,10 @@ class Statistics(db.Model):
 class Collaborator(db.Model):
     __tablename__ = 'collaborators'
 
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
-    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), primary_key=True, nullable=False)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     primary_key=True)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      primary_key=True)
 
     # Define relationships
     user = db.relationship('User', backref=db.backref('collaborators', lazy=True))
@@ -152,8 +162,11 @@ class Instance(db.Model):
     __tablename__ = 'quiz_instances'
 
     q_i_id = db.Column(db.BigInteger, primary_key=True)
-    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)
-    host_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      nullable=False)
+    host_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                        nullable=False)
+
     curr_q_id = db.Column(db.BigInteger, nullable=False)
     max_players = db.Column(db.Integer, nullable=False)
     question_time = db.Column(db.Integer, nullable=False)
@@ -171,8 +184,11 @@ class Instance(db.Model):
 class Performance(db.Model):
     __tablename__ = 'quiz_performances'
 
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
-    q_i_id = db.Column(db.BigInteger, db.ForeignKey('quiz_instances.q_i_id'), primary_key=True, nullable=False)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     primary_key=True)
+    q_i_id = db.Column(db.BigInteger, db.ForeignKey('quiz_instances.q_i_id', ondelete='CASCADE', onupdate='CASCADE'),
+                       primary_key=True)
+
     score = db.Column(db.Integer, nullable=False)
     correct_answers = db.Column(db.Integer, nullable=False)
     selected_answer = db.Column(db.Integer, nullable=False)
@@ -249,6 +265,15 @@ class Friend(db.Model):
 
     user = db.relationship('User', foreign_keys=[user_id], backref='friends')
     friend = db.relationship('User', foreign_keys=[friend_id], backref='friend_of')
+
+class PasswordResetLog(db.Model):
+    __tablename__ = 'password_reset_log'
+    id = db.Column(db.BigInteger, primary_key=True)
+    user_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'), nullable=False)
+
+    requested_at = db.Column(db.DateTime(timezone=True), default=datetime.datetime.now(datetime.timezone.utc))
+
+    user = db.relationship('User', backref='password_reset_logs')
 
 # Helper function to load SQL schema if needed
 def load_sql():
@@ -967,6 +992,17 @@ def reset_password():
         if not thisuser:
             return jsonify({"message": f"User with identifier \"{identifier}\" does not exist!"}), 404
 
+        # Count today's requests
+        now = datetime.datetime.utcnow()
+        start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        reset_count = PasswordResetLog.query.filter(
+            PasswordResetLog.user_id == thisuser.user_id,
+            PasswordResetLog.requested_at >= start_of_day
+        ).count()
+
+        if reset_count >= 3:
+            return jsonify({"message": "Password reset limit reached. Try again tomorrow."}), 429
+
         # Generate new password
         new_password = (
             ''.join(random.choices(string.digits, k=1)) +
@@ -988,12 +1024,15 @@ def reset_password():
             f"<p>— The Kahootn't Team</p></div>"
         )
 
-        thisuser.password = generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
-
         try:
             mail.send(msg)
         except Exception:
             return jsonify({"message": "e-mail failed"}), 500
+
+        # Only log and update password after email is sent successfully
+        thisuser.password = generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
+        reset_log = PasswordResetLog(user_id=thisuser.user_id)
+        db.session.add(reset_log)
 
         db.session.commit()
         return jsonify({"message": "Password reset successfully."}), 200
