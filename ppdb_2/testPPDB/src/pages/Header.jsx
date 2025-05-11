@@ -4,6 +4,8 @@ import profile from './../assets/person-symbolic.svg'
 import axios from "axios";  // Import axios
 import {Link, useNavigate, useLocation} from 'react-router-dom';
 import './../Header.css';
+// At the top of the file
+let cachedName = '';
 
 const Spacer = ({ height = '20px' }) => (
   <div
@@ -30,32 +32,29 @@ const Header = ({show=true}) => {
       .find(row => row.startsWith(`${cookieName}=`))
       ?.split('=')[1];
   };
-    const checkLoggedIn=async()=>{
-        const session_id=getCookieValue('session_id');
-        if(!session_id){
-            return false;
-        }
-        const userData = { session_id }
-        try {
-            const response = await axios.post("/api/isloggedin", userData, {
-                headers: {
-                    "Content-Type": "application/json",
-                },
-            });
-            if (response.status === 200) {
-              console.log(`Hello ${response.data.message}`);
-              setName(response.data.message);
+const checkLoggedIn = async () => {
+  const session_id = getCookieValue('session_id');
+  if (!session_id) return false;
 
-              return true
-            } else if (response.status === 404) {
-              console.log(response.data.message);
-              return false
-            }
-        } catch (error) {
-            console.error("Error logging in:", error);
-            return false
-        }
-    };
+  // If already cached, use it
+  if (cachedName) {
+    setName(cachedName);
+    return true;
+  }
+
+  try {
+    const response = await axios.post("/api/isloggedin", { session_id });
+    if (response.status === 200) {
+      cachedName = response.data.message; // cache it
+      setName(cachedName);
+      return true;
+    }
+    return false;
+  } catch (err) {
+    console.error("Login check failed:", err);
+    return false;
+  }
+};
     const handleCancel = () => {
         setShowLogoutMenu(false);
     };
