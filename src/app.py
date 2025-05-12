@@ -405,16 +405,48 @@ def create_quiz():
 
             # Add to collaborators if not already present
             if not Collaborator.query.filter_by(u_id=collab_id, qz_id=quiz_id).first():
-                db.session.add(Collaborator(u_id=collab_id, qz_id=quiz_id))
+                for verification in Verification.query.filter_by(type="collab").all():
+                    if verification.info.get("recipid") == collab_id:
+                        print(f"[ADD COLLABORATORS] Skipping: user {collab_id} already invited.")
+                        continue
+                code = random.randint(111111, 999999)
+                while db.session.query(exists().where(Verification.code == code)).scalar():
+                    code = random.randint(111111, 999999)
 
-            # Upsert collaborator role
-            existing_role = CollaboratorRole.query.filter_by(u_id=collab_id, qz_id=quiz_id).first()
-            if existing_role:
-                existing_role.role = role
-                print(f"🔁 Updated role for user {collab_id} to {role}")
-            else:
-                db.session.add(CollaboratorRole(u_id=collab_id, qz_id=quiz_id, role=role))
-                print(f"➕ Added new collaborator with role {role} for user {collab_id}")
+                newjson = {
+                    "sender": user.username,
+                    "recipient": collab_user.username,
+                    "sendid": user.user_id,
+                    "recipid": collab_id,
+                    "quiz_id": quiz_id,
+                    "type": role
+                }
+                verification = Verification(
+                    code=code,
+                    type="collab",
+                    exp_date=datetime.datetime.now() + timedelta(hours=24),
+                    info=newjson
+                )
+                db.session.add(verification)
+                db.session.commit()
+                msg = Message(
+                    subject="Collaboration invite",
+                    recipients=[user.email],
+                )
+                msg.html = (
+                    "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                    f"<h1 style='color: #4A90E2;'>Hi {collab_user.username}!</h1>"
+                    f"<p>{user.username} has invited you to collaborate on their quiz \"{quiz_name}\"</p>"
+                    f"<p>To accept, <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
+                    f"<p>This link expires in 24 hours</p>"
+                    "<p>— The Kahootn't Team</p>"
+                    "</div>"
+                )
+                try:
+                    mail.send(msg)
+                except Exception:
+                    return jsonify({"message": "e-mail failed"}), 500
+
 
             added_collabs.append({ "user_id": collab_id, "role": role })
 
@@ -953,6 +985,28 @@ def do_verification():
                     print(f"Error logging in: {e}")
                     db.session.rollback()  # Rollback transaction in case of error
                     return jsonify({"message": "Failed to log in."}), 500  # Return error response
+            case "collab":
+                try:
+                    uid = verification.info.get("recipid")
+                    quiz_id = verification.info.get("quiz_id")
+                    new_collab = Collaborator(u_id=uid, qz_id=quiz_id)
+                    db.session.add(new_collab)
+                    db.session.add(CollaboratorRole(qz_id=quiz_id, u_id=uid, role="viewer"))
+                    existing_role = CollaboratorRole.query.filter_by(u_id=uid, qz_id=quiz_id).first()
+                    role=verification.info.get("type")
+                    if existing_role:
+                        existing_role.role = role
+                        print(f"🔁 Updated role for user {uid} to {role}")
+                    else:
+                        db.session.add(CollaboratorRole(u_id=uid, qz_id=quiz_id, role=role))
+                        print(f"➕ Added new collaborator with role {role} for user {uid}")
+                    db.session.delete(verification)
+                    db.session.commit()
+                    return jsonify({"message": "Collaborator added successfully."}), 200  # Return success response
+                except Exception as e:
+                    print(f"Error logging in: {e}")
+                    db.session.rollback()  # Rollback transaction in case of error
+                    return jsonify({"message": "Failed to accept collab."}), 500
             case _:
                 session_id = verification_data.get("session_id")
                 if not session_id:
@@ -1009,7 +1063,7 @@ def reset_password():
             ''.join(random.choices(string.punctuation, k=1)) +
             ''.join(random.choices(string.ascii_letters + string.digits + string.punctuation, k=10))
         )
-
+        new_password=new_password.replace("\\","|")
         msg = Message(
             subject="Your new password!",
             recipients=[thisuser.email],
@@ -1987,6 +2041,14 @@ def add_collaborators():
         data = request.get_json()
         quiz_id = data.get("quiz_id")
         user_ids = data.get("user_ids")  # list of ints
+        session_id = data.get("session_id")  # list of ints
+        if not session_id:
+            return jsonify({"message": "Missing session_id"}), 400
+
+        sender = User.query.filter_by(session_id=session_id).first()
+        if not sender:
+            return jsonify({"message": "Invalid session"}), 401
+        isCollaborator = Collaborator.query.filter_by(u_id=sender.user_id, qz_id=quiz_id).first()
 
         if not quiz_id or not isinstance(user_ids, list) or not all(isinstance(uid, int) for uid in user_ids):
             return jsonify({"message": "quiz_id must be provided and user_ids must be a list of integers"}), 400
@@ -1997,9 +2059,14 @@ def add_collaborators():
         quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
         if not quiz:
             return jsonify({"message": f"Quiz with ID {quiz_id} not found."}), 404
+        if not isCollaborator:
+            if not quiz.u_id==sender.user_id:
+                return jsonify({"message": "You do not have permission to add collaborators to this quiz!"}), 401
 
         added = []
-
+        time = datetime.datetime.now()
+        Verification.query.filter(Verification.exp_date < time).delete(synchronize_session=False)
+        db.session.commit()
         for uid in user_ids:
             user = User.query.filter_by(user_id=uid).first()
             if not user:
@@ -2010,12 +2077,59 @@ def add_collaborators():
             if existing:
                 print(f"[ADD COLLABORATORS] Skipping: user {uid} already a collaborator.")
                 continue
+            skip=False
+            for verification in Verification.query.filter_by(type="collab").all():
+                if verification.info.get("recipid")==uid and verification.info.get("quiz_id")==quiz_id:
+                    print(f"[ADD COLLABORATORS] Skipping: user {uid} already invited.")
+                    skip=True
+                    break
+            if skip:
+                continue
+            code = random.randint(111111, 999999)
+            while db.session.query(exists().where(Verification.code == code)).scalar():
+                code = random.randint(111111, 999999)
 
+            newjson={
+                "sender": sender.username,
+                "recipient": user.username,
+                "sendid": sender.user_id,
+                "recipid": user.user_id,
+                "quiz_id": quiz_id,
+                "type": "viewer"
+            }
+            verification = Verification(
+                code=code,
+                type="collab",
+                exp_date=datetime.datetime.now() + timedelta(hours=24),
+                info=newjson
+            )
+            db.session.add(verification)
+            db.session.commit()
+            msg = Message(
+                subject="Collaboration invite",
+                recipients=[user.email],
+            )
+            msg.html = (
+                "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                f"<h1 style='color: #4A90E2;'>Hi {user.username}!</h1>"
+                f"<p>{sender.username} has invited you to collaborate on their quiz \"{quiz.q_name}\"</p>"
+                f"<p>To accept, <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
+                f"<p>This link expires in 24 hours</p>"
+                "<p>— The Kahootn't Team</p>"
+                "</div>"
+            )
+            try:
+                mail.send(msg)
+            except Exception:
+                return jsonify({"message": "e-mail failed"}), 500
+
+            '''
             new_collab = Collaborator(u_id=uid, qz_id=quiz_id)
             db.session.add(new_collab)
 
             # Default role to "viewer"
             db.session.add(CollaboratorRole(qz_id=quiz_id, u_id=uid, role="viewer"))
+            '''
             added.append(uid)
 
         db.session.commit()
@@ -2085,6 +2199,15 @@ def get_collaborators():
                 "username": collab.user.username,
                 "role": role.role if role else "editor"  # Default if missing
             })
+        for verification in Verification.query.filter_by(type="collab").all():
+            if verification.info.get("quiz_id")==int(quiz_id):
+                print("hehehehehe")
+                result.append({
+                    "user_id": verification.info.get("recipid"),
+                    "username":verification.info.get("recipient"),
+                    "role": "invited"
+                })
+                print(result)
 
         print(f"[GET COLLABORATORS] Quiz ID {quiz_id}: Found {len(result)} collaborators")
         return jsonify(result), 200
@@ -2487,7 +2610,7 @@ def verify_user_email():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        db.drop_all()
+        #db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
@@ -2495,6 +2618,7 @@ if __name__ == "__main__":
         print("🧹 Clearing quiz instances and performances...")
         Performance.query.delete()
         Instance.query.delete()
+        #Verification.query.delete()
         db.session.commit()
         print("✅ All instances and performances deleted.")
 

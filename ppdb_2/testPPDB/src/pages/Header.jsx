@@ -82,7 +82,9 @@ const checkLoggedIn = async () => {
     const secondPart = thelink;
     const noredir = firstPart === 'login' || firstPart === 'signup'|| firstPart === 'confirm';
     const loggedin=await checkLoggedIn();
-    if (!noredir && !loggedin) {
+    if (firstPart === 'confirm') {
+
+    } else if (!noredir && !loggedin) {
       const redirectTo = `/login${currentPath}`;
       navigate(redirectTo, { replace: true });
     }

@@ -17,6 +17,8 @@ export default function MyQuizzes() {
   const [searchResults, setSearchResults] = useState([]);
   const [collaboratingQuizzes] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
+  const [currentQuizId, setCurrrentQuizId] = useState(0);
+
 useEffect(() => {
   const fetchCurrentUser = async () => {
     const session_id = getCookieValue("session_id");
@@ -47,7 +49,7 @@ useEffect(() => {
       });
 
       const data = res.data;
-      console.log("[check_collab_permissions] Frontend received:", data);
+      /*console.log("[check_collab_permissions] Frontend received:", data);*/
 
       if (!data.has_access) {
         setEditingQuizId(null);
@@ -74,6 +76,13 @@ useEffect(() => {
     } catch (err) {
       console.error("Failed to check permissions", err);
     }
+    try {
+    const response = await axios.get(`/api/get_collaborators?quiz_id=${currentQuizId}`);
+    setCollaborators(response.data || []);
+  } catch (err) {
+    console.error("Failed to fetch collaborators:", err);
+    setCollaborators([]);
+  }
   }, 1000);
 
   return () => clearInterval(interval);
@@ -177,7 +186,7 @@ const handleEdit = async (quizId) => {
     isReadOnly,
     role: quizToEdit.role || null,
   });
-
+  setCurrrentQuizId(quizId)
 
   try {
     const response = await axios.get(`/api/get_collaborators?quiz_id=${quizId}`);
@@ -700,7 +709,6 @@ if (collaborators?.length && currentUser) {
                                     session_id,
                                   });
 
-                                  setCollaborators((prev) => [...prev, user]);
                                   setCollaboratorQuery("");
                                   setSearchResults([]);
 
@@ -728,6 +736,7 @@ if (collaborators?.length && currentUser) {
                     <div className="collab-added">
                       <ul>
                         {collaborators.map((user) => (
+                            console.log(user),
                             <li key={user.user_id} id={`collab-${user.user_id}`} className="collab-user-row">
                               <Link
                                 to="#"
@@ -739,85 +748,93 @@ if (collaborators?.length && currentUser) {
                               >
                                 {user.username}
                               </Link>
-                              <select
-                                  disabled={isDisabled}
-                                  value={user.role}
-                                  onChange={async (e) => {
-                                    const newRole = e.target.value;
-                                    const session_id = getCookieValue("session_id");
-
-                                    try {
-                                      await axios.post("/api/update_collaborator_role", {
-                                        quiz_id: editingQuizId,
-                                        user_id: user.user_id,
-                                        role: newRole,
-                                        session_id,
-                                      });
-
-                                      setCollaborators((prev) =>
-                                          prev.map((u) =>
-                                              u.user_id === user.user_id ? {...u, role: newRole} : u
-                                          )
-                                      );
-                                    } catch (err) {
-                                      console.error("Failed to update role:", err);
-                                      alert("Could not update collaborator role. Please try again.");
-                                    }
-                                  }}
-                                  className="role-select"
-                              >
-
-                                <option value="viewer">Viewer</option>
-                                <option value="editor">Editor</option>
-
-                              </select>
-
-
-                                  <button
-
-
-                                        disabled={isDisabled && !(currentUser?.user_id === user.user_id)}
-
-                                      onClick={async () => {
+                              {user.role=="invited" && (
+                                  <span style={{color: "grey"}}>invitation pending</span>
+                              )}
+                              {user.role!="invited" && (
+                                  <div>
+                                      <select
+                                      disabled={isDisabled}
+                                      value={user.role}
+                                      onChange={async (e) => {
+                                        const newRole = e.target.value;
                                         const session_id = getCookieValue("session_id");
+
                                         try {
-                                          await axios.post("/api/remove_collaborator", {
-                                            session_id,
-                                            collaborator_id: user.user_id,
+                                          await axios.post("/api/update_collaborator_role", {
                                             quiz_id: editingQuizId,
+                                            user_id: user.user_id,
+                                            role: newRole,
+                                            session_id,
                                           });
 
-                                          if (currentUser && user.user_id === currentUser.user_id) {
-                                            window.location.reload(); // you removed yourself
-                                          } else {
-                                            const liEl = document.getElementById(`collab-${user.user_id}`);
-                                            if (liEl) {
-                                              liEl.classList.add("removing");
-                                              setTimeout(() => {
-                                                setCollaborators((prev) =>
-                                                    prev.filter((c) => c.user_id !== user.user_id)
-                                                );
-                                              }, 250);
-                                            } else {
-                                              setCollaborators((prev) =>
-                                                  prev.filter((c) => c.user_id !== user.user_id)
-                                              );
-                                            }
-                                          }
+                                          setCollaborators((prev) =>
+                                              prev.map((u) =>
+                                                  u.user_id === user.user_id ? {...u, role: newRole} : u
+                                              )
+                                          );
                                         } catch (err) {
-                                          console.error("Failed to remove collaborator:", err);
-                                          alert("Could not remove collaborator. Try again.");
+                                          console.error("Failed to update role:", err);
+                                          alert("Could not update collaborator role. Please try again.");
                                         }
                                       }}
-                                      className="remove-collaborator-btn"
-                                      title={
-                                        currentUser?.user_id === user.user_id
-                                            ? "Remove yourself"
-                                            : "Remove collaborator"
-                                      }
+                                      className="role-select"
                                   >
-                                    ✕
-                                  </button>
+
+                                    <option value="viewer">Viewer</option>
+                                    <option value="editor">Editor</option>
+
+                                  </select>
+
+
+                                      <button
+
+
+                                            disabled={isDisabled && !(currentUser?.user_id === user.user_id)}
+
+                                          onClick={async () => {
+                                            const session_id = getCookieValue("session_id");
+                                            try {
+                                              await axios.post("/api/remove_collaborator", {
+                                                session_id,
+                                                collaborator_id: user.user_id,
+                                                quiz_id: editingQuizId,
+                                              });
+
+                                              if (currentUser && user.user_id === currentUser.user_id) {
+                                                window.location.reload(); // you removed yourself
+                                              } else {
+                                                const liEl = document.getElementById(`collab-${user.user_id}`);
+                                                if (liEl) {
+                                                  liEl.classList.add("removing");
+                                                  setTimeout(() => {
+                                                    setCollaborators((prev) =>
+                                                        prev.filter((c) => c.user_id !== user.user_id)
+                                                    );
+                                                  }, 250);
+                                                } else {
+                                                  setCollaborators((prev) =>
+                                                      prev.filter((c) => c.user_id !== user.user_id)
+                                                  );
+                                                }
+                                              }
+                                            } catch (err) {
+                                              console.error("Failed to remove collaborator:", err);
+                                              alert("Could not remove collaborator. Try again.");
+                                            }
+                                          }}
+                                          className="remove-collaborator-btn"
+                                          title={
+                                            currentUser?.user_id === user.user_id
+                                                ? "Remove yourself"
+                                                : "Remove collaborator"
+                                          }
+                                      >
+                                        ✕
+                                      </button>
+                                  </div>
+                              )}
+
 
 
                             </li>
