@@ -70,9 +70,7 @@ function App() {
         <Route path="/profile/:username" element={<Profile />} />
         <Route path="/join/:code" element={<Join />} />
         <Route path="/confirm/:code" element={<Confirm />} />
-        <Route path="/manager" element={<Manager />} />
         <Route path="/browse" element={<BrowseQuizzes />} />
-        <Route path="/links" element={<Links />} />
         <Route path="*" element={<NotFound />} />
         <Route path="/create-quiz" element={<CreateQuiz />} />
         <Route path="/my-quizzes" element={<MyQuizzes />} />
