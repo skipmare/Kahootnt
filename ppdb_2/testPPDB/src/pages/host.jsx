@@ -14,6 +14,7 @@ import PentagonIcon from '../assets/pentagon.svg?react';
 export default function Host() {
   const { code } = useParams();
   const url = `http://team9.ua-ppdb.me/join/${code}`;
+  const [isQrCodeClicked, setIsQrCodeClicked] = useState(false);
   const [username, setUsername] = useState("User");
   const [id, setId] = useState(1);
   const [notStarted, setNotStarted] = useState(false);
@@ -199,6 +200,10 @@ export default function Host() {
       }
     };
 
+    const handleQrCodeClick = () => {
+        setIsQrCodeClicked(!isQrCodeClicked);
+    }
+
     useEffect(() => {
         fetchUsername();
         statusFunc();
@@ -245,10 +250,41 @@ const Spacer = ({ height = '50px' }) => (
                     padding: 0
                 }}>
                     Welcome to {username}'s quiz!
-                    <div style={{ marginTop: 10}}>
+                    <div style={{ marginTop: 10, cursor: "pointer"}}
+                    onClick={handleQrCodeClick}>
                         <QRCode value={url} size={320} />
                     </div>
                 </h1>
+
+                {isQrCodeClicked && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            backgroundColor: "rgba(0, 0, 0, 0.8)",
+            display: "flex",
+            justifyContent: "center",
+              alignItems: "center",
+            zIndex: 9999,
+          }}
+          onClick={handleQrCodeClick}
+        >
+          <div
+      style={{
+          top: "10%",
+        width: "80%",
+        height: "80%",
+        display: "flex",
+        justifyContent: "center",
+      }}
+    >
+      <QRCode value={url} size={Math.min(window.innerWidth, window.innerHeight) * 0.8} />
+    </div>
+        </div>
+      )}
                 <div style={{
                     display: 'flex',
                     marginTop: '0px',
