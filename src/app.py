@@ -1167,52 +1167,39 @@ def delete_user():
 @app.route('/api/update_user', methods=['PUT'])
 def update_user():
     try:
-        print("Received PUT request for updating user.")
-
-        # Get session_id from request args
         session_id = request.args.get('session_id')
-        print(f"Session ID received: {session_id}")
-
         if not session_id:
-            print("Session ID is missing.")
             return jsonify({"message": "Session ID is missing"}), 400
 
-        # Query user by session_id
         user = User.query.filter_by(session_id=session_id).first()
         if not user:
-            print(f"No user found with session_id: {session_id}")
             return jsonify({"message": "Invalid session ID"}), 404
 
-        # Get user data from request body
         user_data = request.get_json()
-        print(f"User data received: {user_data}")
-
         if not user_data:
-            print("Invalid JSON received.")
             return jsonify({"message": "Invalid JSON"}), 400
 
-        # Backup old username for cascade update
-        old_username = user.username
+        # Prepare new values
+        new_username = user_data.get('username', user.username)
+        new_email = user_data.get('email', user.email)
+        new_password = user_data.get('password')
+        new_twofa = user_data.get('twofa')
 
-        # Update user data
-        user.username = user_data.get('username', user.username)
-        # We are not updating email or password based on your requirements
-        user.email = user_data.get('email', user.email)
-        pre_pass = user_data.get('password', user.password)
-        user.password = generate_password_hash(pre_pass, method='pbkdf2:sha256', salt_length=16)
+        # Apply updates
+        user.username = new_username
+        user.email = new_email
 
-        settings=User_Settings.query.filter_by(u_set_id=user.user_id).first()
-        settings.twofa = user_data.get('twofa')
+        if new_password and new_password.strip():
+            user.password = generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
 
-        # Commit changes to the user table
+        settings = User_Settings.query.filter_by(u_set_id=user.user_id).first()
+        if settings:
+            settings.twofa = new_twofa
+
         db.session.commit()
-        print(f"User {user.username} updated successfully.")
-
-
         return jsonify({"message": "User updated successfully"}), 200
 
     except Exception as e:
-        print(f"Error updating user: {e}")
         db.session.rollback()
         return jsonify({"message": "Failed to update user", "error": str(e)}), 500
 
@@ -2500,6 +2487,7 @@ def verify_user_email():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
+        db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 

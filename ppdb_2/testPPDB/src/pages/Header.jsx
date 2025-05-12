@@ -6,6 +6,9 @@ import {Link, useNavigate, useLocation} from 'react-router-dom';
 import './../Header.css';
 // At the top of the file
 let cachedName = '';
+const getCachedName = () => localStorage.getItem('cachedName');
+const setCachedName = (val) => localStorage.setItem('cachedName', val);
+const clearCachedName = () => localStorage.removeItem('cachedName');
 
 const Spacer = ({ height = '20px' }) => (
   <div
@@ -36,17 +39,18 @@ const checkLoggedIn = async () => {
   const session_id = getCookieValue('session_id');
   if (!session_id) return false;
 
-  // If already cached, use it
-  if (cachedName) {
-    setName(cachedName);
+  const cached = getCachedName();
+  if (cached) {
+    setName(cached);
     return true;
   }
 
   try {
     const response = await axios.post("/api/isloggedin", { session_id });
     if (response.status === 200) {
-      cachedName = response.data.message; // cache it
-      setName(cachedName);
+      const username = response.data.message;
+      setCachedName(username);
+      setName(username);
       return true;
     }
     return false;
@@ -59,9 +63,11 @@ const checkLoggedIn = async () => {
         setShowLogoutMenu(false);
     };
     const handleLogout = () => {
-        document.cookie = 'session_id=; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/';
-        navigate('/login');
-    }
+  clearCachedName(); // Clear it on logout
+  document.cookie = 'session_id=; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/';
+  navigate('/login');
+}
+
   useEffect(() => {
       async function wrapit() {
     const currentPath = location.pathname;

@@ -3,6 +3,7 @@ import Header from "./Header";
 import axios from "axios";
 import {useNavigate, useParams} from "react-router-dom";
 import styles from "./Profile.module.css";
+import {} from "./Header.jsx";
 
 export default function Profile() {
       const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false);
@@ -247,8 +248,9 @@ export default function Profile() {
       setUserStats(prevStats => ({
         ...prevStats,
         username: editableInfo.username,
-        email: editableInfo.email
+        email: editableInfo.email,
       }));
+      localStorage.setItem('cachedName', editableInfo.username);
       if (editableInfo.password) {
         console.log("Password updated");
       }
