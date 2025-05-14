@@ -145,7 +145,7 @@ useEffect(() => {
 
               <div className="quiz-list">
                 {filteredQuizzes.length === 0 ? (
-                    <p>No quizzes found</p>
+                    <p>No quizzes found.</p>
                 ) : (
                     filteredQuizzes.map((quiz) => (
                         <div className="quiz-item" key={quiz.id}>

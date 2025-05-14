@@ -26,7 +26,8 @@ const Spacer = ({ height = '20px' }) => (
 
 const Header = ({show=true}) => {
     const [showLogoutMenu, setShowLogoutMenu] = React.useState(false);
-  const [name, setName] = useState('');
+const [name, setName] = useState(getCachedName() || '');
+
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,26 +36,32 @@ const Header = ({show=true}) => {
       .find(row => row.startsWith(`${cookieName}=`))
       ?.split('=')[1];
   };
-const checkLoggedIn = async () => {
+    const checkLoggedIn = async () => {
   const session_id = getCookieValue('session_id');
   if (!session_id) return false;
 
   const cached = getCachedName();
   if (cached) {
-    setName(cached);
+    setName(cached); // Optimistically show cached name
   }
 
   try {
     const response = await axios.post("/api/isloggedin", { session_id });
+
     if (response.status === 200) {
       const username = response.data.message;
-      setCachedName(username);
-      setName(username);
+      if (username !== cached) {
+        setCachedName(username); // Update cache if needed
+        setName(username);
+      }
       return true;
     }
+
+    clearCachedName(); // In case of a bad session
     return false;
   } catch (err) {
     console.error("Login check failed:", err);
+    clearCachedName(); // Invalidate cache if error
     return false;
   }
 };
