@@ -125,36 +125,37 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
               </div>
             </div>
         )}
-
-        <div className="chart-container" style={{padding: 0}}>
-          <h2 className="chart-title">📊 Answer Stats</h2>
-          <Chart
-            chartType="ColumnChart"
-            width="100%"
-            height="450px"
-            data={answerStats}
-            options={chartOptions}
-          />
-          <div style={{
-              display: 'flex',
-              justifyContent: 'space-evenly',
-              alignItems: 'center',
-              width: '71.8%',
-              marginTop: '-70px',
-              padding: '0 14%'
-             }}>
-            {Object.entries(iconMapping).map(([key, iconUrl]) => (
-              <div key={key} style={{ textAlign: 'center' }}>
-                <img
-                  src={iconUrl}
-                  alt={`${key} icon`}
-                  style={{ width: '40px', height: '40px' }}
-                />
+        {!lb && (
+            <div className="chart-container" style={{padding: 0}}>
+              <h2 className="chart-title">📊 Answer Stats</h2>
+              <Chart
+                chartType="ColumnChart"
+                width="100%"
+                height="450px"
+                data={answerStats}
+                options={chartOptions}
+              />
+              <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-evenly',
+                  alignItems: 'center',
+                  width: '71.8%',
+                  marginTop: '-70px',
+                  padding: '0 14%'
+                 }}>
+                {Object.entries(iconMapping).map(([key, iconUrl]) => (
+                  <div key={key} style={{ textAlign: 'center' }}>
+                    <img
+                      src={iconUrl}
+                      alt={`${key} icon`}
+                      style={{ width: '40px', height: '40px' }}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <h2 className={"correct-answer-title"} style={{marginTop: 0}}>Correct Answer: {correctAnswer}</h2>
-        </div>
+              <h2 className={"correct-answer-title"} style={{marginTop: 0}}>Correct Answer: {correctAnswer}</h2>
+            </div>
+        )}
       </div>
     </div>
   );

@@ -122,13 +122,13 @@ class User_Settings(db.Model):
     __tablename__ = 'user_settings'
     u_set_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
                          primary_key=True)
-    theme = db.Column(db.Boolean, nullable=False, default=True)  # Boolean to indicate light or dark mode
     twofa = db.Column(db.Boolean, nullable=False, default=False)  # Boolean to indicate light or dark mode
+    invites = db.Column(db.Integer, nullable=False, default=1)  # 0 is noone, 1 is friends only, 2 is everyone
 
     user = db.relationship('User', backref='user_settings', lazy=True)
 
     def __repr__(self):
-        return f"<User_Settings {self.u_set_id} (Theme: {self.theme})>"
+        return f"<User_Settings {self.u_set_id} (Invites: {self.invites})>"
 
 # Define the 'Statistics' model for the statistics table
 class Statistics(db.Model):
@@ -405,10 +405,25 @@ def create_quiz():
 
             # Add to collaborators if not already present
             if not Collaborator.query.filter_by(u_id=collab_id, qz_id=quiz_id).first():
+                skip=False
                 for verification in Verification.query.filter_by(type="collab").all():
-                    if verification.info.get("recipid") == collab_id:
+                    if verification.info.get("recipid") == collab_id and verification.info.get("quiz_id")==quiz_id:
                         print(f"[ADD COLLABORATORS] Skipping: user {collab_id} already invited.")
-                        continue
+                        skip=True
+                        break
+                if skip:
+                    continue
+                settings = User_Settings.query.filter_by(u_set_id=collab_id).first()
+                match settings.invites:
+                    case 0:
+                        skip = True
+                        break
+                    case 1:
+                        skip = db.session.query(
+                            exists().where(db.and_(Friend.user_id == user_id, Friend.friend_id == collab_id))).scalar()
+                        break
+                if skip:
+                    continue
                 code = random.randint(111111, 999999)
                 while db.session.query(exists().where(Verification.code == code)).scalar():
                     code = random.randint(111111, 999999)
@@ -693,7 +708,8 @@ def get_settings():
 
         # Prepare settings data for the response
         settings_data = {
-            'twofa': settings.twofa
+            'twofa': settings.twofa,
+            'invites': settings.invites
         }
 
         return jsonify(settings_data), 200  # Return settings data in JSON format
@@ -835,8 +851,8 @@ def create_user(user_data):
         )
         new_user_settings = User_Settings(
             u_set_id=new_user.user_id,
-            theme=False,
-            twofa=twofa
+            twofa=twofa,
+            invites=1
         )
         db.session.add(new_statistics)
         db.session.add(new_user_settings)
@@ -1238,6 +1254,7 @@ def update_user():
         new_email = user_data.get('email', user.email)
         new_password = user_data.get('password')
         new_twofa = user_data.get('twofa')
+        new_invites = user_data.get('invites')
 
         # Apply updates
         user.username = new_username
@@ -1249,6 +1266,7 @@ def update_user():
         settings = User_Settings.query.filter_by(u_set_id=user.user_id).first()
         if settings:
             settings.twofa = new_twofa
+            settings.invites = max(0,min(2,new_invites))
 
         db.session.commit()
         return jsonify({"message": "User updated successfully"}), 200
@@ -1588,10 +1606,16 @@ def advance_quiz():
         ends = instance.curr_q_id == len(instance.instance_data_json["questions"]) - 1
 
         match instance.status:
-            case "not started"|"midlb":
-                instance.nexttime=datetime.datetime.now()+timedelta(seconds=instance.pre_question_time)
+            case "not started":
+                instance.curr_q_id+=1
+                instance.nexttime = datetime.datetime.now() + timedelta(seconds=instance.pre_question_time)
+                instance.status = "prequestion"
+            case "midlb":
+                instance.nexttime = datetime.datetime.now() + timedelta(seconds=instance.pre_question_time)
+                instance.status = "prequestion"
+            case "question_data":
+                instance.status="midlb"
                 instance.curr_q_id += 1
-                instance.status="prequestion"
 
                 if instance.curr_q_id == len(instance.instance_data_json["questions"]):
                     instance.status = "endlb"
@@ -1611,7 +1635,6 @@ def advance_quiz():
                                 statistics.quizzes_won+=1
                             break
                         statistics.quizzes_played+=1
-                    db.session.commit()
 
             case "question":
                 question = instance.instance_data_json["questions"][instance.curr_q_id]
@@ -1634,7 +1657,7 @@ def advance_quiz():
                 for performance in instance.performances:
                     diff = instance.nexttime - performance.recent_answer
                     newscore= diff.total_seconds() / instance.question_time * 1000
-                    usertoscoredict[performance.player.username] = performance.selected_answer
+                    usertoscoredict[performance.player.username] = [performance.selected_answer,newscore]
                     if performance.score in lbdict:
                         lbdict[performance.score].add(performance.player.username)
                     else:
@@ -1644,11 +1667,11 @@ def advance_quiz():
                         lb['users'].append({
                             'name': player,
                             'score': key,
-                            'answer': usertoscoredict[player],
-                            'newpoints': newscore
+                            'answer': usertoscoredict[player][0],
+                            'newpoints': usertoscoredict[player][1]
                         })
 
-                instance.status = "midlb"
+                instance.status = "question_data"
                 instance.lbdata = lb
 
             case "endlb":
@@ -1725,8 +1748,38 @@ def get_status():
                 }
                 for performance in instance.performances:
                     returnvalue["players"].append(performance.player.username)
-            case "midlb":
+            case "question_data":
 
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                correct = 0
+                for i in range(len(question["answers"])):
+                    answer = question["answers"][i]
+                    if answer == question["correctAnswer"]:
+                        correct = i
+                        break
+                result = ""
+                score = 0
+                if isHost == 'false':
+                    for player in instance.lbdata["users"]:
+                        if user.username == player["name"]:
+                            if player["answer"] == -1:
+                                result = "no answer"
+                            elif question["answers"][player["answer"]] == question["correctAnswer"]:
+                                result = "correct"
+                                score = player["newpoints"]
+                            else:
+                                result = "incorrect"
+                            break
+                returnvalue = {
+                    "correct": question["correctAnswer"],
+                    "lb": instance.lbdata['users'],
+                    "advance": False,
+                    "status": instance.status,
+                    "correctID": correct,
+                    "result": result,
+                    "score": score,
+                }
+            case "midlb":
                 question = instance.instance_data_json["questions"][instance.curr_q_id]
                 correct = 0
                 for i in range(len(question["answers"])):
@@ -2085,6 +2138,16 @@ def add_collaborators():
                     break
             if skip:
                 continue
+            settings = User_Settings.query.filter_by(u_set_id=uid).first()
+            match settings.invites:
+                case 0:
+                    skip=True
+                    break
+                case 1:
+                    skip= db.session.query(exists().where(db.and_(Friend.user_id == sender.user_id, Friend.friend_id==uid))).scalar()
+                    break
+            if skip:
+                continue
             code = random.randint(111111, 999999)
             while db.session.query(exists().where(Verification.code == code)).scalar():
                 code = random.randint(111111, 999999)
@@ -2201,13 +2264,11 @@ def get_collaborators():
             })
         for verification in Verification.query.filter_by(type="collab").all():
             if verification.info.get("quiz_id")==int(quiz_id):
-                print("hehehehehe")
                 result.append({
                     "user_id": verification.info.get("recipid"),
                     "username":verification.info.get("recipient"),
                     "role": "invited"
                 })
-                print(result)
 
         print(f"[GET COLLABORATORS] Quiz ID {quiz_id}: Found {len(result)} collaborators")
         return jsonify(result), 200
@@ -2610,7 +2671,7 @@ def verify_user_email():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        #db.drop_all()
+        db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 

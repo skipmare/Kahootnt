@@ -15,6 +15,7 @@ export default function Join() {
     const [prequestion, setPrequestion] = useState(false);
     const [question, setQuestion] = useState(false);
     const [lb, setLb] = useState(false);
+    const [data, setData] = useState(false);
     const [podium, setPodium] = useState(false);
       const [players, setPlayers] = useState(["1","2","3","4","5","6","7","8"]);
       const [length, setLength] = useState(1);
@@ -95,20 +96,25 @@ export default function Join() {
             setQuestion(true)
             setNoQuiz(false)
             setTimeLeft(Math.max(0, Math.round(response.data.timeleft)))
-        } else if (status==="midlb") {
+        } else if (status==="question_data") {
             setQuestion(false)
             setNoQuiz(false)
-            setLb(true)
+            setData(true)
             if (response.data.result==="correct"){
-                setSuccess("You were right :) +")
+                setSuccess("You were right :)")
             }else if (response.data.result==="incorrect"){
-                setSuccess("You were wrong :( +")
+                setSuccess("You were wrong :(")
             }else{
-                setSuccess("You didn't select an answer :| +")
+                setSuccess("You didn't select an answer :|")
             }
+        } else if (status==="midlb") {
+            setData(false)
+            setNoQuiz(false)
+            setLb(true)
             setScore(Math.round(response.data.score))
         } else if (status==="endlb") {
             setLb(false)
+            setData(false)
             setNoQuiz(false)
             setPodium(true)
         }
@@ -118,6 +124,7 @@ export default function Join() {
           setPodium(false)
           setQuestion(false)
           setPrequestion(false)
+          setData(false)
           setLb(false)
               console.log("failed")
 
@@ -294,8 +301,11 @@ export default function Join() {
                 <p style={{padding: 3, margin: 0}}>{selected}</p>
             </div>
         )}
+        {data && (
+            <h1>{success}</h1>
+        )}
         {lb && (
-            <h1>{success} {score}</h1>
+            <h1>+{score}</h1>
         )}
         {podium && (
             <div>

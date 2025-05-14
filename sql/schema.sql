@@ -51,8 +51,8 @@ CREATE TABLE IF NOT EXISTS statistics (
 
 CREATE TABLE IF NOT EXISTS user_settings (
     u_set_id bigint NOT NULL UNIQUE REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE, -- Referencing user_id
-    theme boolean NOT NULL DEFAULT TRUE,
     twofa boolean NOT NULL DEFAULT FALSE,
+    invites INT NOT NULL DEFAULT 1,
     PRIMARY KEY (u_set_id)
 );
 

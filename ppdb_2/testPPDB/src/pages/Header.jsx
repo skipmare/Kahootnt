@@ -42,7 +42,6 @@ const checkLoggedIn = async () => {
   const cached = getCachedName();
   if (cached) {
     setName(cached);
-    return true;
   }
 
   try {

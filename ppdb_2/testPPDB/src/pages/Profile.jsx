@@ -17,7 +17,11 @@ export default function Profile() {
       const {username} = useParams();
       const [ownProfile, setOwnProfile] = React.useState(false);
       const [twofa, setTwoFA] = React.useState(false);
-
+      const [invites, setInvites] = React.useState(0);
+      const [userSettings, setUserSettings] = React.useState({
+          invites: 0,
+          twofa: false
+      })
       const [userStats, setUserStats] = React.useState({
           username: "",
           email: "",
@@ -35,7 +39,26 @@ export default function Profile() {
           confirmPassword: ""
         });
 
-
+    const leftArrow=()=>{
+        if(invites===0){return;}
+        else if(invites===1){
+            setInvites(0)
+            setInviteText("noone")
+        }else if(invites===2){
+            setInvites(1)
+            setInviteText("friends")
+        }
+    }
+    const rightArrow=()=>{
+        if(invites===2){return;}
+        else if(invites===1){
+            setInvites(2)
+            setInviteText("everyone")
+        }else if(invites===0){
+            setInvites(1)
+            setInviteText("friends")
+        }
+    }
       const getCookieValue = (cookieName) => {
     return document.cookie
       .split("; ")
@@ -103,7 +126,14 @@ export default function Profile() {
               setOwnProfile(data2.username === username);
 
               setTwoFA(data3.twofa)
-
+              setInvites(data3.invites)
+              if(data3.invites===0){setInviteText("noone")}
+              if(data3.invites===0){setInviteText("friends")}
+              if(data3.invites===0){setInviteText("everyone")}
+              setUserSettings({
+                  invites: data3.invites,
+                  twofa: data3.twofa
+              })
             } else {
               console.error("Failed to fetch user data:", data.message);
             }
@@ -173,6 +203,8 @@ export default function Profile() {
         setPasswordError("");
         setEmailError("");
         setUsernameError("");
+        setInvites(userSettings.invites)
+        setTwoFA(userSettings.twofa)
       };
 
       const handleSave = async () => {
@@ -241,7 +273,8 @@ export default function Profile() {
       username: editableInfo.username,
       email: editableInfo.email,
       password: editableInfo.password || undefined,
-      twofa: twofa
+      twofa: twofa,
+      invites: invites
     });
 
     if (response.status === 200) {
@@ -356,7 +389,8 @@ export default function Profile() {
           return true;
         }
       }
-
+  const larry="<"
+  const rarry=">"
       return (
   <div>
     <Header />
@@ -481,6 +515,25 @@ export default function Profile() {
                     </div>
                 ) : (
                   <span className={styles["settings-value"]}>{twofa ? (<span>enabled</span>):(<span>disabled</span>)}</span>
+                )}
+              </div>
+
+              <div className={styles["settings-item"]}>
+                <span className={styles["settings-label"]}>get collab invites from </span>
+                {isEditing && invites===0 && (
+                    <button style={{backgroundColor: "grey"}}>{larry}</button>
+                )}
+                {isEditing && invites!==0 && (
+                    <button onClick={leftArrow} >{larry}</button>
+                )}
+                {invites===0 && (<span>noone</span>)}
+                {invites===1 && (<span>friends</span>)}
+                {invites===2 && (<span>everyone</span>)}
+                {isEditing && invites===2 && (
+                    <button style={{backgroundColor: "grey"}}>{rarry}</button>
+                )}
+                {isEditing && invites!==2 && (
+                    <button onClick={rightArrow} >{rarry}</button>
                 )}
               </div>
 
