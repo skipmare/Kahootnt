@@ -764,13 +764,13 @@ def pre_create_user():
         )
 
         msg.html = (
-                "<div style='font-family: Arial, sans-serif; color: #333;'>"
-                "<h1 style='color: #4A90E2;'>Welcome to Kahootn't, " + username + "!</h1>"
-                                                                                  "<p>your code is:</p>"
-                                                                                  "<h1>"+str(code)+"</h1>"
-                                                                                  "<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/"+str(code)+"' style='color: #4A90E2; text-decoration: none;'>follow this link</a></p>"
-                                                                                  "<p>— The Kahootn't Team</p>"
-                                                                                  "</div>"
+            f"<div style='font-family: Arial, sans-serif; color: #333;'>"
+            f"<h2 style='color: #4A90E2;'>Hi {username}!</h2>"
+            f"<p>Here's your verification code:</p>"
+            f"<div style='background-color: #f0f0f0; padding: 1em; border: 1px dashed #4A90E2;'>"
+            f"<strong>{code}</strong></div>"
+            f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
+            f"<p>— The Kahootn't Team</p></div>"
         )
 
         try:
@@ -933,15 +933,17 @@ def pre_log_in():
                 subject="Your verification code!",
                 recipients=[thisuser.email],
             )
+
             msg.html = (
-                "<div style='font-family: Arial, sans-serif; color: #333;'>"
-                f"<h1 style='color: #4A90E2;'>Hi {thisuser.username}!</h1>"
-                "<p>your code is:</p>"
-                f"<h1>{code}</h1>"
-                f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
-                "<p>— The Kahootn't Team</p>"
-                "</div>"
+                f"<div style='font-family: Arial, sans-serif; color: #333;'>"
+                f"<h2 style='color: #4A90E2;'>Hi {thisuser.username}!</h2>"
+                f"<p>Here's your verification code:</p>"
+                f"<div style='background-color: #f0f0f0; padding: 1em; border: 1px dashed #4A90E2;'>"
+                f"<strong>{code}</strong></div>"
+                f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
+                f"<p>— The Kahootn't Team</p></div>"
             )
+
             try:
                 mail.send(msg)
             except Exception:
@@ -2671,7 +2673,6 @@ def verify_user_email():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
-        db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
