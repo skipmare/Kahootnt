@@ -304,12 +304,23 @@ export default function Profile() {
 
 
       const handleResetStats = () => {
-        console.log("Stats reset");
         setShowResetConfirmation(true);
       };
 
-      const confirmReset = () => { /* ask for current password, also with editing password */
-        console.log("Stats reset confirmed");
+      const confirmReset = async () => { /* ask for current password, also with editing password */
+
+        const session_id = getCookieValue("session_id");
+        if (!session_id) return;
+
+        const resetStatsCheckResponse = await axios.post(
+          `/api/reset_statistics/${session_id}`
+        );
+
+        if (resetStatsCheckResponse.status !== 200) {
+          console.error("Failed to reset statistics:", resetStatsCheckResponse.data.message);
+          return;
+        }
+
         setUserStats(prevStats => ({
           ...prevStats,
           gamesPlayed: 0,
@@ -317,6 +328,9 @@ export default function Profile() {
           winRate: "0%",
           correctAnswers: 0
         }));
+
+        console.log("Statistics reset successfully");
+
         setShowResetConfirmation(false);
       };
 

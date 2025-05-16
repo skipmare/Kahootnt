@@ -721,6 +721,36 @@ def get_settings():
 def make_session_id(username):
     return username+"_"+datetime.datetime.now().strftime("%d%m%y_%H%M%S")
 
+@app.route('/api/reset_statistics/<string:session_id>', methods=['POST'])
+def reset_stats(session_id):
+    try:
+        if not session_id:
+            return jsonify({"message": "Session_id is missing"}), 400
+
+        # Find the user by session_id
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session_id"}), 404
+
+        # Query statistics using the user's user_id, not session_id
+        statistics = Statistics.query.filter_by(u_id=user.user_id).first()
+
+        if not statistics:
+            return jsonify({"message": "Statistics not found."}), 404  # Return error if statistics is not found
+
+        statistics.correct_answers = 0
+        statistics.quizzes_won = 0
+        statistics.quizzes_played = 0
+
+        db.session.commit()  # Commit the transaction
+
+        return jsonify({"message": "Statistics reset successfully."}), 200
+
+    except Exception as e:
+        print(f"Error: {e}")
+        return jsonify({"message": "Failed to reset statistics"}), 500  # Return error if any issue occurs
+
 # Route to create a new user
 @app.route('/api/pre_create_user', methods=['POST'])
 def pre_create_user():
@@ -2673,6 +2703,7 @@ def verify_user_email():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
+        # db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
