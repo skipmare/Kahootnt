@@ -320,11 +320,11 @@ export default function Join() {
                 <p style={{padding: 3, margin: 0}}>{selected}</p>
             </div>
         )}
-        {data && (
+        {(data || lb) && (
+            <div style={{ textAlign: 'center' }}>
             <h1>{success}</h1>
-        )}
-        {lb && (
             <h1>+{score}</h1>
+                </div>
         )}
         {podium && (
             <div>
