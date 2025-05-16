@@ -6,6 +6,10 @@ import TriangleIcon from '../assets/triangle.svg?react';
 import SquareIcon from '../assets/square.svg?react';
 import CircleIcon from '../assets/circle.svg?react';
 import PentagonIcon from '../assets/pentagon.svg?react';
+import TrianleClick from '../assets/triangle-clicked.svg?react';
+import SquareClick from '../assets/square-clicked.svg?react';
+import CircleClick from '../assets/circle-clicked.svg?react';
+import PentagonClick from '../assets/pentagon-clicked.svg?react';
 
 export default function Join() {
     const { code } = useParams();
@@ -35,38 +39,53 @@ export default function Join() {
   };
     const setAnswer=(answer)=>{
         setSelectedID(answer)
-      if (answer === -1) {
-          setSelected("")
-      }
-      else if (answer === 0) {
-          setSelected("You've selected red")
-      }
-      else if (answer === 1) {
-          setSelected("You've selected blue")
-      }
-      else if (answer === 2) {
-          setSelected("You've selected green")
-      }
-      else if (answer === 3) {
-          setSelected("You've selected yellow")
-      }
   }
   const selectAnswer =async(answer) => {
       const session_id = getCookieValue("session_id");
       if (!session_id) return;
       try {
-          const selected_answer=answer
-          const instance_id=code
-          const quizData={session_id,selected_answer,instance_id}
-            const response = await axios.post("/api/select_answer", quizData, {
-                headers: {
-                    "Content-Type": "application/json",
-                },
-            });
-        setAnswer(answer);
+          const selected_answer = answer
+          const instance_id = code
+          const quizData = {session_id, selected_answer, instance_id}
+          const response = await axios.post("/api/select_answer", quizData, {
+              headers: {
+                  "Content-Type": "application/json",
+              },
+          });
+          setAnswer(answer);
       } catch (error) {
-        console.error("Error adding player:", error);
+          console.error("Error adding player:", error);
       }
+  };
+
+      const getIcon = (answer) => {
+  if (selectedID === answer) {
+    switch (answer) {
+      case 0:
+        return TrianleClick;
+      case 1:
+        return SquareClick;
+      case 2:
+        return PentagonClick;
+      case 3:
+        return CircleClick;
+      default:
+        return null;
+    }
+  } else {
+    switch (answer) {
+      case 0:
+        return TriangleIcon;
+      case 1:
+        return SquareIcon;
+      case 2:
+        return PentagonIcon;
+      case 3:
+        return CircleIcon;
+      default:
+        return null;
+    }
+  }
 
       }
   const statusFunc = async()=>{
@@ -250,7 +269,7 @@ export default function Join() {
                         alignItems: 'center'
                         }}
                         onClick={()=>{selectAnswer(0)}}>
-                            <img src={TriangleIcon} style={{ width: '50%', height: '50%' }} />
+                            <img src={getIcon(0)} style={{ width: '50%', height: '50%' }} />
                         </button>
                     <button style={{
                         width: window.innerWidth/2-40,
@@ -262,7 +281,7 @@ export default function Join() {
                         alignItems: 'center'
                         }}
                         onClick={()=>{selectAnswer(1)}}>
-                            <img src={SquareIcon} style={{ width: '50%', height: '50%' }} />
+                            <img src={getIcon(1)} style={{ width: '50%', height: '50%' }} />
                         </button>
                 </div>
                 <div style={{
@@ -283,7 +302,7 @@ export default function Join() {
                         alignItems: 'center'
                         }}
                         onClick={()=>{selectAnswer(2)}}>
-                            <img src={PentagonIcon} style={{ width: '50%', height: '50%' }} />
+                            <img src={getIcon(2)} style={{ width: '50%', height: '50%' }} />
                         </button>
                     <button style={{
                         width: window.innerWidth/2-40,
@@ -295,7 +314,7 @@ export default function Join() {
                         alignItems: 'center'
                         }}
                         onClick={()=>{selectAnswer(3)}}>
-                            <img src={CircleIcon} style={{ width: '50%', height: '50%' }} />
+                            <img src={getIcon(3)} style={{ width: '50%', height: '50%' }} />
                         </button>
                 </div>
                 <p style={{padding: 3, margin: 0}}>{selected}</p>

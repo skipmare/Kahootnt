@@ -253,10 +253,10 @@ const Spacer = ({ height = '50px' }) => (
                     alignItems: 'center',
                     justifyContent: 'center',
                     margin: '0 auto',
-                    padding: 0
+                    padding: '0 20px'
                 }}>
-                    Welcome to {username}'s quiz!
-                    <div style={{ marginTop: 10, cursor: "pointer"}}
+                    {code}
+                    <div style={{ marginTop: 10, marginLeft:20, cursor: "pointer"}}
                     onClick={handleQrCodeClick}>
                         <QRCode value={url} size={320} />
                     </div>
@@ -306,7 +306,7 @@ const Spacer = ({ height = '50px' }) => (
                                     minWidth: window.innerWidth/3-50,
                         marginRight: 50
                     }}>
-                        {code}
+                        Welcome to {username}'s quiz!
                     </p>
                     <button onClick={() => statusFunc(true)}
                         style={{backgroundColor: 'green',color: 'white',minWidth:150}}>
