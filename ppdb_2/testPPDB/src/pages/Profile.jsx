@@ -14,7 +14,7 @@ export default function Profile() {
       const [usernameError, setUsernameError] = React.useState("");
       const navigate = useNavigate();
       const [keepQuizzes, setKeepQuizzes] = React.useState(false);  // state to track the checkbox
-      const {username} = useParams();
+      let {username} = useParams();
       const [ownProfile, setOwnProfile] = React.useState(false);
       const [twofa, setTwoFA] = React.useState(false);
       const [invites, setInvites] = React.useState(0);
@@ -66,27 +66,27 @@ export default function Profile() {
       ?.split("=")[1];
   };
 
-    useEffect(() => {
-    // redirect to profile page if no username is provided
-    const performRedirect = async () => {
-      if (!username) {
-        const session_id = getCookieValue("session_id");
-        if (!session_id) {
-          navigate('/login');
-          return;
-        }
-        try {
-          const user_response = await axios.get(`/api/get_user?session_id=${session_id}`);
-          if (user_response.status === 200) {
-            navigate('/profile/' + user_response.data.username, { replace: true });
-          }
-        } catch (error) {
-          console.error("Error fetching user data for redirect:", error);
-        }
-      }
-    };
-    performRedirect();
-  }, [navigate, username]); // Rerun if navigate function changes or if username param changes
+  //   useEffect(() => {
+  //   // redirect to profile page if no username is provided
+  //   const performRedirect = async () => {
+  //     if (!username) {
+  //       const session_id = getCookieValue("session_id");
+  //       if (!session_id) {
+  //         navigate('/login');
+  //         return;
+  //       }
+  //       try {
+  //         const user_response = await axios.get(`/api/get_user?session_id=${session_id}`);
+  //         if (user_response.status === 200) {
+  //           navigate('/profile/' + user_response.data.username, { replace: true });
+  //         }
+  //       } catch (error) {
+  //         console.error("Error fetching user data for redirect:", error);
+  //       }
+  //     }
+  //   };
+  //   performRedirect();
+  // }, [navigate, username]); // Rerun if navigate function changes or if username param changes
 
 
 
@@ -95,8 +95,24 @@ export default function Profile() {
         const fetchUserData = async () => {
 
          const session_id = getCookieValue("session_id");
-         if (!session_id) return;
-          if (!username) return;
+         if (!session_id) {
+           navigate('/login');
+           return;
+         }
+         if (!username) {
+           setOwnProfile(true);
+           try {
+             const user_response = await axios.get(`/api/get_user?session_id=${session_id}`);
+             if (user_response.status === 200) {
+               username = user_response.data.username;
+             }
+           } catch (error) {
+             console.error("Error fetching username", error);
+             return;
+           }
+         } else {
+            setOwnProfile(false);
+         }
 
          try {
             const response = await axios.get(`/api/get_statistics?username=${username}`);
@@ -123,8 +139,6 @@ export default function Profile() {
                   confirmPassword: ""
                 });
 
-              setOwnProfile(data2.username === username);
-
               setTwoFA(data3.twofa)
               setInvites(data3.invites)
               if(data3.invites===0){setInviteText("noone")}
@@ -143,7 +157,11 @@ export default function Profile() {
         };
 
         fetchUserData();
-      }, [username]);
+      }, [navigate, username]);
+
+      const handleLeave = () => {
+        window.close()
+      };
 
       const handleDeleteAccount = () => {
         setShowDeleteConfirmation(true);
@@ -407,11 +425,16 @@ export default function Profile() {
   const rarry=">"
       return (
   <div>
-    <Header />
+
+    {ownProfile? (
+      <Header show={true} />
+    ) : (
+      <Header show={false} />
+    )}
 
     <main className={styles["profile-container"]}>
       {ownProfile ? (
-        <h1 className={styles["profile-heading"]}>Hello {username}!</h1>
+        <h1 className={styles["profile-heading"]}>Hello {userStats.username}!</h1>
       ) : (
         <h1 className={styles["profile-heading"]}>{username}'s profile!</h1>
       )}
@@ -609,7 +632,7 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Delete Account */}
+      {/* Delete Account and Leave button */}
       {ownProfile ? (
         <button
           onClick={handleDeleteAccount}
@@ -617,7 +640,14 @@ export default function Profile() {
         >
           🗑️ Delete Account
         </button>
-      ) : null}
+      ) : (
+        <button
+          onClick={handleLeave}
+          className={`${styles["button"]} ${styles["red-btn"]}`}
+        >
+          🚪 Leave
+        </button>
+      )}
 
       {/* Delete Confirmation Popup */}
       {showDeleteConfirmation && (
