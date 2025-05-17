@@ -314,6 +314,42 @@ def get_next_answer_id():
 def get_next_user_id():
     result = db.session.execute(text("SELECT COALESCE(MAX(user_id), 0) FROM users"))
     return result.scalar() + 1
+
+def validate_username(username : string):
+    length = len(username)
+    if length < 4:
+        return "Username must be at least 4 characters long!"
+    if length > 15:
+        return "Username must be less than 15 characters long!"
+    if username.startswith("DeletedUser"):
+        return "You cannot name yourself 'DeletedUser'. Please try another name."
+    return None
+
+def validate_email(email : string):
+    if "@" not in email:
+        return "Email must contain an @ symbol"
+    if "." not in email:
+        return "Email must contain a dot (.)"
+    return None
+
+
+def validate_password(password: string):
+    length = len(password)
+    if len(password) < 8:
+        return "Password must be at least 8 characters long!"
+    if length > 20:
+        return "Password must be less than 20 characters long!"
+    if not any(c.isdigit() for c in password):
+        return "Password must contain a number!"
+    if " " in password:
+        return "Password must not contain spaces!"
+
+    specials = set("&-!{}@/\\()$%.'")
+    if not any(c in specials for c in password):
+        return ("Password must include one of the special characters: "
+                "!, {, }, (, ), -, @, /, \\, ., &, $, %")
+    return None
+
 @app.route('/api/create_quiz', methods=['POST'])
 def create_quiz():
     try:
@@ -763,8 +799,13 @@ def pre_create_user():
         email = user_data.get("email").lower()
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
 
-        if username.startswith("DeletedUser"):
-            return jsonify({"message": "You cannot name yourself 'DeletedUser'. Please try another name."}), 400
+        not_valid = validate_username(username)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        not_valid = validate_email(email)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
 
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
@@ -829,8 +870,17 @@ def create_user(user_data):
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
 
-        if username.startswith("DeletedUser"):
-            return jsonify({"message": "You cannot name yourself 'DeletedUser'. Please try another name."}), 400
+        not_valid = validate_username(username)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        not_valid = validate_email(email)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        not_valid = validate_password(password)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
 
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
@@ -1287,6 +1337,19 @@ def update_user():
         new_password = user_data.get('password')
         new_twofa = user_data.get('twofa')
         new_invites = user_data.get('invites')
+
+        not_valid = validate_username(new_username)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        not_valid = validate_email(new_email)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        if new_password:
+            not_valid = validate_password(new_password)
+            if not_valid:
+                return jsonify({"message": not_valid}), 400
 
         # Apply updates
         user.username = new_username
