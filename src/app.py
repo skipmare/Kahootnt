@@ -556,9 +556,15 @@ def get_Browse_Quizzes():
             }
 
             for question in quiz.questions:
-                answers = [answer.a_ans for answer in question.answers]
+                sorted_answers = sorted(question.answers, key=lambda a: a.a_id)
+
+                answers = [
+                    {'answer_id': answer.a_id, 'answer_text': answer.a_ans}
+                    for answer in sorted_answers
+                ]
+
                 correct_answer = next(
-                    (answer.a_ans for answer in question.answers if answer.a_correct),
+                    (answer.a_ans for answer in sorted_answers if answer.a_correct),
                     None
                 )
 
