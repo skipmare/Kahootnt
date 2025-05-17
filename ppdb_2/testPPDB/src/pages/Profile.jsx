@@ -306,7 +306,6 @@ export default function Profile() {
         console.log("Password updated");
       }
       console.log("Profile updated:", editableInfo);
-      navigate('/profile/' + editableInfo.username, { replace: true });
     } else {
       console.error("Failed to update user:", response.data.message);
     }
