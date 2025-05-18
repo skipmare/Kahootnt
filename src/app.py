@@ -71,7 +71,8 @@ class Quiz(db.Model):
     __tablename__ = 'quizzes'
     qz_id = db.Column(db.BigInteger, primary_key=True)  # Quiz ID
     q_name = db.Column(db.String(255), nullable=False)  # Quiz name
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     nullable=False)
     q_desc = db.Column(db.String(255))  # Quiz description
     public = db.Column(db.Boolean, nullable=False)  # Flag if quiz is public
 
@@ -84,8 +85,10 @@ class Quiz(db.Model):
 class Question(db.Model):
     __tablename__ = 'questions'
     qu_id = db.Column(db.BigInteger, primary_key=True)  # Question ID
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
-    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)  # Quiz ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     nullable=False)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      nullable=False)
 
     q_desc = db.Column(db.String(255))  # Description of the question
     q_ques = db.Column(db.String(255))  # The question text
@@ -99,9 +102,12 @@ class Question(db.Model):
 class Answer(db.Model):
     __tablename__ = 'answers'
     a_id = db.Column(db.BigInteger, primary_key=True)  # Answer ID
-    qu_id = db.Column(db.BigInteger, db.ForeignKey('questions.qu_id'), nullable=False)  # Question ID (foreign key)
-    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)  # Quiz ID (foreign key)
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)  # User ID (foreign key)
+    qu_id = db.Column(db.BigInteger, db.ForeignKey('questions.qu_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      nullable=False)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      nullable=False)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     nullable=False)
 
     a_ans = db.Column(db.String(255))  # Answer text
     a_correct = db.Column(db.Boolean, nullable=False)  # Flag to indicate if this is the correct answer
@@ -114,19 +120,21 @@ class Answer(db.Model):
 # Define the 'User_Settings' model for the user_settings table
 class User_Settings(db.Model):
     __tablename__ = 'user_settings'
-    u_set_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
-    theme = db.Column(db.Boolean, nullable=False, default=True)  # Boolean to indicate light or dark mode
+    u_set_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                         primary_key=True)
     twofa = db.Column(db.Boolean, nullable=False, default=False)  # Boolean to indicate light or dark mode
+    invites = db.Column(db.Integer, nullable=False, default=1)  # 0 is noone, 1 is friends only, 2 is everyone
 
     user = db.relationship('User', backref='user_settings', lazy=True)
 
     def __repr__(self):
-        return f"<User_Settings {self.u_set_id} (Theme: {self.theme})>"
+        return f"<User_Settings {self.u_set_id} (Invites: {self.invites})>"
 
 # Define the 'Statistics' model for the statistics table
 class Statistics(db.Model):
     __tablename__ = 'statistics'
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True)  # User ID (foreign key)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     primary_key=True)
     correct_answers = db.Column(db.BigInteger, nullable=False)  # Amount of correct answers
     quizzes_won = db.Column(db.BigInteger, nullable=False)  # Amount of quizzes won
     quizzes_played = db.Column(db.BigInteger, nullable=False)  # Amount of quizzes played
@@ -140,8 +148,10 @@ class Statistics(db.Model):
 class Collaborator(db.Model):
     __tablename__ = 'collaborators'
 
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
-    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), primary_key=True, nullable=False)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     primary_key=True)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      primary_key=True)
 
     # Define relationships
     user = db.relationship('User', backref=db.backref('collaborators', lazy=True))
@@ -152,8 +162,11 @@ class Instance(db.Model):
     __tablename__ = 'quiz_instances'
 
     q_i_id = db.Column(db.BigInteger, primary_key=True)
-    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id'), nullable=False)
-    host_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), nullable=False)
+    qz_id = db.Column(db.BigInteger, db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+                      nullable=False)
+    host_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                        nullable=False)
+
     curr_q_id = db.Column(db.BigInteger, nullable=False)
     max_players = db.Column(db.Integer, nullable=False)
     question_time = db.Column(db.Integer, nullable=False)
@@ -171,8 +184,11 @@ class Instance(db.Model):
 class Performance(db.Model):
     __tablename__ = 'quiz_performances'
 
-    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id'), primary_key=True, nullable=False)
-    q_i_id = db.Column(db.BigInteger, db.ForeignKey('quiz_instances.q_i_id'), primary_key=True, nullable=False)
+    u_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+                     primary_key=True)
+    q_i_id = db.Column(db.BigInteger, db.ForeignKey('quiz_instances.q_i_id', ondelete='CASCADE', onupdate='CASCADE'),
+                       primary_key=True)
+
     score = db.Column(db.Integer, nullable=False)
     correct_answers = db.Column(db.Integer, nullable=False)
     selected_answer = db.Column(db.Integer, nullable=False)
@@ -250,6 +266,15 @@ class Friend(db.Model):
     user = db.relationship('User', foreign_keys=[user_id], backref='friends')
     friend = db.relationship('User', foreign_keys=[friend_id], backref='friend_of')
 
+class PasswordResetLog(db.Model):
+    __tablename__ = 'password_reset_log'
+    id = db.Column(db.BigInteger, primary_key=True)
+    user_id = db.Column(db.BigInteger, db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'), nullable=False)
+
+    requested_at = db.Column(db.DateTime(timezone=True), default=datetime.datetime.now(datetime.timezone.utc))
+
+    user = db.relationship('User', backref='password_reset_logs')
+
 class Favorites(db.Model):
     __tablename__ = 'favorites'
     u_id = db.Column(
@@ -308,6 +333,42 @@ def get_next_answer_id():
 def get_next_user_id():
     result = db.session.execute(text("SELECT COALESCE(MAX(user_id), 0) FROM users"))
     return result.scalar() + 1
+
+def validate_username(username : string):
+    length = len(username)
+    if length < 4:
+        return "Username must be at least 4 characters long!"
+    if length > 15:
+        return "Username must be less than 15 characters long!"
+    if username.startswith("DeletedUser"):
+        return "You cannot name yourself 'DeletedUser'. Please try another name."
+    return None
+
+def validate_email(email : string):
+    if "@" not in email:
+        return "Email must contain an @ symbol"
+    if "." not in email:
+        return "Email must contain a dot (.)"
+    return None
+
+
+def validate_password(password: string):
+    length = len(password)
+    if len(password) < 8:
+        return "Password must be at least 8 characters long!"
+    if length > 20:
+        return "Password must be less than 20 characters long!"
+    if not any(c.isdigit() for c in password):
+        return "Password must contain a number!"
+    if " " in password:
+        return "Password must not contain spaces!"
+
+    specials = set("&-!{}@/\\()$%.'")
+    if not any(c in specials for c in password):
+        return ("Password must include one of the special characters: "
+                "!, {, }, (, ), -, @, /, \\, ., &, $, %")
+    return None
+
 @app.route('/api/create_quiz', methods=['POST'])
 def create_quiz():
     try:
@@ -399,16 +460,63 @@ def create_quiz():
 
             # Add to collaborators if not already present
             if not Collaborator.query.filter_by(u_id=collab_id, qz_id=quiz_id).first():
-                db.session.add(Collaborator(u_id=collab_id, qz_id=quiz_id))
+                skip=False
+                for verification in Verification.query.filter_by(type="collab").all():
+                    if verification.info.get("recipid") == collab_id and verification.info.get("quiz_id")==quiz_id:
+                        print(f"[ADD COLLABORATORS] Skipping: user {collab_id} already invited.")
+                        skip=True
+                        break
+                if skip:
+                    continue
+                settings = User_Settings.query.filter_by(u_set_id=collab_id).first()
+                match settings.invites:
+                    case 0:
+                        skip = True
+                        break
+                    case 1:
+                        skip = db.session.query(
+                            exists().where(db.and_(Friend.user_id == user_id, Friend.friend_id == collab_id))).scalar()
+                        break
+                if skip:
+                    continue
+                code = random.randint(111111, 999999)
+                while db.session.query(exists().where(Verification.code == code)).scalar():
+                    code = random.randint(111111, 999999)
 
-            # Upsert collaborator role
-            existing_role = CollaboratorRole.query.filter_by(u_id=collab_id, qz_id=quiz_id).first()
-            if existing_role:
-                existing_role.role = role
-                print(f"🔁 Updated role for user {collab_id} to {role}")
-            else:
-                db.session.add(CollaboratorRole(u_id=collab_id, qz_id=quiz_id, role=role))
-                print(f"➕ Added new collaborator with role {role} for user {collab_id}")
+                newjson = {
+                    "sender": user.username,
+                    "recipient": collab_user.username,
+                    "sendid": user.user_id,
+                    "recipid": collab_id,
+                    "quiz_id": quiz_id,
+                    "type": role
+                }
+                verification = Verification(
+                    code=code,
+                    type="collab",
+                    exp_date=datetime.datetime.now() + timedelta(hours=24),
+                    info=newjson
+                )
+                db.session.add(verification)
+                db.session.commit()
+                msg = Message(
+                    subject="Collaboration invite",
+                    recipients=[user.email],
+                )
+                msg.html = (
+                    "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                    f"<h1 style='color: #4A90E2;'>Hi {collab_user.username}!</h1>"
+                    f"<p>{user.username} has invited you to collaborate on their quiz \"{quiz_name}\"</p>"
+                    f"<p>To accept, <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
+                    f"<p>This link expires in 24 hours</p>"
+                    "<p>— The Kahootn't Team</p>"
+                    "</div>"
+                )
+                try:
+                    mail.send(msg)
+                except Exception:
+                    return jsonify({"message": "e-mail failed"}), 500
+
 
             added_collabs.append({ "user_id": collab_id, "role": role })
 
@@ -467,9 +575,15 @@ def get_Browse_Quizzes():
             }
 
             for question in quiz.questions:
-                answers = [answer.a_ans for answer in question.answers]
+                sorted_answers = sorted(question.answers, key=lambda a: a.a_id)
+
+                answers = [
+                    {'answer_id': answer.a_id, 'answer_text': answer.a_ans}
+                    for answer in sorted_answers
+                ]
+
                 correct_answer = next(
-                    (answer.a_ans for answer in question.answers if answer.a_correct),
+                    (answer.a_ans for answer in sorted_answers if answer.a_correct),
                     None
                 )
 
@@ -655,7 +769,8 @@ def get_settings():
 
         # Prepare settings data for the response
         settings_data = {
-            'twofa': settings.twofa
+            'twofa': settings.twofa,
+            'invites': settings.invites
         }
 
         return jsonify(settings_data), 200  # Return settings data in JSON format
@@ -666,6 +781,36 @@ def get_settings():
 
 def make_session_id(username):
     return username+"_"+datetime.datetime.now().strftime("%d%m%y_%H%M%S")
+
+@app.route('/api/reset_statistics/<string:session_id>', methods=['POST'])
+def reset_stats(session_id):
+    try:
+        if not session_id:
+            return jsonify({"message": "Session_id is missing"}), 400
+
+        # Find the user by session_id
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session_id"}), 404
+
+        # Query statistics using the user's user_id, not session_id
+        statistics = Statistics.query.filter_by(u_id=user.user_id).first()
+
+        if not statistics:
+            return jsonify({"message": "Statistics not found."}), 404  # Return error if statistics is not found
+
+        statistics.correct_answers = 0
+        statistics.quizzes_won = 0
+        statistics.quizzes_played = 0
+
+        db.session.commit()  # Commit the transaction
+
+        return jsonify({"message": "Statistics reset successfully."}), 200
+
+    except Exception as e:
+        print(f"Error: {e}")
+        return jsonify({"message": "Failed to reset statistics"}), 500  # Return error if any issue occurs
 
 # Route to create a new user
 @app.route('/api/pre_create_user', methods=['POST'])
@@ -679,8 +824,13 @@ def pre_create_user():
         email = user_data.get("email").lower()
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
 
-        if username.startswith("DeletedUser"):
-            return jsonify({"message": "You cannot name yourself 'DeletedUser'. Please try another name."}), 400
+        not_valid = validate_username(username)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        not_valid = validate_email(email)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
 
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
@@ -710,13 +860,13 @@ def pre_create_user():
         )
 
         msg.html = (
-                "<div style='font-family: Arial, sans-serif; color: #333;'>"
-                "<h1 style='color: #4A90E2;'>Welcome to Kahootn't, " + username + "!</h1>"
-                                                                                  "<p>your code is:</p>"
-                                                                                  "<h1>"+str(code)+"</h1>"
-                                                                                  "<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/"+str(code)+"' style='color: #4A90E2; text-decoration: none;'>follow this link</a></p>"
-                                                                                  "<p>— The Kahootn't Team</p>"
-                                                                                  "</div>"
+            f"<div style='font-family: Arial, sans-serif; color: #333;'>"
+            f"<h2 style='color: #4A90E2;'>Hi {username}!</h2>"
+            f"<p>Here's your verification code:</p>"
+            f"<div style='background-color: #f0f0f0; padding: 1em; border: 1px dashed #4A90E2;'>"
+            f"<strong>{code}</strong></div>"
+            f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
+            f"<p>— The Kahootn't Team</p></div>"
         )
 
         try:
@@ -745,8 +895,17 @@ def create_user(user_data):
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
 
-        if username.startswith("DeletedUser"):
-            return jsonify({"message": "You cannot name yourself 'DeletedUser'. Please try another name."}), 400
+        not_valid = validate_username(username)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        not_valid = validate_email(email)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        not_valid = validate_password(password)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
 
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
@@ -797,8 +956,8 @@ def create_user(user_data):
         )
         new_user_settings = User_Settings(
             u_set_id=new_user.user_id,
-            theme=False,
-            twofa=twofa
+            twofa=twofa,
+            invites=1
         )
         db.session.add(new_statistics)
         db.session.add(new_user_settings)
@@ -879,15 +1038,17 @@ def pre_log_in():
                 subject="Your verification code!",
                 recipients=[thisuser.email],
             )
+
             msg.html = (
-                "<div style='font-family: Arial, sans-serif; color: #333;'>"
-                f"<h1 style='color: #4A90E2;'>Hi {thisuser.username}!</h1>"
-                "<p>your code is:</p>"
-                f"<h1>{code}</h1>"
-                f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
-                "<p>— The Kahootn't Team</p>"
-                "</div>"
+                f"<div style='font-family: Arial, sans-serif; color: #333;'>"
+                f"<h2 style='color: #4A90E2;'>Hi {thisuser.username}!</h2>"
+                f"<p>Here's your verification code:</p>"
+                f"<div style='background-color: #f0f0f0; padding: 1em; border: 1px dashed #4A90E2;'>"
+                f"<strong>{code}</strong></div>"
+                f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
+                f"<p>— The Kahootn't Team</p></div>"
             )
+
             try:
                 mail.send(msg)
             except Exception:
@@ -947,6 +1108,28 @@ def do_verification():
                     print(f"Error logging in: {e}")
                     db.session.rollback()  # Rollback transaction in case of error
                     return jsonify({"message": "Failed to log in."}), 500  # Return error response
+            case "collab":
+                try:
+                    uid = verification.info.get("recipid")
+                    quiz_id = verification.info.get("quiz_id")
+                    new_collab = Collaborator(u_id=uid, qz_id=quiz_id)
+                    db.session.add(new_collab)
+                    db.session.add(CollaboratorRole(qz_id=quiz_id, u_id=uid, role="viewer"))
+                    existing_role = CollaboratorRole.query.filter_by(u_id=uid, qz_id=quiz_id).first()
+                    role=verification.info.get("type")
+                    if existing_role:
+                        existing_role.role = role
+                        print(f"🔁 Updated role for user {uid} to {role}")
+                    else:
+                        db.session.add(CollaboratorRole(u_id=uid, qz_id=quiz_id, role=role))
+                        print(f"➕ Added new collaborator with role {role} for user {uid}")
+                    db.session.delete(verification)
+                    db.session.commit()
+                    return jsonify({"message": "Collaborator added successfully."}), 200  # Return success response
+                except Exception as e:
+                    print(f"Error logging in: {e}")
+                    db.session.rollback()  # Rollback transaction in case of error
+                    return jsonify({"message": "Failed to accept collab."}), 500
             case _:
                 session_id = verification_data.get("session_id")
                 if not session_id:
@@ -986,13 +1169,24 @@ def reset_password():
         if not thisuser:
             return jsonify({"message": f"User with identifier \"{identifier}\" does not exist!"}), 404
 
+        # Count today's requests
+        now = datetime.datetime.utcnow()
+        start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        reset_count = PasswordResetLog.query.filter(
+            PasswordResetLog.user_id == thisuser.user_id,
+            PasswordResetLog.requested_at >= start_of_day
+        ).count()
+
+        if reset_count >= 3:
+            return jsonify({"message": "Password reset limit reached. Try again tomorrow."}), 429
+
         # Generate new password
         new_password = (
             ''.join(random.choices(string.digits, k=1)) +
             ''.join(random.choices(string.punctuation, k=1)) +
             ''.join(random.choices(string.ascii_letters + string.digits + string.punctuation, k=10))
         )
-
+        new_password=new_password.replace("\\","|")
         msg = Message(
             subject="Your new password!",
             recipients=[thisuser.email],
@@ -1007,12 +1201,15 @@ def reset_password():
             f"<p>— The Kahootn't Team</p></div>"
         )
 
-        thisuser.password = generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
-
         try:
             mail.send(msg)
         except Exception:
             return jsonify({"message": "e-mail failed"}), 500
+
+        # Only log and update password after email is sent successfully
+        thisuser.password = generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
+        reset_log = PasswordResetLog(user_id=thisuser.user_id)
+        db.session.add(reset_log)
 
         db.session.commit()
         return jsonify({"message": "Password reset successfully."}), 200
@@ -1147,52 +1344,54 @@ def delete_user():
 @app.route('/api/update_user', methods=['PUT'])
 def update_user():
     try:
-        print("Received PUT request for updating user.")
-
-        # Get session_id from request args
         session_id = request.args.get('session_id')
-        print(f"Session ID received: {session_id}")
-
         if not session_id:
-            print("Session ID is missing.")
             return jsonify({"message": "Session ID is missing"}), 400
 
-        # Query user by session_id
         user = User.query.filter_by(session_id=session_id).first()
         if not user:
-            print(f"No user found with session_id: {session_id}")
             return jsonify({"message": "Invalid session ID"}), 404
 
-        # Get user data from request body
         user_data = request.get_json()
-        print(f"User data received: {user_data}")
-
         if not user_data:
-            print("Invalid JSON received.")
             return jsonify({"message": "Invalid JSON"}), 400
 
-        # Backup old username for cascade update
-        old_username = user.username
+        # Prepare new values
+        new_username = user_data.get('username', user.username)
+        new_email = user_data.get('email', user.email)
+        new_password = user_data.get('password')
+        new_twofa = user_data.get('twofa')
+        new_invites = user_data.get('invites')
 
-        # Update user data
-        user.username = user_data.get('username', user.username)
-        # We are not updating email or password based on your requirements
-        user.email = user_data.get('email', user.email)
-        pre_pass = user_data.get('password', user.password)
-        user.password = generate_password_hash(pre_pass, method='pbkdf2:sha256', salt_length=16)
+        not_valid = validate_username(new_username)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
 
-        settings=User_Settings.query.filter_by(u_set_id=user.user_id).first()
-        settings.twofa = user_data.get('twofa')
+        not_valid = validate_email(new_email)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
 
-        # Commit changes to the user table
+        if new_password:
+            not_valid = validate_password(new_password)
+            if not_valid:
+                return jsonify({"message": not_valid}), 400
+
+        # Apply updates
+        user.username = new_username
+        user.email = new_email
+
+        if new_password and new_password.strip():
+            user.password = generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
+
+        settings = User_Settings.query.filter_by(u_set_id=user.user_id).first()
+        if settings:
+            settings.twofa = new_twofa
+            settings.invites = max(0,min(2,new_invites))
+
         db.session.commit()
-        print(f"User {user.username} updated successfully.")
-
-
         return jsonify({"message": "User updated successfully"}), 200
 
     except Exception as e:
-        print(f"Error updating user: {e}")
         db.session.rollback()
         return jsonify({"message": "Failed to update user", "error": str(e)}), 500
 
@@ -1527,10 +1726,16 @@ def advance_quiz():
         ends = instance.curr_q_id == len(instance.instance_data_json["questions"]) - 1
 
         match instance.status:
-            case "not started"|"midlb":
-                instance.nexttime=datetime.datetime.now()+timedelta(seconds=instance.pre_question_time)
+            case "not started":
+                instance.curr_q_id+=1
+                instance.nexttime = datetime.datetime.now() + timedelta(seconds=instance.pre_question_time)
+                instance.status = "prequestion"
+            case "midlb":
+                instance.nexttime = datetime.datetime.now() + timedelta(seconds=instance.pre_question_time)
+                instance.status = "prequestion"
+            case "question_data":
+                instance.status="midlb"
                 instance.curr_q_id += 1
-                instance.status="prequestion"
 
                 if instance.curr_q_id == len(instance.instance_data_json["questions"]):
                     instance.status = "endlb"
@@ -1550,7 +1755,6 @@ def advance_quiz():
                                 statistics.quizzes_won+=1
                             break
                         statistics.quizzes_played+=1
-                    db.session.commit()
 
             case "question":
                 question = instance.instance_data_json["questions"][instance.curr_q_id]
@@ -1573,7 +1777,7 @@ def advance_quiz():
                 for performance in instance.performances:
                     diff = instance.nexttime - performance.recent_answer
                     newscore= diff.total_seconds() / instance.question_time * 1000
-                    usertoscoredict[performance.player.username] = performance.selected_answer
+                    usertoscoredict[performance.player.username] = [performance.selected_answer,newscore]
                     if performance.score in lbdict:
                         lbdict[performance.score].add(performance.player.username)
                     else:
@@ -1583,11 +1787,11 @@ def advance_quiz():
                         lb['users'].append({
                             'name': player,
                             'score': key,
-                            'answer': usertoscoredict[player],
-                            'newpoints': newscore
+                            'answer': usertoscoredict[player][0],
+                            'newpoints': usertoscoredict[player][1]
                         })
 
-                instance.status = "midlb"
+                instance.status = "question_data"
                 instance.lbdata = lb
 
             case "endlb":
@@ -1664,8 +1868,38 @@ def get_status():
                 }
                 for performance in instance.performances:
                     returnvalue["players"].append(performance.player.username)
-            case "midlb":
+            case "question_data":
 
+                question = instance.instance_data_json["questions"][instance.curr_q_id]
+                correct = 0
+                for i in range(len(question["answers"])):
+                    answer = question["answers"][i]
+                    if answer == question["correctAnswer"]:
+                        correct = i
+                        break
+                result = ""
+                score = 0
+                if isHost == 'false':
+                    for player in instance.lbdata["users"]:
+                        if user.username == player["name"]:
+                            if player["answer"] == -1:
+                                result = "no answer"
+                            elif question["answers"][player["answer"]] == question["correctAnswer"]:
+                                result = "correct"
+                                score = player["newpoints"]
+                            else:
+                                result = "incorrect"
+                            break
+                returnvalue = {
+                    "correct": question["correctAnswer"],
+                    "lb": instance.lbdata['users'],
+                    "advance": False,
+                    "status": instance.status,
+                    "correctID": correct,
+                    "result": result,
+                    "score": score,
+                }
+            case "midlb":
                 question = instance.instance_data_json["questions"][instance.curr_q_id]
                 correct = 0
                 for i in range(len(question["answers"])):
@@ -1980,6 +2214,14 @@ def add_collaborators():
         data = request.get_json()
         quiz_id = data.get("quiz_id")
         user_ids = data.get("user_ids")  # list of ints
+        session_id = data.get("session_id")  # list of ints
+        if not session_id:
+            return jsonify({"message": "Missing session_id"}), 400
+
+        sender = User.query.filter_by(session_id=session_id).first()
+        if not sender:
+            return jsonify({"message": "Invalid session"}), 401
+        isCollaborator = Collaborator.query.filter_by(u_id=sender.user_id, qz_id=quiz_id).first()
 
         if not quiz_id or not isinstance(user_ids, list) or not all(isinstance(uid, int) for uid in user_ids):
             return jsonify({"message": "quiz_id must be provided and user_ids must be a list of integers"}), 400
@@ -1990,9 +2232,14 @@ def add_collaborators():
         quiz = Quiz.query.filter_by(qz_id=quiz_id).first()
         if not quiz:
             return jsonify({"message": f"Quiz with ID {quiz_id} not found."}), 404
+        if not isCollaborator:
+            if not quiz.u_id==sender.user_id:
+                return jsonify({"message": "You do not have permission to add collaborators to this quiz!"}), 401
 
         added = []
-
+        time = datetime.datetime.now()
+        Verification.query.filter(Verification.exp_date < time).delete(synchronize_session=False)
+        db.session.commit()
         for uid in user_ids:
             user = User.query.filter_by(user_id=uid).first()
             if not user:
@@ -2003,12 +2250,69 @@ def add_collaborators():
             if existing:
                 print(f"[ADD COLLABORATORS] Skipping: user {uid} already a collaborator.")
                 continue
+            skip=False
+            for verification in Verification.query.filter_by(type="collab").all():
+                if verification.info.get("recipid")==uid and verification.info.get("quiz_id")==quiz_id:
+                    print(f"[ADD COLLABORATORS] Skipping: user {uid} already invited.")
+                    skip=True
+                    break
+            if skip:
+                continue
+            settings = User_Settings.query.filter_by(u_set_id=uid).first()
+            match settings.invites:
+                case 0:
+                    skip=True
+                    break
+                case 1:
+                    skip= db.session.query(exists().where(db.and_(Friend.user_id == sender.user_id, Friend.friend_id==uid))).scalar()
+                    break
+            if skip:
+                continue
+            code = random.randint(111111, 999999)
+            while db.session.query(exists().where(Verification.code == code)).scalar():
+                code = random.randint(111111, 999999)
 
+            newjson={
+                "sender": sender.username,
+                "recipient": user.username,
+                "sendid": sender.user_id,
+                "recipid": user.user_id,
+                "quiz_id": quiz_id,
+                "type": "viewer"
+            }
+            verification = Verification(
+                code=code,
+                type="collab",
+                exp_date=datetime.datetime.now() + timedelta(hours=24),
+                info=newjson
+            )
+            db.session.add(verification)
+            db.session.commit()
+            msg = Message(
+                subject="Collaboration invite",
+                recipients=[user.email],
+            )
+            msg.html = (
+                "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                f"<h1 style='color: #4A90E2;'>Hi {user.username}!</h1>"
+                f"<p>{sender.username} has invited you to collaborate on their quiz \"{quiz.q_name}\"</p>"
+                f"<p>To accept, <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
+                f"<p>This link expires in 24 hours</p>"
+                "<p>— The Kahootn't Team</p>"
+                "</div>"
+            )
+            try:
+                mail.send(msg)
+            except Exception:
+                return jsonify({"message": "e-mail failed"}), 500
+
+            '''
             new_collab = Collaborator(u_id=uid, qz_id=quiz_id)
             db.session.add(new_collab)
 
             # Default role to "viewer"
             db.session.add(CollaboratorRole(qz_id=quiz_id, u_id=uid, role="viewer"))
+            '''
             added.append(uid)
 
         db.session.commit()
@@ -2078,6 +2382,13 @@ def get_collaborators():
                 "username": collab.user.username,
                 "role": role.role if role else "editor"  # Default if missing
             })
+        for verification in Verification.query.filter_by(type="collab").all():
+            if verification.info.get("quiz_id")==int(quiz_id):
+                result.append({
+                    "user_id": verification.info.get("recipid"),
+                    "username":verification.info.get("recipient"),
+                    "role": "invited"
+                })
 
         print(f"[GET COLLABORATORS] Quiz ID {quiz_id}: Found {len(result)} collaborators")
         return jsonify(result), 200
@@ -2589,6 +2900,7 @@ def get_favorites():
 if __name__ == "__main__":
     print("Starting development server...")
     with app.app_context():
+        # db.drop_all()
         load_sql()  # Optional - if you're loading from an SQL schema
         db.create_all()  # Create database tables
 
@@ -2596,6 +2908,7 @@ if __name__ == "__main__":
         print("🧹 Clearing quiz instances and performances...")
         Performance.query.delete()
         Instance.query.delete()
+        #Verification.query.delete()
         db.session.commit()
         print("✅ All instances and performances deleted.")
 

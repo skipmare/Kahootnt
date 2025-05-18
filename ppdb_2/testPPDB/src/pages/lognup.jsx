@@ -293,8 +293,9 @@ const [verifiedPair, setVerifiedPair] = useState(false);
                     {verif && (
                         <div>
                             {wait && (
-                                <p>awaiting server...</p>
-                            )}
+  <div className="loader" />
+)}
+
                             {!wait && (
                                 <div>
                                     <p>please check your mailbox for the verification code</p>
@@ -313,9 +314,10 @@ const [verifiedPair, setVerifiedPair] = useState(false);
                     )}
                     {!verif && (
                         <div>
-                            {wait && (
-                                <p>awaiting server...</p>
-                            )}
+                           {wait && (
+  <div className="loader" />
+)}
+
                             {!wait && (
                                 <div>
                                     <TextBox
@@ -352,75 +354,75 @@ const [verifiedPair, setVerifiedPair] = useState(false);
             ) : (
                 <div>
                     {!verifiedPair ? (
-                        <>
-                            <p>Enter your username and email:</p>
-                            <TextBox query="username" text={resetUsername} setText={setResetUsername}
-                                     placeholder="KaHootnt"/>
-                            <TextBox query="email" text={resetEmail} setText={setResetEmail}
-                                     placeholder="example@email.com"/>
-                            {resetError && <p className="auth-error" style={{ marginBottom: "1rem" }}>{resetError}</p>}
-                            <div style={{display: "flex", justifyContent: "center", gap: "1rem"}}>
-                                <button
-                                    className="resetpw-button"
-                                    onClick={async () => {
-                                        setVerifyWait(true);
-                                        try {
-                                            const res = await axios.post("/api/verify_user_email", {
-                                                username: resetUsername,
-                                                email: resetEmail,
-                                            });
-                                            if (res.status === 200) {
-                                                setResetError("");
-                                                setVerifiedPair(true);
-                                            } else {
-                                                setResetError(res.data.message);
-                                            }
+  <>
+    <p>Enter your username and email:</p>
+    <TextBox query="username" text={resetUsername} setText={setResetUsername} placeholder="KaHootnt" />
+    <TextBox query="email" text={resetEmail} setText={setResetEmail} placeholder="example@email.com" />
+    {resetError && <p className="auth-error" style={{ marginBottom: "1rem" }}>{resetError}</p>}
+    <div style={{ display: "flex", justifyContent: "center", gap: "1rem" }}>
+      <button
+        className="resetpw-button"
+        onClick={async () => {
+          setVerifyWait(true);
+          try {
+            const res = await axios.post("/api/verify_user_email", {
+              username: resetUsername,
+              email: resetEmail,
+            });
+            if (res.status === 200) {
+              setResetError("");
+              setVerifiedPair(true);
+            } else {
+              setResetError(res.data.message);
+            }
+          } catch (e) {
+            setResetError(e.response?.data?.message || "Verification failed.");
+          }
+          setVerifyWait(false);
+        }}
+      >
+        Next
+      </button>
+      <button className="resetpw-button" onClick={handleCancel}>Cancel</button>
+    </div>
+  </>
+) : resetError === "Password reset limit reached. Try again tomorrow." ? (
+  <>
+    <p style={{ fontSize: "1.1rem", fontWeight: "500" }}>{resetError}</p>
+    <button className="resetpw-button" onClick={handleCancel}>OK</button>
+  </>
+) : (
+  <>
+    <p>Are you sure you want to reset the password for <b>{resetUsername}</b>?</p>
+    <button
+      className="resetpw-button"
+      style={{ backgroundColor: "red" }}
+      onClick={async () => {
+        setResetWait(true);
+        try {
+          const res = await axios.post("/api/reset_password", {
+            identifier: resetUsername
+          });
+          if (res.status === 200) {
+            setReset(true);
+          } else {
+            setResetError(res.data.message);
+          }
+        } catch (e) {
+          setResetError(e.response?.data?.message || "Reset failed.");
+        }
+        setResetWait(false);
+      }}
+    >
+      Confirm
+    </button>
+    <button className="resetpw-button" style={{ backgroundColor: '#0324a9' }} onClick={handleCancel}>
+      Cancel
+    </button>
+    {resetError && <p className="auth-error">{resetError}</p>}
+  </>
+)}
 
-                                        } catch (e) {
-                                            setResetError(e.response?.data?.message || "Verification failed.");
-                                        }
-                                        setVerifyWait(false);
-                                    }}
-                                >
-                                    Next
-                                </button>
-
-                                <button className="resetpw-button" onClick={handleCancel}>Cancel</button>
-                            </div>
-
-                        </>
-                    ) : (
-                        <>
-                            <p>Are you sure you want to reset the password for <b>{resetUsername}</b>?</p>
-                            <button
-                                className="resetpw-button"
-                                style={{backgroundColor: "red"}}
-                                onClick={async () => {
-                                    setResetWait(true);
-                                    try {
-                                        const res = await axios.post("/api/reset_password", {
-                                            identifier: resetUsername
-                                        });
-                                        if (res.status === 200) {
-                                            setReset(true);
-                                        } else {
-                                            setResetError(res.data.message);
-                                        }
-                                    } catch (e) {
-                                        setResetError(e.response?.data?.message || "Reset failed.");
-                                    }
-                                    setResetWait(false);
-                                }}
-                            >
-                                Confirm
-                            </button>
-                            <button className="resetpw-button" style={{backgroundColor: '#0324a9'}}
-                                    onClick={handleCancel}>
-                                Cancel
-                            </button>
-                            {resetError && <p className="auth-error">{resetError}</p>}
-                        </>
-                    )}
                 </div>
             )}
         </div>
@@ -569,8 +571,9 @@ export function Signup() {
                     {verif && (
                         <div>
                             {wait && (
-                                <p>awaiting server...</p>
-                            )}
+  <div className="loader" />
+)}
+
                             {!wait && (
                                 <div>
                                     <p>please check your mailbox for the verification code</p>
@@ -589,9 +592,10 @@ export function Signup() {
                     )}
                     {!verif && (
                         <div>
-                            {wait && (
-                                <p>awaiting server...</p>
-                            )}
+                           {wait && (
+  <div className="loader" />
+)}
+
                             {!wait && (
                                 <div>
                                     <TextBox

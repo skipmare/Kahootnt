@@ -350,7 +350,7 @@ const getCounterClass = (current, max) =>
       {submittedQuiz && (
           <div className="popup">
             <p>Quiz "{submittedQuiz}" submitted successfully!</p>
-            <button onClick={() => setSubmittedQuiz(null)}>Close</button>
+            <button onClick={() => {navigate("/my-quizzes")}}>Close</button>
           </div>
       )}
     </div>

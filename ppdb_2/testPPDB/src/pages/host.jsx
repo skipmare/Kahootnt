@@ -14,12 +14,14 @@ import PentagonIcon from '../assets/pentagon.svg?react';
 export default function Host() {
   const { code } = useParams();
   const url = `http://team9.ua-ppdb.me/join/${code}`;
+  const [isQrCodeClicked, setIsQrCodeClicked] = useState(false);
   const [username, setUsername] = useState("User");
   const [id, setId] = useState(1);
   const [notStarted, setNotStarted] = useState(false);
   const [prequestion, setPrequestion] = useState(false);
   const [question, setQuestion] = useState(false);
   const [lb, setLb] = useState(false);
+  const [data, setData] = useState(false);
   const [podium, setPodium] = useState(false);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
   const [answer1, setAnswer1] = useState("answer 1");
@@ -32,7 +34,7 @@ export default function Host() {
   const [midLb, setMidLb] = useState([]);
   const [endLb, setEndLb] = useState([]);
   const [timeLeft, setTimeLeft] = useState(0);
-  const [nextText, setNextText] = useState("next question");
+  const [nextText, setNextText] = useState("leaderboard");
       const [players, setPlayers] = useState(["1", "9", "10"]);
       const [noQuiz, setNoQuiz] = useState(false);
       const [showLb, setShowLb] = useState(true);
@@ -131,14 +133,19 @@ export default function Host() {
             setTimeLeft(Math.round(response.data.timeleft))
             setPAmt(response.data.players)
             setAAmt(response.data.answered)
-        } else if (status==="midlb") {
+        } else if (status==="question_data") {
             setQuestion(false)
             setNoQuiz(false)
-            setLb(true)
+            setData(true)
             setCorrect(response.data.correct)
             setMidLb(response.data.lb)
+        } else if (status==="midlb") {
+            setData(false)
+            setNoQuiz(false)
+            setLb(true)
         } else if (status==="endlb") {
             setLb(false)
+            setData(false)
             setPodium(true)
             setNoQuiz(false)
             setEndLb(response.data.lb)
@@ -199,6 +206,10 @@ export default function Host() {
       }
     };
 
+    const handleQrCodeClick = () => {
+        setIsQrCodeClicked(!isQrCodeClicked);
+    }
+
     useEffect(() => {
         fetchUsername();
         statusFunc();
@@ -242,13 +253,44 @@ const Spacer = ({ height = '50px' }) => (
                     alignItems: 'center',
                     justifyContent: 'center',
                     margin: '0 auto',
-                    padding: 0
+                    padding: '0 20px'
                 }}>
-                    Welcome to {username}'s quiz!
-                    <div style={{ marginTop: 10}}>
+                    {code}
+                    <div style={{ marginTop: 10, marginLeft:20, cursor: "pointer"}}
+                    onClick={handleQrCodeClick}>
                         <QRCode value={url} size={320} />
                     </div>
                 </h1>
+
+                {isQrCodeClicked && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            backgroundColor: "rgba(0, 0, 0, 0.8)",
+            display: "flex",
+            justifyContent: "center",
+              alignItems: "center",
+            zIndex: 9999,
+          }}
+          onClick={handleQrCodeClick}
+        >
+          <div
+      style={{
+          top: "10%",
+        width: "80%",
+        height: "80%",
+        display: "flex",
+        justifyContent: "center",
+      }}
+    >
+      <QRCode value={url} size={Math.min(window.innerWidth, window.innerHeight) * 0.8} />
+    </div>
+        </div>
+      )}
                 <div style={{
                     display: 'flex',
                     marginTop: '0px',
@@ -264,7 +306,7 @@ const Spacer = ({ height = '50px' }) => (
                                     minWidth: window.innerWidth/3-50,
                         marginRight: 50
                     }}>
-                        {code}
+                        Welcome to {username}'s quiz!
                     </p>
                     <button onClick={() => statusFunc(true)}
                         style={{backgroundColor: 'green',color: 'white',minWidth:150}}>
@@ -462,13 +504,22 @@ const Spacer = ({ height = '50px' }) => (
                 <p><button style={{marginLeft: 20}} onClick={()=>{statusFunc(true)}}>skip timer</button></p>
             </div>
         )}
+        {data && (
+            <div>
+                <div className="leaderboard-section">
+                <h1>statistics for "{currentQText}"</h1>
+                <Leaderboard players={midLb || []} correctAnswer={correct} lb={false}/>
+                </div>
+            <button onClick={()=>{statusFunc(true)}}>{nextText}</button>
+            </div>
+        )}
         {lb && (
             <div>
                 <div className="leaderboard-section">
                 <h1>Leaderboard for question {id}/{length}</h1>
-                <Leaderboard players={midLb || []} correctAnswer={correct} lb={showLb}/>
+                <Leaderboard players={midLb || []} correctAnswer={correct} lb={true}/>
                 </div>
-            <button onClick={()=>{statusFunc(true)}}>{nextText}</button>
+            <button onClick={()=>{statusFunc(true)}}>next question</button>
             </div>
         )}
         {podium && (

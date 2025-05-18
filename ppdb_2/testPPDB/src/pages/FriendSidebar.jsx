@@ -251,15 +251,17 @@ case "add":
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
       />
-      {searchQuery.trim() === "" ? (
-        <p className={styles.placeholderText}>Start typing to find users...</p>
-      ) : searchResults.length === 0 ? (
-        <p className={styles.emptyText}>No users found.</p>
-      ) : (
-        searchResults
-          .filter((user) => !friends.some((f) => f.user_id === user.user_id))
-          .map(renderUserCard)
-      )}
+          {searchQuery.trim() === "" ? (
+            <p className={styles.placeholderText}>Start typing to find users...</p>
+          ) : searchResults.filter((user) => !friends.some(f => f.user_id === user.user_id)).length === 0 ? (
+              <p className={styles.emptyText}>No users found matching your search.</p>
+
+          ) : (
+              searchResults
+                  .filter((user) => !friends.some((f) => f.user_id === user.user_id))
+              .map(renderUserCard)
+          )}
+
     </div>
   );
 

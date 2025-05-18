@@ -4,6 +4,11 @@ import profile from './../assets/person-symbolic.svg'
 import axios from "axios";  // Import axios
 import {Link, useNavigate, useLocation} from 'react-router-dom';
 import './../Header.css';
+// At the top of the file
+let cachedName = '';
+const getCachedName = () => localStorage.getItem('cachedName');
+const setCachedName = (val) => localStorage.setItem('cachedName', val);
+const clearCachedName = () => localStorage.removeItem('cachedName');
 
 const Spacer = ({ height = '20px' }) => (
   <div
@@ -21,7 +26,8 @@ const Spacer = ({ height = '20px' }) => (
 
 const Header = ({show=true}) => {
     const [showLogoutMenu, setShowLogoutMenu] = React.useState(false);
-  const [name, setName] = useState('');
+const [name, setName] = useState(getCachedName() || '');
+
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,39 +36,44 @@ const Header = ({show=true}) => {
       .find(row => row.startsWith(`${cookieName}=`))
       ?.split('=')[1];
   };
-    const checkLoggedIn=async()=>{
-        const session_id=getCookieValue('session_id');
-        if(!session_id){
-            return false;
-        }
-        const userData = { session_id }
-        try {
-            const response = await axios.post("/api/isloggedin", userData, {
-                headers: {
-                    "Content-Type": "application/json",
-                },
-            });
-            if (response.status === 200) {
-              console.log(`Hello ${response.data.message}`);
-              setName(response.data.message);
+    const checkLoggedIn = async () => {
+  const session_id = getCookieValue('session_id');
+  if (!session_id) return false;
 
-              return true
-            } else if (response.status === 404) {
-              console.log(response.data.message);
-              return false
-            }
-        } catch (error) {
-            console.error("Error logging in:", error);
-            return false
-        }
-    };
+  const cached = getCachedName();
+  if (cached) {
+    setName(cached); // Optimistically show cached name
+  }
+
+  try {
+    const response = await axios.post("/api/isloggedin", { session_id });
+
+    if (response.status === 200) {
+      const username = response.data.message;
+      if (username !== cached) {
+        setCachedName(username); // Update cache if needed
+        setName(username);
+      }
+      return true;
+    }
+
+    clearCachedName(); // In case of a bad session
+    return false;
+  } catch (err) {
+    console.error("Login check failed:", err);
+    clearCachedName(); // Invalidate cache if error
+    return false;
+  }
+};
     const handleCancel = () => {
         setShowLogoutMenu(false);
     };
     const handleLogout = () => {
-        document.cookie = 'session_id=; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/';
-        navigate('/login');
-    }
+  clearCachedName(); // Clear it on logout
+  document.cookie = 'session_id=; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/';
+  navigate('/login');
+}
+
   useEffect(() => {
       async function wrapit() {
     const currentPath = location.pathname;
@@ -77,7 +88,9 @@ const Header = ({show=true}) => {
     const secondPart = thelink;
     const noredir = firstPart === 'login' || firstPart === 'signup'|| firstPart === 'confirm';
     const loggedin=await checkLoggedIn();
-    if (!noredir && !loggedin) {
+    if (firstPart === 'confirm') {
+
+    } else if (!noredir && !loggedin) {
       const redirectTo = `/login${currentPath}`;
       navigate(redirectTo, { replace: true });
     }

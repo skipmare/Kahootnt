@@ -3,6 +3,7 @@ import Header from "./Header";
 import axios from "axios";
 import {useNavigate, useParams} from "react-router-dom";
 import styles from "./Profile.module.css";
+import {} from "./Header.jsx";
 
 export default function Profile() {
       const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false);
@@ -13,10 +14,14 @@ export default function Profile() {
       const [usernameError, setUsernameError] = React.useState("");
       const navigate = useNavigate();
       const [keepQuizzes, setKeepQuizzes] = React.useState(false);  // state to track the checkbox
-      const {username} = useParams();
+      let {username} = useParams();
       const [ownProfile, setOwnProfile] = React.useState(false);
       const [twofa, setTwoFA] = React.useState(false);
-
+      const [invites, setInvites] = React.useState(0);
+      const [userSettings, setUserSettings] = React.useState({
+          invites: 0,
+          twofa: false
+      })
       const [userStats, setUserStats] = React.useState({
           username: "",
           email: "",
@@ -34,7 +39,26 @@ export default function Profile() {
           confirmPassword: ""
         });
 
-
+    const leftArrow=()=>{
+        if(invites===0){return;}
+        else if(invites===1){
+            setInvites(0)
+            setInviteText("noone")
+        }else if(invites===2){
+            setInvites(1)
+            setInviteText("friends")
+        }
+    }
+    const rightArrow=()=>{
+        if(invites===2){return;}
+        else if(invites===1){
+            setInvites(2)
+            setInviteText("everyone")
+        }else if(invites===0){
+            setInvites(1)
+            setInviteText("friends")
+        }
+    }
       const getCookieValue = (cookieName) => {
     return document.cookie
       .split("; ")
@@ -42,27 +66,27 @@ export default function Profile() {
       ?.split("=")[1];
   };
 
-    useEffect(() => {
-    // redirect to profile page if no username is provided
-    const performRedirect = async () => {
-      if (!username) {
-        const session_id = getCookieValue("session_id");
-        if (!session_id) {
-          navigate('/login');
-          return;
-        }
-        try {
-          const user_response = await axios.get(`/api/get_user?session_id=${session_id}`);
-          if (user_response.status === 200) {
-            navigate('/profile/' + user_response.data.username, { replace: true });
-          }
-        } catch (error) {
-          console.error("Error fetching user data for redirect:", error);
-        }
-      }
-    };
-    performRedirect();
-  }, [navigate, username]); // Rerun if navigate function changes or if username param changes
+  //   useEffect(() => {
+  //   // redirect to profile page if no username is provided
+  //   const performRedirect = async () => {
+  //     if (!username) {
+  //       const session_id = getCookieValue("session_id");
+  //       if (!session_id) {
+  //         navigate('/login');
+  //         return;
+  //       }
+  //       try {
+  //         const user_response = await axios.get(`/api/get_user?session_id=${session_id}`);
+  //         if (user_response.status === 200) {
+  //           navigate('/profile/' + user_response.data.username, { replace: true });
+  //         }
+  //       } catch (error) {
+  //         console.error("Error fetching user data for redirect:", error);
+  //       }
+  //     }
+  //   };
+  //   performRedirect();
+  // }, [navigate, username]); // Rerun if navigate function changes or if username param changes
 
 
 
@@ -71,8 +95,24 @@ export default function Profile() {
         const fetchUserData = async () => {
 
          const session_id = getCookieValue("session_id");
-         if (!session_id) return;
-          if (!username) return;
+         if (!session_id) {
+           navigate('/login');
+           return;
+         }
+         if (!username) {
+           setOwnProfile(true);
+           try {
+             const user_response = await axios.get(`/api/get_user?session_id=${session_id}`);
+             if (user_response.status === 200) {
+               username = user_response.data.username;
+             }
+           } catch (error) {
+             console.error("Error fetching username", error);
+             return;
+           }
+         } else {
+            setOwnProfile(false);
+         }
 
          try {
             const response = await axios.get(`/api/get_statistics?username=${username}`);
@@ -99,10 +139,15 @@ export default function Profile() {
                   confirmPassword: ""
                 });
 
-              setOwnProfile(data2.username === username);
-
               setTwoFA(data3.twofa)
-
+              setInvites(data3.invites)
+              if(data3.invites===0){setInviteText("noone")}
+              if(data3.invites===0){setInviteText("friends")}
+              if(data3.invites===0){setInviteText("everyone")}
+              setUserSettings({
+                  invites: data3.invites,
+                  twofa: data3.twofa
+              })
             } else {
               console.error("Failed to fetch user data:", data.message);
             }
@@ -112,7 +157,11 @@ export default function Profile() {
         };
 
         fetchUserData();
-      }, [username]);
+      }, [navigate, username]);
+
+      const handleLeave = () => {
+        window.close()
+      };
 
       const handleDeleteAccount = () => {
         setShowDeleteConfirmation(true);
@@ -172,6 +221,8 @@ export default function Profile() {
         setPasswordError("");
         setEmailError("");
         setUsernameError("");
+        setInvites(userSettings.invites)
+        setTwoFA(userSettings.twofa)
       };
 
       const handleSave = async () => {
@@ -240,20 +291,21 @@ export default function Profile() {
       username: editableInfo.username,
       email: editableInfo.email,
       password: editableInfo.password || undefined,
-      twofa: twofa
+      twofa: twofa,
+      invites: invites
     });
 
     if (response.status === 200) {
       setUserStats(prevStats => ({
         ...prevStats,
         username: editableInfo.username,
-        email: editableInfo.email
+        email: editableInfo.email,
       }));
+      localStorage.setItem('cachedName', editableInfo.username);
       if (editableInfo.password) {
         console.log("Password updated");
       }
       console.log("Profile updated:", editableInfo);
-      navigate('/profile/' + editableInfo.username, { replace: true });
     } else {
       console.error("Failed to update user:", response.data.message);
     }
@@ -269,12 +321,23 @@ export default function Profile() {
 
 
       const handleResetStats = () => {
-        console.log("Stats reset");
         setShowResetConfirmation(true);
       };
 
-      const confirmReset = () => { /* ask for current password, also with editing password */
-        console.log("Stats reset confirmed");
+      const confirmReset = async () => { /* ask for current password, also with editing password */
+
+        const session_id = getCookieValue("session_id");
+        if (!session_id) return;
+
+        const resetStatsCheckResponse = await axios.post(
+          `/api/reset_statistics/${session_id}`
+        );
+
+        if (resetStatsCheckResponse.status !== 200) {
+          console.error("Failed to reset statistics:", resetStatsCheckResponse.data.message);
+          return;
+        }
+
         setUserStats(prevStats => ({
           ...prevStats,
           gamesPlayed: 0,
@@ -282,6 +345,9 @@ export default function Profile() {
           winRate: "0%",
           correctAnswers: 0
         }));
+
+        console.log("Statistics reset successfully");
+
         setShowResetConfirmation(false);
       };
 
@@ -354,14 +420,20 @@ export default function Profile() {
           return true;
         }
       }
-
+  const larry="<"
+  const rarry=">"
       return (
   <div>
-    <Header />
+
+    {ownProfile? (
+      <Header show={true} />
+    ) : (
+      <Header show={false} />
+    )}
 
     <main className={styles["profile-container"]}>
       {ownProfile ? (
-        <h1 className={styles["profile-heading"]}>Hello {username}!</h1>
+        <h1 className={styles["profile-heading"]}>Hello {userStats.username}!</h1>
       ) : (
         <h1 className={styles["profile-heading"]}>{username}'s profile!</h1>
       )}
@@ -482,6 +554,25 @@ export default function Profile() {
                 )}
               </div>
 
+              <div className={styles["settings-item"]}>
+                <span className={styles["settings-label"]}>get collab invites from </span>
+                {isEditing && invites===0 && (
+                    <button style={{backgroundColor: "grey"}}>{larry}</button>
+                )}
+                {isEditing && invites!==0 && (
+                    <button onClick={leftArrow} >{larry}</button>
+                )}
+                {invites===0 && (<span>noone</span>)}
+                {invites===1 && (<span>friends</span>)}
+                {invites===2 && (<span>everyone</span>)}
+                {isEditing && invites===2 && (
+                    <button style={{backgroundColor: "grey"}}>{rarry}</button>
+                )}
+                {isEditing && invites!==2 && (
+                    <button onClick={rightArrow} >{rarry}</button>
+                )}
+              </div>
+
             {!isEditing ? (
               <button
                 className={`${styles["button"]} ${styles["yellow-btn"]}`}
@@ -540,7 +631,7 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Delete Account */}
+      {/* Delete Account and Leave button */}
       {ownProfile ? (
         <button
           onClick={handleDeleteAccount}
@@ -548,7 +639,14 @@ export default function Profile() {
         >
           🗑️ Delete Account
         </button>
-      ) : null}
+      ) : (
+        <button
+          onClick={handleLeave}
+          className={`${styles["button"]} ${styles["red-btn"]}`}
+        >
+          🚪 Leave
+        </button>
+      )}
 
       {/* Delete Confirmation Popup */}
       {showDeleteConfirmation && (

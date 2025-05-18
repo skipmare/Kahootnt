@@ -8,6 +8,12 @@ CREATE TABLE IF NOT EXISTS users (
     last_seen TIMESTAMPTZ                     -- Last activity timestamp (timezone-aware)
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_log (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 
 CREATE TABLE IF NOT EXISTS quizzes (
     q_name varchar(255) NOT NULL,
@@ -47,8 +53,8 @@ CREATE TABLE IF NOT EXISTS statistics (
 
 CREATE TABLE IF NOT EXISTS user_settings (
     u_set_id bigint NOT NULL UNIQUE REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE, -- Referencing user_id
-    theme boolean NOT NULL DEFAULT TRUE,
     twofa boolean NOT NULL DEFAULT FALSE,
+    invites INT NOT NULL DEFAULT 1,
     PRIMARY KEY (u_set_id)
 );
 
