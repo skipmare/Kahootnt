@@ -104,18 +104,26 @@ export default function Host() {
         }
         const status=response.data.status
         if (status==="not started") {
-            setNotStarted(true)
             setNoQuiz(false)
+          setNotStarted(true)
+          setPodium(false)
+          setQuestion(false)
+          setPrequestion(false)
+          setData(false)
+          setLb(false)
             setLength(response.data.length)
             setPlayers(response.data.players)
             setPQTime(response.data.pqtime)
             setQTime(response.data.qtime)
             setMaxPlayers(response.data.mplayers)
         } else if (status==="prequestion") {
-            setNotStarted(false)
-            setLb(false)
             setNoQuiz(false)
-            setPrequestion(true)
+          setNotStarted(false)
+          setPodium(false)
+          setQuestion(false)
+          setPrequestion(true)
+          setData(false)
+          setLb(false)
             setId(response.data.id)
             console.log(response.data)
             if (response.data.id===response.data.length){
@@ -125,9 +133,13 @@ export default function Host() {
             setCurrentQText(response.data.question)
             setTimeLeft(Math.round(response.data.timeleft))
         } else if (status==="question") {
-            setPrequestion(false)
-            setQuestion(true)
             setNoQuiz(false)
+          setNotStarted(false)
+          setPodium(false)
+          setQuestion(true)
+          setPrequestion(false)
+          setData(false)
+          setLb(false)
             setAnswer1(response.data.answers[0])
             setAnswer2(response.data.answers[1])
             setAnswer3(response.data.answers[2])
@@ -136,20 +148,31 @@ export default function Host() {
             setPAmt(response.data.players)
             setAAmt(response.data.answered)
         } else if (status==="question_data") {
-            setQuestion(false)
             setNoQuiz(false)
-            setData(true)
+          setNotStarted(false)
+          setPodium(false)
+          setQuestion(false)
+          setPrequestion(false)
+          setData(true)
+          setLb(false)
             setCorrect(response.data.correct)
             setMidLb(response.data.lb)
         } else if (status==="midlb") {
-            setData(false)
             setNoQuiz(false)
-            setLb(true)
+          setNotStarted(false)
+          setPodium(false)
+          setQuestion(false)
+          setPrequestion(false)
+          setData(false)
+          setLb(true)
         } else if (status==="endlb") {
-            setLb(false)
-            setData(false)
-            setPodium(true)
             setNoQuiz(false)
+          setNotStarted(false)
+          setPodium(true)
+          setQuestion(false)
+          setPrequestion(false)
+          setData(false)
+          setLb(false)
             setEndLb(response.data.lb)
         }
       } catch (error) {
@@ -159,6 +182,7 @@ export default function Host() {
           setPodium(false)
           setQuestion(false)
           setPrequestion(false)
+          setData(false)
           setLb(false)
       }
         }
@@ -537,8 +561,8 @@ const Spacer = ({ height = '50px' }) => (
         )}
         {noQuiz && (
             <div>
-                <h1>It seems like the quiz you're hosting doesnt exist</h1>
-                <button onClick={()=>{statusFunc(false)}}>reload</button>
+                <h1>You cannot host this quiz</h1>
+                <button onClick={()=>{navigate("/home")}}>home</button>
             </div>
         )}
       </div>

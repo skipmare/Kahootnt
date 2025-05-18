@@ -98,27 +98,43 @@ export default function Join() {
     console.log("hi")
         const status=response.data.status
         if (status==="not started") {
-            setNotStarted(true)
             setNoQuiz(false)
+          setNotStarted(true)
+          setPodium(false)
+          setQuestion(false)
+          setPrequestion(false)
+          setData(false)
+          setLb(false)
             setLength(response.data.length)
             setPlayers(response.data.players)
         } else if (status==="prequestion") {
-            setNotStarted(false)
-            setLb(false)
             setNoQuiz(false)
-            setPrequestion(true)
+          setNotStarted(false)
+          setPodium(false)
+          setQuestion(false)
+          setPrequestion(true)
+          setData(false)
+          setLb(false)
             setId(response.data.id)
             setAnswer(-1)
             setTimeLeft(Math.max(0, Math.round(response.data.timeleft)))
         } else if (status==="question") {
-            setPrequestion(false)
-            setQuestion(true)
             setNoQuiz(false)
+          setNotStarted(false)
+          setPodium(false)
+          setQuestion(true)
+          setPrequestion(false)
+          setData(false)
+          setLb(false)
             setTimeLeft(Math.max(0, Math.round(response.data.timeleft)))
         } else if (status==="question_data") {
-            setQuestion(false)
             setNoQuiz(false)
-            setData(true)
+          setNotStarted(false)
+          setPodium(false)
+          setQuestion(false)
+          setPrequestion(false)
+          setData(true)
+          setLb(false)
             if (response.data.result==="correct"){
                 setSuccess("You were right :)")
             }else if (response.data.result==="incorrect"){
@@ -128,14 +144,21 @@ export default function Join() {
             }
             setScore(Math.round(response.data.score))
         } else if (status==="midlb") {
-            setData(false)
             setNoQuiz(false)
-            setLb(true)
+          setNotStarted(false)
+          setPodium(false)
+          setQuestion(false)
+          setPrequestion(false)
+          setData(false)
+          setLb(true)
         } else if (status==="endlb") {
-            setLb(false)
-            setData(false)
             setNoQuiz(false)
-            setPodium(true)
+          setNotStarted(false)
+          setPodium(true)
+          setQuestion(false)
+          setPrequestion(false)
+          setData(false)
+          setLb(false)
         }
       } catch (error) {
           setNoQuiz(true)
@@ -339,8 +362,8 @@ export default function Join() {
         )}
         {noQuiz && (
             <div>
-            <h1>It seems like the quiz you've joined doesnt exist</h1>
-            <button onClick={()=>{statusFunc()}}>reload</button>
+            <h1>You cannot join this quiz</h1>
+            <button onClick={()=>{navigate("/home")}}>home</button>
             </div>
         )}
       </div>

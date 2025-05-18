@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from 'react-router-dom';
 import axios from "axios";
 import styles from "./FriendSidebar.module.css";
 
@@ -9,6 +10,7 @@ export default function FriendSidebar({ sessionId }) {
   const [outgoing, setOutgoing] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
     const [searchResults, setSearchResults] = useState([]);
+    const navigate=useNavigate();
 useEffect(() => {
   const fetchSearchResults = async () => {
     if (activeTab !== "add" || searchQuery.trim() === "") {
@@ -92,7 +94,7 @@ const handleJoinFriendLobby = async (friendId) => {
 
     if (instanceId) {
       // Redirect or open in new tab
-      window.open(`/join/${instanceId}`, '_blank');
+      navigate(`/join/${instanceId}`, '_blank');
     }
   } catch (err) {
     alert("This friend isn't hosting or playing in a lobby right now.");

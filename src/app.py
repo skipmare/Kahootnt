@@ -490,11 +490,15 @@ def create_quiz():
                 match settings.invites:
                     case 0:
                         skip = True
-                        break
                     case 1:
                         skip = db.session.query(
-                            exists().where(db.and_(Friend.user_id == user_id, Friend.friend_id == collab_id))).scalar()
-                        break
+                            exists().where(
+                                db.or_(
+                                    db.and_(Friend.user_id == user.user_id, Friend.friend_id == collab_id),
+                                    db.and_(Friend.user_id == collab_id, Friend.friend_id == user.user_id)
+                                )
+                            )
+                        ).scalar()
                 if skip:
                     continue
                 code = random.randint(111111, 999999)
