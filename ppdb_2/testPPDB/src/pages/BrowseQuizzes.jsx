@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import {useNavigate, useParams} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";  // Import axios
 import random from "random";  // Import random
 import "./BrowseQuizzes.css";
@@ -32,22 +32,24 @@ const BrowseQuizzes = () => {
         console.error("Error fetching quizzes:", error);
       });
 
-    axios
-        .get(`/api/get_favorites?session_id=${session_id}`, {
-        })
-        .then((response) => {
-            const favoritesMap = {};
-            if (response.data && Array.isArray(response.data)) {
-                response.data.forEach(favorite => {
-                    // Map the quiz ID from the response
-                    favoritesMap[favorite.quiz.id] = true;
-                });
-            }
-            setFavorites(favoritesMap);
-        })
-        .catch((error) => {
-            console.error("Error fetching favorites:", error);
-        });
+      // Fetch user favorites
+      axios
+          .get(`/api/get_favorites`, {
+              params: { session_id: session_id }
+          })
+          .then((response) => {
+              const favoritesMap = {};
+              if (response.data && Array.isArray(response.data)) {
+                  response.data.forEach(favorite => {
+                      // Map the quiz ID from the response
+                      favoritesMap[favorite.quiz.id] = true;
+                  });
+              }
+              setFavorites(favoritesMap);
+          })
+          .catch((error) => {
+              console.error("Error fetching favorites:", error);
+          });
   }, []);
 
   const getCookieValue = (cookieName) => {
@@ -112,6 +114,69 @@ useEffect(() => {
       }
   };
 
+    const handleToggleFavorite = async(quizId) => {
+        const session_id = getCookieValue("session_id");
+
+        if (!session_id) {
+            console.error("Session ID is missing");
+            return;
+        }
+
+        // Optimistically update the UI
+        setFavorites(prevFavorites => {
+            const newFavorites = { ...prevFavorites };
+            newFavorites[quizId] = !newFavorites[quizId];
+            return newFavorites;
+        });
+
+        try {
+            // Call API to add favorite (the API handles both adding and removing)
+            const response = await axios.post("/api/add_favorite", {
+                session_id: session_id,
+                qz_id: quizId
+            }, {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+
+            if (response.status === 200) {
+                console.log("Successfully updated favorite status");
+            } else if (response.status === 400) {
+                if (response.data.success === true) {
+                    // This means it was successfully removed (based on your API implementation)
+                    console.log("Successfully removed from favorites");
+                } else {
+                    // This is for the case where there are already 5 favorites
+                    console.error(response.data.message);
+                    // Show a notification to the user about the 5 favorites limit
+                    alert(response.data.message);
+
+                    // Revert the optimistic update
+                    setFavorites(prevFavorites => {
+                        const newFavorites = { ...prevFavorites };
+                        newFavorites[quizId] = !newFavorites[quizId];
+                        return newFavorites;
+                    });
+                }
+            }
+        } catch (error) {
+            console.error("Error updating favorite:", error);
+
+            // If the request failed entirely, revert the optimistic update
+            setFavorites(prevFavorites => {
+                const newFavorites = { ...prevFavorites };
+                newFavorites[quizId] = !newFavorites[quizId];
+                return newFavorites;
+            });
+
+            // Check if it's the 5 favorites limit error
+            if (error.response && error.response.data && error.response.data.message) {
+                alert(error.response.data.message);
+            }
+        }
+    };
+
   return (
     <div className="quiz-container">
       <Header />
@@ -130,9 +195,8 @@ useEffect(() => {
                     </div>
                     <ul className="answer-list">
                         {question.answers.map((answer, i) => (
-  <li key={i} className="answer-item">{answer.answer_text}</li>
-))}
-
+                            <li key={i} className="answer-item">{answer}</li>
+                        ))}
                     </ul>
                     <p className="correct-answer">Correct Answer: {question.correctAnswer}</p>
                 </div>
@@ -164,7 +228,7 @@ useEffect(() => {
 
               <div className="quiz-list">
                 {filteredQuizzes.length === 0 ? (
-                    <p>No quizzes found</p>
+                    <p>No quizzes found.</p>
                 ) : (
                     filteredQuizzes.map((quiz) => (
                         <div className="quiz-item" key={quiz.id}>
@@ -173,6 +237,13 @@ useEffect(() => {
                             <p className="quiz-creator">Created by {quiz.creator || "idk"}</p>
                           </div>
                           <div className="quiz-right">
+                              <button
+                                  className={`favorite-btn ${favorites[quiz.id] ? 'favorited' : ''}`}
+                                  onClick={() => handleToggleFavorite(quiz.id)}
+                                  aria-label={favorites[quiz.id] ? "Remove from favorites" : "Add to favorites"}
+                              >
+                                  ★
+                              </button>
                             <button className="view-questions-btn" onClick={() => handleViewQuestions(quiz.id)}>
                               View Questions
                             </button>
