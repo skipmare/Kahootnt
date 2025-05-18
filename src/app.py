@@ -2392,10 +2392,15 @@ def add_collaborators():
             match settings.invites:
                 case 0:
                     skip=True
-                    break
                 case 1:
-                    skip= db.session.query(exists().where(db.and_(Friend.user_id == sender.user_id, Friend.friend_id==uid))).scalar()
-                    break
+                    skip = db.session.query(
+                        exists().where(
+                            db.or_(
+                                db.and_(Friend.user_id == sender.user_id, Friend.friend_id == uid),
+                                db.and_(Friend.user_id == uid, Friend.friend_id == sender.user_id)
+                            )
+                        )
+                    ).scalar()
             if skip:
                 continue
             code = random.randint(111111, 999999)
