@@ -44,6 +44,8 @@ export default function Host() {
   const navigate = useNavigate();
       const [pAmt, setPAmt] = useState(0);
       const [aAmt, setAAmt] = useState(0);
+      let initialPop = true;
+
   const getCookieValue = (cookieName) => {
     return document.cookie
       .split("; ")
@@ -160,7 +162,6 @@ export default function Host() {
           setLb(false)
       }
         }
-
     useEffect(() => {
         const handleBeforeUnload = () => {
 
@@ -175,12 +176,17 @@ export default function Host() {
           };
 
           makeApiCall();
+          history.back()
         };
 
+
+        window.addEventListener('popstate', handleBeforeUnload);
         window.addEventListener('beforeunload', handleBeforeUnload);
+    window.history.pushState(null, null, window.location.href);
 
         return () => {
           window.removeEventListener('beforeunload', handleBeforeUnload);
+          window.removeEventListener('popstate', handleBeforeUnload);
         };
       }, []);
     const removePlayer=async(player)=>{
@@ -234,6 +240,7 @@ const Spacer = ({ height = '50px' }) => (
     }}
   />
 );
+
   return (
       <div>
         <Header show={noQuiz}/>
@@ -507,7 +514,7 @@ const Spacer = ({ height = '50px' }) => (
         {data && (
             <div>
                 <div className="leaderboard-section">
-                <h1>statistics for "{currentQText}"</h1>
+                <h1>{currentQText}</h1>
                 <Leaderboard players={midLb || []} correctAnswer={correct} lb={false}/>
                 </div>
             <button onClick={()=>{statusFunc(true)}}>{nextText}</button>

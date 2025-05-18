@@ -8,6 +8,7 @@ import random from "random";
 export default function MyQuizzes() {
   const navigate = useNavigate();
   const [quizzes, setQuizzes] = useState([]);
+  const [invites, setInvites] = useState([]);
   const [editingQuizId, setEditingQuizId] = useState(null);
   const [editingQuizData, setEditingQuizData] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -18,6 +19,7 @@ export default function MyQuizzes() {
   const [collaboratingQuizzes] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [currentQuizId, setCurrrentQuizId] = useState(0);
+  const [showInvites, setShowInvites] = useState(false);
 
 useEffect(() => {
   const fetchCurrentUser = async () => {
@@ -34,6 +36,47 @@ useEffect(() => {
 
   fetchCurrentUser();
 }, []);
+const collabInvites=async()=>{
+    const session_id = getCookieValue('session_id');
+    if (!session_id) return false;
+    try {
+      const res = await axios.get(`/api/get_invites?session_id=${session_id}`);
+      setInvites(res.data.invites);
+      console.log(res.data.invites)
+      setShowInvites(true)
+    } catch (err) {
+      console.error("Failed to fetch invites:", err);
+    }
+}
+
+const accept=async(code)=>{
+    try {
+          const session_id = getCookieValue("session_id");
+          if (!session_id) return;
+          const quizData={session_id,code}
+          const response = await axios.post("/api/do_verification", quizData, {
+              headers: {
+                  "Content-Type": "application/json",
+              },
+          });
+          if (response.status === 200) {
+              location.reload();
+          }
+      } catch (error){
+          console.error("Error accepting collab:", error);
+      }
+}
+
+const reject=async(code)=>{
+    const session_id = getCookieValue('session_id');
+    if (!session_id) return false;
+    try {
+          const response = await axios.delete(`/api/reject_invite?session_id=${session_id}&code=${code}`);
+          collabInvites()
+      } catch (error){
+          console.error("Error rejecting instance:", error);
+      }
+}
 
 useEffect(() => {
   if (editingQuizId === null || !currentUser) return;
@@ -436,6 +479,20 @@ if (collaborators?.length && currentUser) {
                   position: "relative"
                 }}>
                   <h2 style={{margin: 0}}>My Quizzes</h2>
+
+                  {/* Tooltip container */}
+                  <div className="tooltip-container">
+                    <button
+                        onClick={collabInvites}
+                        className="create-quiz-button"
+                        style={{
+                          marginTop: "2px", /* slight downward nudge for perfect centering */
+                        }}
+                    >
+                      📧
+                    </button>
+                    <span className="tooltip-text">View Collab Invites</span>
+                  </div>
 
                   {/* Tooltip container */}
                   <div className="tooltip-container">
@@ -862,6 +919,44 @@ if (collaborators?.length && currentUser) {
         >
           ⬅ Go Back
         </button>
+        {showInvites && (
+            <div className='popup'>
+                <h1>invites<button onClick={()=>{setShowInvites(false)}}>close</button></h1>
+                {invites.length > 0 ? (
+                        invites.map((invite) => (
+                            <div className="quiz-item" key={invite.code}>
+                              <div className="quiz-info">
+                                <span className="quiz-name">{invite.quiz_name}</span>
+                                <span className="quiz-name">owner: {invite.quiz_owner}</span>
+                                <span className="quiz-name">sender: {invite.sender}</span>
+                                <span className="quiz-name">role: {invite.role}</span>
+                              </div>
+
+
+                              <div className="quiz-actions">
+                                <button
+                                    className="edit-btn"
+                                    onClick={() => accept(invite.code)}
+                                >
+                                  ✅ accept
+                                </button>
+                                <button
+                                    className="start-btn"
+                                    onClick={() =>
+                                        reject(invite.code)
+                                    }
+                                >
+                                  ❌ reject
+                                </button>
+
+                              </div>
+                            </div>
+                        ))
+                    ) : (
+                        <p>No invites found.</p>
+                    )}
+            </div>
+        )}
       </div>
   );
 

@@ -43,20 +43,16 @@ export default function Profile() {
         if(invites===0){return;}
         else if(invites===1){
             setInvites(0)
-            setInviteText("noone")
         }else if(invites===2){
             setInvites(1)
-            setInviteText("friends")
         }
     }
     const rightArrow=()=>{
         if(invites===2){return;}
         else if(invites===1){
             setInvites(2)
-            setInviteText("everyone")
         }else if(invites===0){
             setInvites(1)
-            setInviteText("friends")
         }
     }
       const getCookieValue = (cookieName) => {

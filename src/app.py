@@ -891,7 +891,6 @@ def pre_create_user():
             f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
             f"<p>— The Kahootn't Team</p></div>"
         )
-
         try:
             mail.send(msg)
         except Exception:
@@ -1121,7 +1120,15 @@ def do_verification():
                     return jsonify({"message": "Failed to log in."}), 500  # Return error response
             case "collab":
                 try:
+                    session_id = verification_data.get("session_id")
+                    if not session_id:
+                        return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
+                    thisuser = User.query.filter_by(session_id=session_id).first()
+                    if not thisuser:
+                        return jsonify({"message": "Incorrect session id"}), 404  # Return error response
                     uid = verification.info.get("recipid")
+                    if uid!=thisuser.user_id:
+                        return jsonify({"message": "not your invite"}), 404  # Return error response
                     quiz_id = verification.info.get("quiz_id")
                     new_collab = Collaborator(u_id=uid, qz_id=quiz_id)
                     db.session.add(new_collab)
@@ -1138,9 +1145,28 @@ def do_verification():
                     db.session.commit()
                     return jsonify({"message": "Collaborator added successfully."}), 200  # Return success response
                 except Exception as e:
-                    print(f"Error logging in: {e}")
+                    print(f"Error accepting collab: {e}")
                     db.session.rollback()  # Rollback transaction in case of error
                     return jsonify({"message": "Failed to accept collab."}), 500
+            case "email":
+                try:
+                    session_id = verification_data.get("session_id")
+                    if not session_id:
+                        return jsonify({"message": "missing session_id."}), 400  # Return error if no JSON is provided
+                    thisuser = User.query.filter_by(session_id=session_id).first()
+                    if not thisuser:
+                        return jsonify({"message": "Incorrect session id"}), 404  # Return error response
+                    email=verification.info.get("email")
+                    uid=verification.info.get("user")
+                    if uid != thisuser.user_id:
+                        return jsonify({"message": "not your code"}), 404  # Return error response
+                    thisuser.email=email
+                    db.session.commit()
+                    return jsonify({"message": "email updated successfully."}), 200  # Return success response
+                except Exception as e:
+                    print(f"Error changing email: {e}")
+                    db.session.rollback()  # Rollback transaction in case of error
+                    return jsonify({"message": "Failed to change email."}), 500
             case _:
                 session_id = verification_data.get("session_id")
                 if not session_id:
@@ -1309,6 +1335,44 @@ def get_username():
         print(f"Error fetching username: {e}")
         return jsonify({"message": "Failed to fetch username", "error": str(e)}), 500
 
+@app.route('/api/get_invites', methods=['GET'])
+def get_invites():
+    try:
+        session_id = request.args.get('session_id')
+        if not session_id:
+            return jsonify({"message": "Session ID is missing"}), 400
+
+        user = User.query.filter_by(session_id=session_id).first()
+
+        if not user:
+            return jsonify({"message": "Invalid session ID"}), 404
+
+        invites={
+            "invites": []
+        }
+
+        for invite in Verification.query.filter_by(type="collab").all():
+            print(invite.code)
+            print(invite.info.get("recipid"))
+            print(user.user_id)
+            if invite.info.get("recipid")==user.user_id:
+                print("yay")
+                quiz=Quiz.query.filter_by(qz_id=invite.info.get("quiz_id")).first()
+                invites["invites"].append({
+                    "quiz_name": quiz.q_name,
+                    "quiz_owner": quiz.user.username,
+                    "sender": invite.info.get("sender"),
+                    "role": invite.info.get("type"),
+                    "code": invite.code
+                })
+
+        return jsonify(invites), 200
+
+    except Exception as e:
+        print(f"Error fetching invites: {e}")
+        return jsonify({"message": "Failed to fetch invites", "error": str(e)}), 500
+
+
 @app.route('/api/delete_user', methods=['DELETE'])
 def delete_user():
     try:
@@ -1389,7 +1453,39 @@ def update_user():
 
         # Apply updates
         user.username = new_username
-        user.email = new_email
+        if user.email!=new_email:
+            code = random.randint(111111, 999999)
+            while db.session.query(exists().where(Verification.code == code)).scalar():
+                code = random.randint(111111, 999999)
+            newjson = {
+                "email": new_email,
+                "user": user.user_id
+            }
+            verification = Verification(
+                code=code,
+                type="email",
+                exp_date=datetime.datetime.now() + timedelta(minutes=15),
+                info=newjson
+            )
+            db.session.add(verification)
+            msg = Message(
+                subject="confirm email",
+                recipients=[new_email],
+            )
+            msg.html = (
+                "<div style='font-family: Arial, sans-serif; color: #333;'>"
+                f"<h1 style='color: #4A90E2;'>Hi {user.username}!</h1>"
+                f"<p>Please confirm your email</p>"
+                f"<p>Click on <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>this link</a></p>"
+                f"<p>This link expires in 15 minutes</p>"
+                "<p>— The Kahootn't Team</p>"
+                "</div>"
+            )
+            try:
+                mail.send(msg)
+            except Exception:
+                db.session.rollback()
+                return jsonify({"message": "e-mail failed"}), 500
 
         if new_password and new_password.strip():
             user.password = generate_password_hash(new_password, method='pbkdf2:sha256', salt_length=16)
@@ -1495,11 +1591,11 @@ def create_instance():
             return jsonify({"message": "bad quiz id"}), 500  # Return error response
         old_instance = Instance.query.filter_by(host_id = user.user_id).first()
         if old_instance:
-            if old_instance.status=="finished":
-                db.session.delete(old_instance)
-            else:
-                print("already doing a quiz but for testing we dont care")
-                #return jsonify({"message": "already an an active instance with given id"}), 500  # Return error response
+            for performance in old_instance.performances:
+                db.session.delete(performance)
+            db.session.delete(old_instance)
+            print("already doing a quiz so it will be deleted")
+            #return jsonify({"message": "already an an active instance with given id"}), 500  # Return error response
         db.session.commit()
         hostid = user.user_id
         quiz=Quiz.query.filter_by(qz_id=qzid).first()
@@ -1571,6 +1667,8 @@ def add_player():
             db.session.commit()
             print("already playing but this is a test so idfc")
             #return jsonify({"message": "already playing a quiz"}), 500  # Return error response
+        if instance.status!="not started":
+            return jsonify({"message": "quiz instance already started"}), 500  # Return error response
         playerid=user.user_id
         new_performance = Performance(
             u_id=playerid,
@@ -1649,6 +1747,27 @@ def remove_instance():
         print(f"Error removing instance: {e}")
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "failed to remove instance"}), 500  # Return error response
+
+@app.route('/api/reject_invite', methods=['DELETE'])
+def reject_invite():
+    try:
+        sessionid = request.args.get("session_id")
+        code = request.args.get("code")
+        user = User.query.filter_by(session_id=sessionid).first()
+        if not user:
+            return jsonify({"message": "bad session id"}), 500  # Return error response
+        verification = Verification.query.filter_by(code=code).first()
+        if verification.info.get("recipid")==user.user_id:
+            db.session.delete(verification)
+            db.session.commit()
+            return jsonify({"message": "invite rejected successfully."}), 200  # Return success response
+        return jsonify({"message": "invite not found ."}), 404  # Return error response
+
+    except Exception as e:
+        print(f"Error removing instance: {e}")
+        db.session.rollback()  # Rollback transaction in case of error
+        return jsonify({"message": "failed to remove instance"}), 500  # Return error response
+
 
 # Route to alter a quiz instance's settings
 @app.route('/api/instance_settings', methods=['POST'])

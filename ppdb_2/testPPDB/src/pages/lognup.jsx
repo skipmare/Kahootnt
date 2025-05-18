@@ -659,9 +659,19 @@ export function Confirm() {
     const [error, setError] = React.useState("");
     const [verif, setVerif] = React.useState(false);
     const code=useParams().code
+    const getCookieValue = (cookieName) => {
+    return document.cookie
+      .split("; ")
+      .find((row) => row.startsWith(`${cookieName}=`))
+      ?.split("=")[1];
+  };
     const verify =async() => {
       try {
-            const userData = {code};
+            let userData = {code};
+            const session_id = getCookieValue("session_id");
+            if(session_id){
+                userData={code, session_id}
+            }
             const response = await axios.post("/api/do_verification", userData, {
                 headers: {
                     "Content-Type": "application/json",

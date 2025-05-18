@@ -126,11 +126,11 @@ export default function Join() {
             }else{
                 setSuccess("You didn't select an answer :|")
             }
+            setScore(Math.round(response.data.score))
         } else if (status==="midlb") {
             setData(false)
             setNoQuiz(false)
             setLb(true)
-            setScore(Math.round(response.data.score))
         } else if (status==="endlb") {
             setLb(false)
             setData(false)
@@ -196,12 +196,17 @@ export default function Join() {
           };
 
           makeApiCall();
+          history.back()
         };
 
+
+        window.addEventListener('popstate', handleBeforeUnload);
         window.addEventListener('beforeunload', handleBeforeUnload);
+    window.history.pushState(null, null, window.location.href);
 
         return () => {
           window.removeEventListener('beforeunload', handleBeforeUnload);
+          window.removeEventListener('popstate', handleBeforeUnload);
         };
       }, []);
     return (
