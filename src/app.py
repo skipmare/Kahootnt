@@ -947,9 +947,7 @@ def create_user(user_data):
         msg.html = (
                 "<div style='font-family: Arial, sans-serif; color: #333;'>"
                 "<h1 style='color: #4A90E2;'>Welcome to Kahootn't, " + username + "!</h1>"
-                                                                                  "<p>We're excited to have you on board. Get started by "
-                                                                                  "<a href='http://team9.ua-ppdb.me/browse' style='color: #4A90E2; text-decoration: none;'>browsing quizzes</a> "
-                                                                                  "or <a href='http://team9.ua-ppdb.me/create-quiz' style='color: #4A90E2; text-decoration: none;'>creating your own</a>.</p>"
+                                                                                  "<p>We're excited to have you on board!</p>"
                                                                                   "<p>Have fun, learn lots, and may the best quizmaster win!</p>"
                                                                                   "<p>— The Kahootn't Team</p>"
                                                                                   "</div>"
