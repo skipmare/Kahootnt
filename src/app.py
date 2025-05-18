@@ -387,6 +387,20 @@ def validate_answer(answer: string):
         return "Answer must be less than 25 characters long!"
     return None
 
+def validate_quiz(quiz_name : string, questions):
+    not_valid = validate_quiz_name(quiz_name)
+    if not_valid : return not_valid
+    for question in questions:
+        not_valid = validate_question(question["question"])
+        if not_valid: return not_valid
+        answer = question["answer"]
+        if answer not in question["options"]: return "Answer must be one of the options!"
+        for answer in question["options"]:
+            not_valid = validate_answer(answer)
+            if not_valid : return not_valid
+    return None
+
+
 @app.route('/api/create_quiz', methods=['POST'])
 def create_quiz():
     try:
@@ -402,6 +416,10 @@ def create_quiz():
 
         if not session_id or not quiz_name or questions is None:
             return jsonify({"message": "Missing required fields"}), 400
+
+        not_valid = validate_quiz(quiz_name, questions)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
 
         user = User.query.filter_by(session_id=session_id).first()
         if not user:
@@ -2106,6 +2124,11 @@ def update_quiz():
         if not session_id or not quiz_id or not quiz_name or questions is None:
             print("❌ Missing required fields")
             return jsonify({"message": "Missing required fields"}), 400
+
+        not_valid = validate_quiz_name(quiz_name)
+        if not_valid:
+            print(f"❌ Invalid quiz name: {not_valid}")
+            return jsonify({"message": not_valid}), 400
 
         user = User.query.filter_by(session_id=session_id).first()
         print(f"✅ User found: {user.user_id}")
