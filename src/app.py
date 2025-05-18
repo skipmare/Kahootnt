@@ -250,6 +250,25 @@ class Friend(db.Model):
     user = db.relationship('User', foreign_keys=[user_id], backref='friends')
     friend = db.relationship('User', foreign_keys=[friend_id], backref='friend_of')
 
+class Favorites(db.Model):
+    __tablename__ = 'favorites'
+    u_id = db.Column(
+        db.BigInteger,
+        db.ForeignKey('users.user_id', ondelete='CASCADE', onupdate='CASCADE'),
+        primary_key = True,
+        nullable = False
+    )
+    qz_id = db.Column(
+        db.BigInteger,
+        db.ForeignKey('quizzes.qz_id', ondelete='CASCADE', onupdate='CASCADE'),
+        primary_key = True,
+        nullable=False
+    )
+
+    user = db.relationship('User', foreign_keys=[u_id], backref='User')
+    quiz = db.relationship('Quiz', foreign_keys=[qz_id], backref='Favorite')
+
+
 # Helper function to load SQL schema if needed
 def load_sql():
     try:
@@ -2455,6 +2474,115 @@ def verify_user_email():
         return jsonify({"message": "User verified."}), 200
     else:
         return jsonify({"message": "No user matches that username and email."}), 404
+
+@app.route("/api/add_favorite", methods=["POST"])
+def add_favorite():
+    data = request.get_json()
+    session_id = data.get("session_id")
+    quiz = data.get("quiz_id")
+    user = User.query.filter_by(session_id=session_id).first()
+    user_id = user.user_id
+
+    # Check the amount of favorites
+    try:
+        favorite_count = Favorites.query.filter_by(u_id=user_id).count()
+
+        if favorite_count >= 5:
+            return jsonify({
+                "success": False,
+                "message": "You can only add up to 5 favorites"
+        }), 400
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            "success": False,
+            "message": f"Error adding favorite: {str(e)}"
+        }), 500
+
+    # Check if the quiz is already in favorites
+    existing_favorite = Favorites.query.filter_by(u_id=user_id, qz_id=quiz).first()
+    if existing_favorite:
+        Favorites.query.filter_by(u_id=user_id, qz_id=quiz).delete()
+        db.session.commit()
+        return jsonify({
+            "success": True,
+            "message": "Removed quiz from favorites"
+        }), 400
+
+    # Add the new favorite
+    try:
+        new_favorite = Favorites(u_id=user_id, qz_id=quiz)
+        db.session.add(new_favorite)
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "message": "Quiz added to favorites"
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            "success": False,
+            "message": f"Error adding favorite: {str(e)}"
+        }), 500
+
+@app.route("/api/get_favorites", methods=["GET"])
+def get_favorites():
+    # For GET requests, use request.args instead of request.get_json()
+    session_id = request.args.get('session_id')
+    print(f"Session ID received: {session_id}")
+    user = User.query.filter_by(session_id=session_id).first()
+    print(f"User found: {user}")
+    user_id = user.user_id
+
+    if not user:
+        return jsonify({
+            "success": False,
+            "message": "Missing user ID parameter"
+        }), 400
+
+    try:
+        favorites = db.session.query(Quiz).join(
+            Favorites, Quiz.qz_id == Favorites.qz_id
+        ).filter(
+            Favorites.u_id == user_id
+        ).all()
+
+        result = []
+
+        for quiz in favorites:
+            quiz_data = {
+                'id': quiz.qz_id,
+                'name': quiz.q_name,
+                'isPublic': quiz.public,
+                'isOwner': (quiz.u_id == user_id),
+                'creator': quiz.user.username if quiz.user else "Unknown",
+                'questions': []
+            }
+
+            for question in quiz.questions:
+                answers = [answer.a_ans for answer in question.answers]
+                correct_answer = next(
+                    (answer.a_ans for answer in question.answers if answer.a_correct),
+                    None
+                )
+
+                quiz_data['questions'].append({
+                    'text': question.q_ques,
+                    'answers': answers,
+                    'correctAnswer': correct_answer
+                })
+
+            result.append(quiz_data)
+
+        return jsonify(result), 200
+
+    except Exception as e:
+        return jsonify({
+            "success": False,
+            "message": f"Error retrieving favorites: {str(e)}"
+        }), 500
+
 
 ##################
 # RUN DEV SERVER #

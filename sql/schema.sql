@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
 
 CREATE TABLE IF NOT EXISTS questions (
     qu_id BIGSERIAL PRIMARY KEY,
-    u_id bigint NOT NULL REFERENCES quizzes(u_id) ON DELETE CASCADE ON UPDATE CASCADE, -- Referencing user_id
+    u_id bigint NOT NULL REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
     qz_id bigint NOT NULL REFERENCES quizzes(qz_id) ON DELETE CASCADE ON UPDATE CASCADE,
     q_desc varchar(255),
     q_ques varchar(255)
@@ -29,10 +29,12 @@ CREATE TABLE IF NOT EXISTS answers (
     a_id BIGSERIAL PRIMARY KEY,
     qz_id bigint NOT NULL,
     qu_id bigint NOT NULL,
-    u_id bigint NOT NULL, -- Changed from varchar(255) to bigint for user_id
+    u_id bigint NOT NULL,
     a_ans varchar(255),
     a_correct boolean NOT NULL,
-    FOREIGN KEY (qu_id, qz_id, u_id) REFERENCES questions(qu_id, qz_id, u_id) ON DELETE CASCADE ON UPDATE CASCADE
+    FOREIGN KEY (qu_id) REFERENCES questions(qu_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (qz_id) REFERENCES quizzes(qz_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (u_id) REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS statistics (
@@ -51,9 +53,8 @@ CREATE TABLE IF NOT EXISTS user_settings (
 );
 
 CREATE TABLE IF NOT EXISTS collaborators (
-    u_id bigint NOT NULL, -- Changed to bigint for user_id
-    qz_id bigint NOT NULL,
-    CONSTRAINT fk_collaborators_quizzes FOREIGN KEY (qz_id, u_id) REFERENCES quizzes(qz_id, u_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    u_id bigint NOT NULL REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    qz_id bigint NOT NULL REFERENCES quizzes(qz_id) ON DELETE CASCADE ON UPDATE CASCADE,
     PRIMARY KEY (u_id, qz_id)
 );
 
@@ -75,7 +76,7 @@ CREATE TABLE IF NOT EXISTS quiz_instances (
     pre_question_time INT NOT NULL,
     instance_data_json JSON NOT NULL,
     status varchar(255) NOT NULL,
-    nexttime DATETIME,
+    nexttime TIMESTAMP,
     lbdata JSON
 );
 
@@ -85,13 +86,19 @@ CREATE TABLE IF NOT EXISTS quiz_performances (
     correct_answers INT NOT NULL,
     u_id bigint NOT NULL REFERENCES users(user_id),
     selected_answer INT NOT NULL,
-    recent_answer DATETIME,
+    recent_answer TIMESTAMP,
     PRIMARY KEY (q_i_id, u_id)
 );
 
 CREATE TABLE IF NOT EXISTS verifications (
     code bigint PRIMARY KEY,
     type varchar(255) NOT NULL,
-    exp_date DATETIME,
+    exp_date TIMESTAMP,
     info JSON
+);
+
+CREATE TABLE IF NOT EXISTS favorites (
+    u_id bigint NOT NULL REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    qz_id bigint NOT NULL REFERENCES quizzes(qz_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (u_id, qz_id)
 );
