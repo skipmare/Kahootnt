@@ -57,8 +57,6 @@ const FavoritesPanel = ({ sessionId }) => {
             ?.split('=')[1];
     };
 
-
-
     const scrollContainerRef = useRef(null);
 
     useEffect(() => {
@@ -149,7 +147,7 @@ const FavoritesPanel = ({ sessionId }) => {
 
             // Check if it's the 5 favorites limit error
             if (error.response && error.response.data && error.response.data.message) {
-                alert(error.response.data.message);
+                //alert(error.response.data.message);
             }
         }
     };
@@ -185,24 +183,23 @@ const FavoritesPanel = ({ sessionId }) => {
                             ) : (
                                 quizzes.map((quiz) => (
                                     <div className="quiz-item" key={quiz.id}>
-                                        <div className="quiz-left">
+                                        <div className="quiz-content">
                                             <span className="quiz-name">{quiz.name}</span>
-                                        </div>
-                                        <div className="quiz-right">
-                                            <button
-                                                className={`favorite-btn ${favorites[quiz.id] ? 'favorited' : ''}`}
-                                                onClick={() => handleToggleFavorite(quiz.id)}
-                                                aria-label={favorites[quiz.id] ? "Remove from favorites" : "Add to favorites"}
-                                            >
-                                                ★
-                                            </button>
-
-                                            <button
-                                                className="start-btn"
-                                                onClick={() => handleStartQuiz(random.int(10000000, 99999999), quiz.id)}
-                                            >
-                                                🚀 Start
-                                            </button>
+                                            <div className="quiz-buttons">
+                                                <button
+                                                    className={`favorite-btn ${favorites[quiz.id] ? 'favorited' : ''}`}
+                                                    onClick={() => handleToggleFavorite(quiz.id)}
+                                                    aria-label={quizzes[quiz.id] ? "Remove from favorites" : "Add to favorites"}
+                                                >
+                                                    {favorites[quiz.id] ? '★' : '☆'}
+                                                </button>
+                                                <button
+                                                    className="start-btn"
+                                                    onClick={() => handleStartQuiz(random.int(10000000, 99999999), quiz.id)}
+                                                >
+                                                    🚀 Start
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 ))

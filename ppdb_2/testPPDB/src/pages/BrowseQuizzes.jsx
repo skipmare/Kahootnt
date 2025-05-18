@@ -172,7 +172,7 @@ useEffect(() => {
 
             // Check if it's the 5 favorites limit error
             if (error.response && error.response.data && error.response.data.message) {
-                alert(error.response.data.message);
+                //alert(error.response.data.message);
             }
         }
     };
@@ -243,7 +243,7 @@ useEffect(() => {
                                   onClick={() => handleToggleFavorite(quiz.id)}
                                   aria-label={favorites[quiz.id] ? "Remove from favorites" : "Add to favorites"}
                               >
-                                  ★
+                                  {favorites[quiz.id] ? '★' : '☆'}
                               </button>
                             <button className="view-questions-btn" onClick={() => handleViewQuestions(quiz.id)}>
                               View Questions

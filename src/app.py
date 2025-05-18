@@ -2931,21 +2931,6 @@ def add_favorite():
     user = User.query.filter_by(session_id=session_id).first()
     user_id = user.user_id
 
-    # Check the amount of favorites
-    try:
-        favorite_count = Favorites.query.filter_by(u_id=user_id).count()
-
-        if favorite_count >= 5:
-            return jsonify({
-                "success": False,
-                "message": "You can only add up to 5 favorites"
-        }), 400
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({
-            "success": False,
-            "message": f"Error adding favorite: {str(e)}"
-        }), 500
 
     # Check if the quiz is already in favorites
     existing_favorite = Favorites.query.filter_by(u_id=user_id, qz_id=quiz).first()
@@ -2956,6 +2941,24 @@ def add_favorite():
             "success": True,
             "message": "Removed quiz from favorites"
         }), 400
+
+    # Check the amount of favorites
+    try:
+        favorite_count = Favorites.query.filter_by(u_id=user_id).count()
+
+        if favorite_count >= 10:
+            return jsonify({
+                "success": False,
+                "message": "You can only add up to 10 favorites"
+        }), 400
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            "success": False,
+            "message": f"Error adding favorite: {str(e)}"
+        }), 500
+
+
 
     # Add the new favorite
     try:
