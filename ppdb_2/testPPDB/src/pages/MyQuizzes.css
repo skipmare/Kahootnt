@@ -66,6 +66,118 @@
   display: inline-block;
 }
 
+.popup-overlay-invite {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+
+}
+
+.invites-popup {
+  background-color: rgba(255, 192, 203, 0.25);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem; /* reduced padding */
+  max-width: 320px;        /* smaller max width */
+  width: 85%;              /* slightly narrower on smaller screens */
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 182, 193, 0.5);
+  animation: fadeIn 0.2s ease-out;
+  color: #2c003e;
+  will-change: opacity, transform;
+}
+
+
+.invites-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  color: #4a004a;
+}
+
+.invites-close-btn {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: #99004c;
+  transition: color 0.2s;
+}
+.invites-close-btn:hover {
+  color: #cc0066;
+}
+
+.invite-card {
+  background-color: rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.invite-info p {
+  margin: 0.3rem 0;
+  color: #3a003a;
+  font-size: 0.95rem;
+}
+
+.invite-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.accept-btn,
+.reject-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background-color 0.2s ease;
+}
+
+.accept-btn {
+  background-color: #4caf50;
+  color: white;
+}
+
+.accept-btn:hover {
+  background-color: rgba(69, 160, 71, 0.60);
+}
+
+.reject-btn {
+  background-color: rgba(244, 67, 54, 0.60);
+  color: white;
+}
+
+.reject-btn:hover {
+  background-color: #d32f2f;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .tooltip-text {
   visibility: hidden;
   width: 140px;

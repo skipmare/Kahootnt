@@ -919,44 +919,37 @@ if (collaborators?.length && currentUser) {
         >
           ⬅ Go Back
         </button>
-        {showInvites && (
-            <div className='popup'>
-                <h1>invites<button onClick={()=>{setShowInvites(false)}}>close</button></h1>
-                {invites.length > 0 ? (
-                        invites.map((invite) => (
-                            <div className="quiz-item" key={invite.code}>
-                              <div className="quiz-info">
-                                <span className="quiz-name">{invite.quiz_name}</span>
-                                <span className="quiz-name">owner: {invite.quiz_owner}</span>
-                                <span className="quiz-name">sender: {invite.sender}</span>
-                                <span className="quiz-name">role: {invite.role}</span>
-                              </div>
-
-
-                              <div className="quiz-actions">
-                                <button
-                                    className="edit-btn"
-                                    onClick={() => accept(invite.code)}
-                                >
-                                  ✅ accept
-                                </button>
-                                <button
-                                    className="start-btn"
-                                    onClick={() =>
-                                        reject(invite.code)
-                                    }
-                                >
-                                  ❌ reject
-                                </button>
-
-                              </div>
-                            </div>
-                        ))
-                    ) : (
-                        <p>No invites found.</p>
-                    )}
+       {showInvites && (
+  <div className="popup-overlay-invite">
+    <div className="invites-popup">
+      <h2 className="invites-title">
+        Collaboration Invites
+        <button className="invites-close-btn" onClick={() => setShowInvites(false)}>✖</button>
+      </h2>
+      {invites.length > 0 ? (
+        invites.map((invite) => (
+          <div className="invite-card" key={invite.code}>
+            <div className="invite-info">
+              <p><strong>{invite.quiz_name}</strong></p>
+              <p>Owner: {invite.quiz_owner}</p>
+              <p>Sender: {invite.sender}</p>
+              <p>Role: {invite.role}</p>
             </div>
-        )}
+            <div className="invite-actions">
+              <button className="accept-btn" onClick={() => accept(invite.code)}>✅</button>
+              <button className="reject-btn" onClick={() => reject(invite.code)}>❌</button>
+            </div>
+          </div>
+        ))
+      ) : (
+        <p>No invites found.</p>
+      )}
+    </div>
+  </div>
+)}
+
+
+
       </div>
   );
 
