@@ -2790,7 +2790,7 @@ def verify_user_email():
 def add_favorite():
     data = request.get_json()
     session_id = data.get("session_id")
-    quiz = data.get("quiz_id")
+    quiz = data.get("qz_id")
     user = User.query.filter_by(session_id=session_id).first()
     user_id = user.user_id
 
