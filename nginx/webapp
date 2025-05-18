@@ -22,7 +22,9 @@ server {
     if ($host = team9.ua-ppdb.me) {
         return 301 https://$host$request_uri;
     } # managed by Certbot
-
+    if ($host = 35.240.2.78) {
+        return 301 https://$host$request_uri;
+    }
 
     listen 80;
     server_name 35.240.2.78 team9.ua-ppdb.me;
