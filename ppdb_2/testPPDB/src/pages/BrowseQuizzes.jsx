@@ -194,9 +194,10 @@ useEffect(() => {
                         <h3>Question {index + 1}: {question.text}</h3>
                     </div>
                     <ul className="answer-list">
-                        {question.answers.map((answer, i) => (
-                            <li key={i} className="answer-item">{answer}</li>
-                        ))}
+                                    {question.answers.map((answer, i) => (
+                                      <li key={i} className="answer-item">{answer.answer_text}</li>
+                                    ))}
+
                     </ul>
                     <p className="correct-answer">Correct Answer: {question.correctAnswer}</p>
                 </div>
