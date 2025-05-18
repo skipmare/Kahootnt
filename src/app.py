@@ -369,6 +369,24 @@ def validate_password(password: string):
                 "!, {, }, (, ), -, @, /, \\, ., &, $, %")
     return None
 
+def validate_quiz_name(quiz_name: string):
+    length = len(quiz_name)
+    if length > 25:
+        return "Quiz name must be less than 25 characters long!"
+    return None
+
+def validate_question(question: string):
+    length = len(question)
+    if length > 60:
+        return "Question must be less than 60 characters long!"
+    return None
+
+def validate_answer(answer: string):
+    length = len(answer)
+    if length > 25:
+        return "Answer must be less than 25 characters long!"
+    return None
+
 @app.route('/api/create_quiz', methods=['POST'])
 def create_quiz():
     try:
@@ -822,6 +840,7 @@ def pre_create_user():
 
         username = user_data.get("name")
         email = user_data.get("email").lower()
+        password = user_data.get("password")
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
 
         not_valid = validate_username(username)
@@ -829,6 +848,10 @@ def pre_create_user():
             return jsonify({"message": not_valid}), 400
 
         not_valid = validate_email(email)
+        if not_valid:
+            return jsonify({"message": not_valid}), 400
+
+        not_valid = validate_password(password)
         if not_valid:
             return jsonify({"message": not_valid}), 400
 
@@ -894,18 +917,6 @@ def create_user(user_data):
         uid = get_next_user_id()
 
         user_exists = db.session.query(exists().where(User.username == username)).scalar()
-
-        not_valid = validate_username(username)
-        if not_valid:
-            return jsonify({"message": not_valid}), 400
-
-        not_valid = validate_email(email)
-        if not_valid:
-            return jsonify({"message": not_valid}), 400
-
-        not_valid = validate_password(password)
-        if not_valid:
-            return jsonify({"message": not_valid}), 400
 
         if user_exists:
             return jsonify({"message": "username already taken!"}), 404  # Return error response
