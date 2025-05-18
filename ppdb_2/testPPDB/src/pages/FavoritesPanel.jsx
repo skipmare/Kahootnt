@@ -58,10 +58,6 @@ const FavoritesPanel = ({ sessionId }) => {
     };
 
 
-    const handleViewQuestions = (quizId) => {
-        const quiz = quizzes.find((q) => q.id === quizId);
-        setSelectedQuiz(quiz); // Set the selected quiz for viewing questions
-    };
 
     const scrollContainerRef = useRef(null);
 
@@ -100,9 +96,10 @@ const FavoritesPanel = ({ sessionId }) => {
 
     const handleToggleFavorite = async(quiz_id) => {
         const session_id = getCookieValue("session_id");
+        const qz_id = quiz_id;
         const data = {
             session_id,
-            quiz_id
+            qz_id
         }
 
         // Optimistically update the UI
@@ -190,7 +187,6 @@ const FavoritesPanel = ({ sessionId }) => {
                                     <div className="quiz-item" key={quiz.id}>
                                         <div className="quiz-left">
                                             <span className="quiz-name">{quiz.name}</span>
-                                            <p className="quiz-creator">Created by {quiz.creator || "idk"}</p>
                                         </div>
                                         <div className="quiz-right">
                                             <button
@@ -200,9 +196,7 @@ const FavoritesPanel = ({ sessionId }) => {
                                             >
                                                 ★
                                             </button>
-                                            <button className="view-questions-btn" onClick={() => handleViewQuestions(quiz.id)}>
-                                                View Questions
-                                            </button>
+
                                             <button
                                                 className="start-btn"
                                                 onClick={() => handleStartQuiz(random.int(10000000, 99999999), quiz.id)}
