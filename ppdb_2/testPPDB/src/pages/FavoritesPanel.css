@@ -14,6 +14,12 @@
     transition: all 0.3s ease;
 }
 
+@media (max-width: 1400px) or (max-height: 800px) {
+    .favorites-panel {
+        display: none;
+    }
+}
+
 .favorites-panel.collapsed {
     width: 36px;
     padding: 1rem 8px;
@@ -259,37 +265,4 @@
     align-items: center;
     height: 100%;
     color: rgba(255, 255, 255, 0.7);
-}
-
-@media (max-width: 768px) {
-    .favorites-panel {
-        width: 250px;
-    }
-
-    body {
-        padding-left: 36px; /* Space for collapsed panel */
-    }
-}
-
-@media (max-width: 576px) {
-    .favorites-panel {
-        width: 200px;
-    }
-
-    .quiz-buttons {
-        flex-direction: row;
-        align-items: flex-start;
-        gap: 8px;
-    }
-
-    /* Auto-collapse on small screens */
-    .favorites-panel.collapsed {
-        width: 36px;
-        padding: 1rem 8px;
-    }
-
-    .favorites-panel:hover:not(.collapsed) {
-        width: 200px;
-        padding: 1rem;
-    }
 }

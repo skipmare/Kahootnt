@@ -22,7 +22,7 @@
 }
 
 /* Hides sidebar on small screens */
-@media (max-width: 768px) {
+@media (max-width: 1400px) or (max-height: 800px) {
   .sidebarContainer {
     display: none;
   }

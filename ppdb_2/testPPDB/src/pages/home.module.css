@@ -63,7 +63,7 @@
 }
 
 /* Hide all buttons by default on smaller screens */
-@media (max-width: 768px) {
+@media (max-width: 768px) or (max-height: 500px) {
     .manageButton,
     .browseButton {
         display: none; /* Hide these buttons on small screens */
@@ -75,7 +75,7 @@
 }
 
 /* Show all buttons on larger screens */
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px) {
     .manageButton,
     .browseButton {
         display: inline-block; /* Show these buttons on larger screens */

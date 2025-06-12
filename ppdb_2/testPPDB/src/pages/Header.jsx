@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import kalogo from './../assets/favicon.ico'
 import profile from './../assets/person-symbolic.svg'
+import logoutIcon from './../assets/logout.svg'
 import axios from "axios";  // Import axios
 import {Link, useNavigate, useLocation} from 'react-router-dom';
 import './../Header.css';
@@ -135,7 +136,9 @@ const [name, setName] = useState(getCachedName() || '');
             <p>{name}</p>
             <img src={profile} className="icon" alt="profile" />
           </Link>
-          <button onClick={()=>{setShowLogoutMenu(true)}}>log out</button>
+          <Link to="#" onClick={() => setShowLogoutMenu(true)}>
+            <img src={logoutIcon} className="logoutIcon" alt="logout" />
+          </Link>
             {showLogoutMenu && (
               <div className="popup">
                   <p>are you sure you want to log out?</p>
