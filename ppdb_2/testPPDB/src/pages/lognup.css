@@ -169,7 +169,6 @@ body, html {
   backdrop-filter: blur(10px);
   animation: auth-popIn 0.3s ease;
   position: relative;
-  left: -4%;
   z-index: 10;
 }
 
