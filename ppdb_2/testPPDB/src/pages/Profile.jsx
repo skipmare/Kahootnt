@@ -509,7 +509,6 @@ export default function Profile() {
                 </div>
               )}
 
-
               {/* Confirm Password */}
               {isEditing && (
                 <div className={styles["settings-item"]}>
@@ -530,12 +529,12 @@ export default function Profile() {
                   {passwordError}
                 </div>
               )}
-            </div>
 
-            <div className={styles["settings-item"]}>
+              {/* 2FA */}
+              <div className={styles["settings-item"]}>
                 <span className={styles["settings-label"]}>2FA</span>
                 {isEditing ? (
-                    <div className="privacy-toggle">
+                    <div className={styles["toggle"]}>
                         <label className="switch">
                             <input
                                 type="checkbox"
@@ -550,24 +549,26 @@ export default function Profile() {
                 )}
               </div>
 
+              {/* colalb invites */}
               <div className={styles["settings-item"]}>
                 <span className={styles["settings-label"]}>get collab invites from </span>
                 {isEditing && invites===0 && (
-                    <button style={{backgroundColor: "grey"}}>{larry}</button>
+                    <button style={{backgroundColor: "grey", padding: "0.4em 0.8em"}}>{larry}</button>
                 )}
                 {isEditing && invites!==0 && (
-                    <button onClick={leftArrow} >{larry}</button>
+                    <button style={{padding: "0.4em 0.8em"}} onClick={leftArrow} >{larry}</button>
                 )}
                 {invites===0 && (<span>noone</span>)}
                 {invites===1 && (<span>friends</span>)}
                 {invites===2 && (<span>everyone</span>)}
                 {isEditing && invites===2 && (
-                    <button style={{backgroundColor: "grey"}}>{rarry}</button>
+                    <button style={{backgroundColor: "grey", padding: "0.4em 0.8em"}}>{rarry}</button>
                 )}
                 {isEditing && invites!==2 && (
-                    <button onClick={rightArrow} >{rarry}</button>
+                    <button style={{padding: "0.4em 0.8em"}} onClick={rightArrow} >{rarry}</button>
                 )}
               </div>
+            </div>
 
             {!isEditing ? (
               <button
