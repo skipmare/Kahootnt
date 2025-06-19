@@ -84,7 +84,20 @@ export default function Profile() {
   //   performRedirect();
   // }, [navigate, username]); // Rerun if navigate function changes or if username param changes
 
+      useEffect(() => {
+        const updateHeaderHeight = () => {
+          const header = document.querySelector('header');
+          if (header) {
+            const height = header.offsetHeight;
+            document.documentElement.style.setProperty('--header-height', `${height}px`);
+          }
+        };
 
+        updateHeaderHeight();
+        window.addEventListener('resize', updateHeaderHeight);
+
+        return () => window.removeEventListener('resize', updateHeaderHeight);
+      }, []);
 
       useEffect(() => {
         // Fetch user data from the backend
@@ -419,7 +432,7 @@ export default function Profile() {
   const larry="<"
   const rarry=">"
       return (
-  <div>
+  <div className={styles.profilePageWrapper}>
 
     {ownProfile? (
       <Header show={true} hideSpacer={true} />
