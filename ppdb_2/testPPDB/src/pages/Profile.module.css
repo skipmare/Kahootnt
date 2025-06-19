@@ -46,6 +46,16 @@
   justify-content: space-between;
 }
 
+@media (max-width: 767px) {
+  :global(body) {
+    align-items: flex-start !important;
+  }
+
+  .profile-container {
+    padding-top: 20vh; /* temp solution */
+  }
+}
+
 @media (min-width: 768px) {
   .boxes-container {
     flex-direction: row;

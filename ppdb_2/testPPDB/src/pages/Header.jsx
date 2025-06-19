@@ -25,7 +25,7 @@ const Spacer = ({ height = '20px' }) => (
   />
 );
 
-const Header = ({show=true}) => {
+const Header = ({show=true, hideSpacer=false}) => {
     const [showLogoutMenu, setShowLogoutMenu] = React.useState(false);
 const [name, setName] = useState(getCachedName() || '');
 
@@ -119,7 +119,7 @@ const [name, setName] = useState(getCachedName() || '');
                 </ul>
               </nav>
             </header>
-            <Spacer height="250px" />
+            {!hideSpacer && <Spacer height="250px" />}
           </div>
           )
   }
@@ -147,7 +147,7 @@ const [name, setName] = useState(getCachedName() || '');
           )}
       </nav>
     </header>
-    <Spacer height="250px" />
+    {!hideSpacer && <Spacer height="250px" />}
 
     </div>
   );

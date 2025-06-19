@@ -422,9 +422,9 @@ export default function Profile() {
   <div>
 
     {ownProfile? (
-      <Header show={true} />
+      <Header show={true} hideSpacer={true} />
     ) : (
-      <Header show={false} />
+      <Header show={false} hideSpacer={true} />
     )}
 
     <main className={styles["profile-container"]}>
