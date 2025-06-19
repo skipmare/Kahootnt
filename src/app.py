@@ -263,8 +263,8 @@ class Friend(db.Model):
     )
     since = db.Column(db.DateTime, server_default=db.func.now())
 
-    user = db.relationship('User', foreign_keys=[user_id], backref='friends')
-    friend = db.relationship('User', foreign_keys=[friend_id], backref='friend_of')
+    user = db.relationship('User', foreign_keys=[user_id], backref=db.backref('friends', passive_deletes=True))
+    friend = db.relationship('User', foreign_keys=[friend_id], backref=db.backref('friend_of', passive_deletes=True))
 
 class PasswordResetLog(db.Model):
     __tablename__ = 'password_reset_log'
@@ -273,7 +273,7 @@ class PasswordResetLog(db.Model):
 
     requested_at = db.Column(db.DateTime(timezone=True), default=datetime.datetime.now(datetime.timezone.utc))
 
-    user = db.relationship('User', backref='password_reset_logs')
+    user = db.relationship('User', backref=db.backref('password_reset_logs', passive_deletes=True))
 
 class Favorites(db.Model):
     __tablename__ = 'favorites'

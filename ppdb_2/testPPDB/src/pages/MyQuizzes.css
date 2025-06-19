@@ -327,14 +327,27 @@
 /* ========== EDIT SECTION WRAPPER ========== */
 .edit-section-wrapper {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: row;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 2rem;
-  max-width: 1200px;
+  flex-wrap: nowrap;
   width: 100%;
-  margin: 2rem auto;
-  max-height: 80vh;
+}
+
+.quiz-edit-panel {
+  flex: 2;
+  min-width: 60%;
+}
+
+.collaborator-panel {
+  flex: 1;
+  min-width: 300px;
+  max-width: 400px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
 .question-scroller {
