@@ -1,11 +1,10 @@
 /* Base sidebar styles */
 .sidebarContainer {
   position: fixed;
-  top: 170px; /* This can be dynamic via JS */
+  top: 170px;
   right: 0;
-  width: 240px;
-  height:500px;
-  right: 20px;
+  bottom: 0; /* stretch to bottom */
+  width: 400px; /* match favorites-panel width */
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(8px);
   border-left: 1px solid rgba(0, 0, 0, 0.1);
@@ -20,6 +19,7 @@
   z-index: 999;
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
+
 
 /* Hides sidebar on small screens */
 @media (max-width: 1400px) or (max-height: 800px) {
