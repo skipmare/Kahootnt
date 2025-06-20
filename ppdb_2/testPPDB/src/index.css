@@ -25,7 +25,7 @@ body {
   margin: 0;
   display: flex;
   place-items: center;
-  min-width: 420px;
+  min-width: 320px;
   min-height: 100vh;
 
   background-image: url("assets/kahootnt_page1.webp");
@@ -93,7 +93,7 @@ p a:hover {
 /* selected link */
 p a:active {
   color: RGB(70,23,143);
-} 
+}
 
 #error {
     color: red;
