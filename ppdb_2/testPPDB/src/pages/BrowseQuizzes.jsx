@@ -4,6 +4,10 @@ import axios from "axios";  // Import axios
 import random from "random";  // Import random
 import "./BrowseQuizzes.css";
 import Header from "./Header.jsx";
+import triangleIcon from "../assets/triangle.svg";
+import squareIcon from "../assets/square.svg";
+import pentagonIcon from "../assets/pentagon.svg";
+import circleIcon from "../assets/circle.svg";
 
 const BrowseQuizzes = () => {
   const navigate = useNavigate();
@@ -194,12 +198,36 @@ useEffect(() => {
                         <h3>Question {index + 1}: {question.text}</h3>
                     </div>
                     <ul className="answer-list">
-                                    {question.answers.map((answer, i) => (
-                                      <li key={i} className="answer-item">{answer.answer_text}</li>
-                                    ))}
+                      {question.answers.map((answer, i) => {
+                        const icons = [triangleIcon, squareIcon, pentagonIcon, circleIcon];
+                        const iconSrc = icons[i] || icons[0];
 
+                        return (
+                          <li key={i} className="answer-item">
+                            <img src={iconSrc} alt={`Option ${i + 1}`} className="answer-icon" />
+                            {answer.answer_text}
+                          </li>
+                        );
+                      })}
                     </ul>
-                    <p className="correct-answer">Correct Answer: {question.correctAnswer}</p>
+                    <p className="correct-answer">
+                      Correct Answer:
+                      {(() => {
+                        const correctAnswerIndex = question.answers.findIndex(answer =>
+                          answer.answer_text === question.correctAnswer
+                        );
+
+                        const icons = [triangleIcon, squareIcon, pentagonIcon, circleIcon];
+                        const correctIcon = icons[correctAnswerIndex] || icons[0];
+
+                        return (
+                          <>
+                            {' '}{question.correctAnswer}
+                            <img src={correctIcon} alt="Correct answer icon" className="answer-icon" />
+                          </>
+                        );
+                      })()}
+                    </p>
                 </div>
 
             ))}
