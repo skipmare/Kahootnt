@@ -6,6 +6,7 @@ import Header from './Header.jsx';
 import Leaderboard from "./leaderboard.jsx";
 import Endboard from "./endboard.jsx";
 import "./host.css"
+import "./bg2.css"
 import TriangleIcon from '../assets/triangle.svg?react';
 import SquareIcon from '../assets/square.svg?react';
 import CircleIcon from '../assets/circle.svg?react';
@@ -266,8 +267,8 @@ const Spacer = ({ height = '50px' }) => (
 );
 
   return (
-      <div>
-        <Header show={noQuiz}/>
+      <div className="bg2-container">
+          <Header show={noQuiz}/>
         {notStarted && (
             <div>
                 <h1 style={{

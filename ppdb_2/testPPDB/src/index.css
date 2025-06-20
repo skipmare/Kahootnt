@@ -27,9 +27,12 @@ body {
   place-items: center;
   min-width: 420px;
   min-height: 100vh;
-  background-image: url("assets/kabackground.png");
+
+  background-image: url("assets/kahootnt_page1.webp");
   background-position: center;
-  background-color:  RGB(70,23,143);
+  background-repeat: no-repeat;
+  background-size: cover; /* This is the key */
+  background-color: RGB(70,23,143);
 }
 
 h1 {

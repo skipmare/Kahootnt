@@ -8,9 +8,9 @@ import "./FavoritesPanel.css";
 
 const FavoritesPanel = ({ sessionId }) => {
     const navigate = useNavigate();
-    const [quizzes, setQuizzes] = useState([]);
+    const [allQuizzes, setAllQuizzes] = useState([]); // Keep all initial quizzes
+    const [favoritedQuizzes, setFavoritedQuizzes] = useState([]); // Track currently favorited quiz IDs
     const [selectedQuiz, setSelectedQuiz] = useState(null); // Track the selected quiz
-    const [favorites, setFavorites] = useState({}); // Track favorited quizzes
     const [isCollapsed, setIsCollapsed] = useState(false);
 
     useEffect(() => {
@@ -26,28 +26,14 @@ const FavoritesPanel = ({ sessionId }) => {
         axios
             .get(`/api/get_favorites?session_id=${session_id}`)
             .then((response) => {
-                console.log("Fetched Quizzes:", response.data);
-                setQuizzes(response.data);
+                setAllQuizzes(response.data); // Store all initial quizzes
+
+                // Initially, all fetched quizzes are favorited
+                const favoritedIds = response.data.map(quiz => quiz.id);
+                setFavoritedQuizzes(favoritedIds);
             })
             .catch((error) => {
                 console.error("Error fetching quizzes:", error);
-            });
-
-        axios
-            .get(`/api/get_favorites?session_id=${session_id}`, {
-            })
-            .then((response) => {
-                const favoritesMap = {};
-                if (response.data && Array.isArray(response.data)) {
-                    response.data.forEach(favorite => {
-                        // Map the quiz ID from the response
-                        favoritesMap[favorite.quiz.id] = true;
-                    });
-                }
-                setFavorites(favoritesMap);
-            })
-            .catch((error) => {
-                console.error("Error fetching favorites:", error);
             });
     }, []);
 
@@ -61,7 +47,7 @@ const FavoritesPanel = ({ sessionId }) => {
 
     useEffect(() => {
         if (scrollContainerRef.current) {
-            scrollContainerRef.current.scrollTop = 0; // Reset scroll to top
+            scrollContainerRef.current.scrollTop = 0;
         }
     }, [selectedQuiz]);
 
@@ -85,7 +71,7 @@ const FavoritesPanel = ({ sessionId }) => {
                 },
             });
             if (response.status === 200) {
-                navigate(`/host/${code}`); // Navigate to the start quiz page with the selected quiz ID
+                navigate(`/host/${code}`);
             }
         } catch (error){
             console.error("Error creating instance:", error);
@@ -100,12 +86,21 @@ const FavoritesPanel = ({ sessionId }) => {
             qz_id
         }
 
-        // Optimistically update the UI
-        setFavorites(prevFavorites => {
-            const newFavorites = { ...prevFavorites };
-            newFavorites[quiz_id] = !newFavorites[quiz_id];
-            return newFavorites;
-        });
+        const isCurrentlyFavorited = favoritedQuizzes.includes(quiz_id);
+
+        if (isCurrentlyFavorited) {
+            // Remove from favorites
+            setFavoritedQuizzes(prev => {
+                const newFavorites = prev.filter(id => id !== quiz_id);
+                return newFavorites;
+            });
+        } else {
+            // Add to favorites
+            setFavoritedQuizzes(prev => {
+                const newFavorites = [...prev, quiz_id];
+                return newFavorites;
+            });
+        }
 
         try {
             // Call API to add favorite (the API handles both adding and removing)
@@ -117,37 +112,39 @@ const FavoritesPanel = ({ sessionId }) => {
 
             if (response.status === 200) {
                 console.log("Successfully updated favorite status");
-            } else if (response.status === 400) {
-                if (response.data.success === true) {
-                    // This means it was successfully removed (based on your API implementation)
-                    console.log("Successfully removed from favorites");
-                } else {
-                    // This is for the case where there are already 5 favorites
-                    console.error(response.data.message);
-                    // Show a notification to the user about the 5 favorites limit
-                    alert(response.data.message);
-
-                    // Revert the optimistic update
-                    setFavorites(prevFavorites => {
-                        const newFavorites = { ...prevFavorites };
-                        newFavorites[quiz_id] = !newFavorites[quiz_id];
-                        return newFavorites;
-                    });
-                }
             }
         } catch (error) {
-            console.error("Error updating favorite:", error);
 
-            // If the request failed entirely, revert the optimistic update
-            setFavorites(prevFavorites => {
-                const newFavorites = { ...prevFavorites };
-                newFavorites[quiz_id] = !newFavorites[quiz_id];
-                return newFavorites;
-            });
+            // Check if this is actually a successful removal (400 with success: true)
+            if (error.response?.status === 400) {
+                if (error.response?.data?.success === true) {
+                    console.log("Successfully removed from favorites (400 with success: true)");
+                    return;
+                } else {
+                    console.error(error.response.data.message);
+                    alert(error.response.data.message);
 
-            // Check if it's the 5 favorites limit error
+                    if (isCurrentlyFavorited) {
+                        // Add it back to favorites
+                        setFavoritedQuizzes(prev => [...prev, quiz_id]);
+                    } else {
+                        // Remove it from favorites
+                        setFavoritedQuizzes(prev => prev.filter(id => id !== quiz_id));
+                    }
+                    return;
+                }
+            }
+
+            if (isCurrentlyFavorited) {
+                // Add it back to favorites
+                setFavoritedQuizzes(prev => [...prev, quiz_id]);
+            } else {
+                // Remove it from favorites
+                setFavoritedQuizzes(prev => prev.filter(id => id !== quiz_id));
+            }
+
             if (error.response && error.response.data && error.response.data.message) {
-                //alert(error.response.data.message);
+                console.error("API Error:", error.response.data.message);
             }
         }
     };
@@ -178,20 +175,20 @@ const FavoritesPanel = ({ sessionId }) => {
                     // List of favorites
                     <div className="quiz-list-container">
                         <div className="quiz-list">
-                            {quizzes.length === 0 ? (
+                            {allQuizzes.length === 0 ? (
                                 <p>No quizzes found</p>
                             ) : (
-                                quizzes.map((quiz) => (
+                                allQuizzes.map((quiz) => (
                                     <div className="quiz-item" key={quiz.id}>
                                         <div className="quiz-content">
                                             <span className="quiz-name">{quiz.name}</span>
                                             <div className="quiz-buttons">
                                                 <button
-                                                    className={`favorite-btn ${favorites[quiz.id] ? 'favorited' : ''}`}
+                                                    className={`favorite-btn ${favoritedQuizzes.includes(quiz.id) ? 'favorited' : ''}`}
                                                     onClick={() => handleToggleFavorite(quiz.id)}
-                                                    aria-label={quizzes[quiz.id] ? "Remove from favorites" : "Add to favorites"}
+                                                    aria-label={favoritedQuizzes.includes(quiz.id) ? "Remove from favorites" : "Add to favorites"}
                                                 >
-                                                    {favorites[quiz.id] ? '★' : '☆'}
+                                                    {favoritedQuizzes.includes(quiz.id) ? '★' : '☆'}
                                                 </button>
                                                 <button
                                                     className="start-btn"

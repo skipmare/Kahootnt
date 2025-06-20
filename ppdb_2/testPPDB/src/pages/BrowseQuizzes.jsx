@@ -36,25 +36,23 @@ const BrowseQuizzes = () => {
         console.error("Error fetching quizzes:", error);
       });
 
-      // Fetch user favorites
-      axios
-          .get(`/api/get_favorites`, {
-              params: { session_id: session_id }
-          })
-          .then((response) => {
-              const favoritesMap = {};
-              if (response.data && Array.isArray(response.data)) {
-                  response.data.forEach(favorite => {
-                      // Map the quiz ID from the response
-                      favoritesMap[favorite.quiz.id] = true;
-                  });
-              }
-              setFavorites(favoritesMap);
-          })
-          .catch((error) => {
-              console.error("Error fetching favorites:", error);
-          });
-  }, []);
+        axios
+            .get(`/api/get_favorites`, {
+                params: { session_id }
+            })
+            .then((response) => {
+                const favoritesMap = {};
+                if (Array.isArray(response.data)) {
+                    response.data.forEach(fav => {
+                        favoritesMap[fav.id] = true;
+                    });
+                }
+                setFavorites(favoritesMap);
+            })
+            .catch((error) => {
+                console.error("Error fetching favorites:", error);
+            });
+    }, []);
 
   const getCookieValue = (cookieName) => {
     return document.cookie.split('; ')
@@ -121,22 +119,22 @@ useEffect(() => {
     const handleToggleFavorite = async(quizId) => {
         const session_id = getCookieValue("session_id");
 
+        const isCurrentlyFavorited = favorites[quizId] === true;
+
         if (!session_id) {
             console.error("Session ID is missing");
             return;
         }
 
-        // Optimistically update the UI
-        setFavorites(prevFavorites => {
-            const newFavorites = { ...prevFavorites };
-            newFavorites[quizId] = !newFavorites[quizId];
-            return newFavorites;
-        });
+        // Optimistic UI update
+        setFavorites(prev => ({
+            ...prev,
+            [quizId]: !isCurrentlyFavorited
+        }));
 
         try {
-            // Call API to add favorite (the API handles both adding and removing)
             const response = await axios.post("/api/add_favorite", {
-                session_id: session_id,
+                session_id,
                 qz_id: quizId
             }, {
                 headers: {
@@ -146,38 +144,24 @@ useEffect(() => {
 
             if (response.status === 200) {
                 console.log("Successfully updated favorite status");
-            } else if (response.status === 400) {
-                if (response.data.success === true) {
-                    // This means it was successfully removed (based on your API implementation)
-                    console.log("Successfully removed from favorites");
-                } else {
-                    // This is for the case where there are already 5 favorites
-                    console.error(response.data.message);
-                    // Show a notification to the user about the 5 favorites limit
-                    alert(response.data.message);
-
-                    // Revert the optimistic update
-                    setFavorites(prevFavorites => {
-                        const newFavorites = { ...prevFavorites };
-                        newFavorites[quizId] = !newFavorites[quizId];
-                        return newFavorites;
-                    });
-                }
             }
         } catch (error) {
-            console.error("Error updating favorite:", error);
-
-            // If the request failed entirely, revert the optimistic update
-            setFavorites(prevFavorites => {
-                const newFavorites = { ...prevFavorites };
-                newFavorites[quizId] = !newFavorites[quizId];
-                return newFavorites;
-            });
-
-            // Check if it's the 5 favorites limit error
-            if (error.response && error.response.data && error.response.data.message) {
-                //alert(error.response.data.message);
+            // Special case: 400 but still considered successful removal
+            if (error.response?.status === 400) {
+                if (error.response?.data?.success === true) {
+                    console.log("Successfully removed from favorites (400 with success: true)");
+                    return;
+                } else {
+                    console.error("400 error message:", error.response.data.message);
+                    alert(error.response.data.message);
+                }
             }
+
+            // Revert optimistic update
+            setFavorites(prev => ({
+                ...prev,
+                [quizId]: isCurrentlyFavorited
+            }));
         }
     };
 
@@ -198,35 +182,35 @@ useEffect(() => {
                         <h3>Question {index + 1}: {question.text}</h3>
                     </div>
                     <ul className="answer-list">
-                      {question.answers.map((answer, i) => {
-                        const icons = [triangleIcon, squareIcon, pentagonIcon, circleIcon];
-                        const iconSrc = icons[i] || icons[0];
+                        {question.answers.map((answer, i) => {
+                            const icons = [triangleIcon, squareIcon, pentagonIcon, circleIcon];
+                            const iconSrc = icons[i] || icons[0];
 
-                        return (
-                          <li key={i} className="answer-item">
-                            <img src={iconSrc} alt={`Option ${i + 1}`} className="answer-icon" />
-                            {answer.answer_text}
-                          </li>
-                        );
-                      })}
+                            return (
+                                <li key={i} className="answer-item">
+                                    <img src={iconSrc} alt={`Option ${i + 1}`} className="answer-icon" />
+                                    {answer.answer_text}
+                                </li>
+                            );
+                        })}
                     </ul>
                     <p className="correct-answer">
-                      Correct Answer:
-                      {(() => {
-                        const correctAnswerIndex = question.answers.findIndex(answer =>
-                          answer.answer_text === question.correctAnswer
-                        );
+                        Correct Answer:
+                        {(() => {
+                            const correctAnswerIndex = question.answers.findIndex(answer =>
+                                answer.answer_text === question.correctAnswer
+                            );
 
-                        const icons = [triangleIcon, squareIcon, pentagonIcon, circleIcon];
-                        const correctIcon = icons[correctAnswerIndex] || icons[0];
+                            const icons = [triangleIcon, squareIcon, pentagonIcon, circleIcon];
+                            const correctIcon = icons[correctAnswerIndex] || icons[0];
 
-                        return (
-                          <>
-                            {' '}{question.correctAnswer}
-                            <img src={correctIcon} alt="Correct answer icon" className="answer-icon" />
-                          </>
-                        );
-                      })()}
+                            return (
+                                <>
+                                    {' '}{question.correctAnswer}
+                                    <img src={correctIcon} alt="Correct answer icon" className="answer-icon" />
+                                </>
+                            );
+                        })()}
                     </p>
                 </div>
 

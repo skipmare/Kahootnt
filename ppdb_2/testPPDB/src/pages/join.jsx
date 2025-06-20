@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {useNavigate, Link, useParams} from 'react-router-dom';
 import Header from './Header.jsx';
+import "./bg2.css"
 import axios from "axios";
 import TriangleIcon from '../assets/triangle.svg?react';
 import SquareIcon from '../assets/square.svg?react';
@@ -233,7 +234,7 @@ export default function Join() {
         };
       }, []);
     return (
-        <div>
+        <div className="bg2-container">
         <Header show={noQuiz}/>
         {notStarted && (
             <div>
