@@ -129,6 +129,29 @@
   justify-content: space-between;
   align-items: center;
   transition: background-color 0.2s ease;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.settings-value {
+  word-break: break-all;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  text-align: right;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .settings-value {
+    max-width: 60%;
+    font-size: 0.85em;
+  }
+
+  .settings-item {
+    align-items: flex-start;
+  }
 }
 
 .settings-item:hover {
