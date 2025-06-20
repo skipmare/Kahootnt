@@ -1425,6 +1425,8 @@ def delete_user():
         Question.query.filter_by(u_id=user_id).delete()
         Statistics.query.filter_by(u_id=user_id).delete()
         User_Settings.query.filter_by(u_set_id=user_id).delete()
+        Favorites.query.filter_by(u_id=user_id).delete()
+
 
         # Step 4: Delete quizzes after collaborators are removed
         Quiz.query.filter_by(u_id=user_id).delete()
