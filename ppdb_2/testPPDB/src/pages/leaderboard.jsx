@@ -128,18 +128,27 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
         {!lb && (
             <div className="chart-container" style={{padding: 0}}>
               <h2 className="chart-title">📊 Answer Stats</h2>
+              <div style={{
+                  display: 'flex',
+                  justifyContent: 'center'
+                  }}>
               <Chart
                 chartType="ColumnChart"
-                width="100%"
+                width={window.innerWidth/2}
                 height="450px"
                 data={answerStats}
                 options={chartOptions}
               />
+              </div>
+              <div style={{
+                  display: 'flex',
+                  justifyContent: 'center'
+                  }}>
               <div style={{
                   display: 'flex',
                   justifyContent: 'space-evenly',
                   alignItems: 'center',
-                  width: '71.8%',
+                  width: window.innerWidth*0.8/2,
                   marginTop: '-70px',
                   padding: '0 14%'
                  }}>
@@ -153,7 +162,7 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
                   </div>
                 ))}
               </div>
-              <h2 className={"correct-answer-title"} style={{marginTop: 0}}>Correct Answer: {correctAnswer}</h2>
+              </div>
             </div>
         )}
       </div>

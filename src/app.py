@@ -509,7 +509,7 @@ def create_quiz():
                     case 0:
                         skip = True
                     case 1:
-                        skip = db.session.query(
+                        skip = not db.session.query(
                             exists().where(
                                 db.or_(
                                     db.and_(Friend.user_id == user.user_id, Friend.friend_id == collab_id),
@@ -1038,8 +1038,7 @@ def pre_log_in():
 
         user_settings = User_Settings.query.filter_by(u_set_id=thisuser.user_id).first()
         if user_settings and user_settings.twofa:
-            now = datetime.datetime.now()
-            Verification.query.filter(Verification.exp_date < now).delete(synchronize_session=False)
+            expire()
 
             if code:
                 verification = Verification.query.filter_by(type="log_in", code=code).first()
@@ -1109,9 +1108,7 @@ def do_verification():
             return jsonify({"message": "missing code."}), 400  # Return error if no JSON is provided
 
 
-        time = datetime.datetime.now()
-        Verification.query.filter(Verification.exp_date < time).delete(synchronize_session=False)
-
+        expire()
         verification = Verification.query.filter_by(code=code).first()
         if not verification:
             return jsonify({"message": "Incorrect verification code"}), 401  # Return error response
@@ -1126,7 +1123,6 @@ def do_verification():
                     time = datetime.datetime.now()
                     identifier = verification.info.get("identifier")
                     thisuser = db.session.query(User).filter_by(username=identifier).first()
-                    Verification.query.filter(Verification.exp_date < time).delete(synchronize_session=False)
                     session_id = verification.info.get("session_id")
                     thisuser.session_id = session_id
                     db.session.commit()  # Commit the transaction
@@ -1201,6 +1197,12 @@ def do_verification():
         print(f"Error verifying: {e}")
         db.session.rollback()  # Rollback transaction in case of error
         return jsonify({"message": "Failed to verify."}), 500  # Return error response
+
+def expire():
+    stmt = db.delete(Verification).where(Verification.exp_date < datetime.datetime.now()).execution_options(
+        synchronize_session=False)
+    db.session.execute(stmt)
+    db.session.commit()
 
 
 # Route to log in
@@ -1370,7 +1372,7 @@ def get_invites():
         invites={
             "invites": []
         }
-
+        expire()
         for invite in Verification.query.filter_by(type="collab").all():
             print(invite.code)
             print(invite.info.get("recipid"))
@@ -1378,6 +1380,8 @@ def get_invites():
             if invite.info.get("recipid")==user.user_id:
                 print("yay")
                 quiz=Quiz.query.filter_by(qz_id=invite.info.get("quiz_id")).first()
+                if not quiz:
+                    continue
                 invites["invites"].append({
                     "quiz_name": quiz.q_name,
                     "quiz_owner": quiz.user.username,
@@ -2050,34 +2054,9 @@ def get_status():
                     "score": score,
                 }
             case "midlb":
-                question = instance.instance_data_json["questions"][instance.curr_q_id]
-                correct = 0
-                for i in range(len(question["answers"])):
-                    answer = question["answers"][i]
-                    if answer == question["correctAnswer"]:
-                        correct = i
-                        break
-                result=""
-                score=0
-                if isHost=='false':
-                    for player in instance.lbdata["users"]:
-                        if user.username==player["name"]:
-                            if player["answer"]==-1:
-                                result="no answer"
-                            elif question["answers"][player["answer"]]==question["correctAnswer"]:
-                                result="correct"
-                                score=player["newpoints"]
-                            else:
-                                result="incorrect"
-                            break
                 returnvalue = {
-                    "correct": question["correctAnswer"],
-                    "lb": instance.lbdata['users'],
                     "advance": False,
                     "status": instance.status,
-                    "correctID": correct,
-                    "result": result,
-                    "score": score
                 }
             case "endlb": #==podium
                 returnvalue = {
@@ -2392,8 +2371,7 @@ def add_collaborators():
                 return jsonify({"message": "You do not have permission to add collaborators to this quiz!"}), 401
 
         added = []
-        time = datetime.datetime.now()
-        Verification.query.filter(Verification.exp_date < time).delete(synchronize_session=False)
+        expire()
         db.session.commit()
         for uid in user_ids:
             user = User.query.filter_by(user_id=uid).first()
@@ -2418,7 +2396,7 @@ def add_collaborators():
                 case 0:
                     skip=True
                 case 1:
-                    skip = db.session.query(
+                    skip = not db.session.query(
                         exists().where(
                             db.or_(
                                 db.and_(Friend.user_id == sender.user_id, Friend.friend_id == uid),

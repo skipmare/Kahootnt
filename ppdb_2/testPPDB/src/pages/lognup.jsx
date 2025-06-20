@@ -238,6 +238,7 @@ const [verifiedPair, setVerifiedPair] = useState(false);
             navigate(`/${thelink}`);
         } else if (result === "twofa") {
             setVerif(true)
+            setError("")
         } else {
             setError(result);
         }
@@ -544,6 +545,7 @@ export function Signup() {
 
             if (response.status === 200) {
                 setVerif(true)
+                setError("")
             } else {
                 console.error(response.data.message);
             }

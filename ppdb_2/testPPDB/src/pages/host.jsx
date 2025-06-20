@@ -11,6 +11,10 @@ import TriangleIcon from '../assets/triangle.svg?react';
 import SquareIcon from '../assets/square.svg?react';
 import CircleIcon from '../assets/circle.svg?react';
 import PentagonIcon from '../assets/pentagon.svg?react';
+import TriangleClick from '../assets/triangle-clicked.svg?react';
+import SquareClick from '../assets/square-clicked.svg?react';
+import CircleClick from '../assets/circle-clicked.svg?react';
+import PentagonClick from '../assets/pentagon-clicked.svg?react';
 
 export default function Host() {
   const { code } = useParams();
@@ -31,6 +35,7 @@ export default function Host() {
   const [answer4, setAnswer4] = useState("answer 4");
   const [currentQText, setCurrentQText] = useState("question");
   const [correct, setCorrect] = useState("correct answer");
+  const [correctID, setCorrectID] = useState(0);
   const [length, setLength] = useState(1);
   const [midLb, setMidLb] = useState([]);
   const [endLb, setEndLb] = useState([]);
@@ -53,6 +58,35 @@ export default function Host() {
       .find((row) => row.startsWith(`${cookieName}=`))
       ?.split("=")[1];
   };
+  const getIcon = (answer) => {
+  if (correctID === answer) {
+    switch (answer) {
+      case 0:
+        return TriangleClick;
+      case 1:
+        return SquareClick;
+      case 2:
+        return PentagonClick;
+      case 3:
+        return CircleClick;
+      default:
+        return null;
+    }
+  } else {
+    switch (answer) {
+      case 0:
+        return TriangleIcon;
+      case 1:
+        return SquareIcon;
+      case 2:
+        return PentagonIcon;
+      case 3:
+        return CircleIcon;
+      default:
+        return null;
+    }
+  }
+  }
   const handleCancel = ()=>{
       setShowSettingsMenu(false)
       }
@@ -157,6 +191,7 @@ export default function Host() {
           setData(true)
           setLb(false)
             setCorrect(response.data.correct)
+            setCorrectID(response.data.correctID)
             setMidLb(response.data.lb)
         } else if (status==="midlb") {
             setNoQuiz(false)
@@ -247,7 +282,7 @@ export default function Host() {
         const interval = setInterval(() => {
             if (noQuiz){
                 console.log("quiz not found");
-            }else if (podium||showSettingsMenu){
+            }else if (podium||showSettingsMenu||data){
                 console.log("no refresh right now");
             }else {
                 statusFunc();
@@ -255,7 +290,7 @@ export default function Host() {
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [noQuiz, podium, showSettingsMenu]);
+    }, [noQuiz, podium, data, showSettingsMenu]);
 const Spacer = ({ height = '50px' }) => (
   <div
     style={{
@@ -539,10 +574,90 @@ const Spacer = ({ height = '50px' }) => (
         {data && (
             <div>
                 <div className="leaderboard-section">
-                <h1>{currentQText}</h1>
-                <Leaderboard players={midLb || []} correctAnswer={correct} lb={false}/>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'center',
+                    marginBottom: 0,
+                    marginLeft: 0,
+                    padding: 0
+                    }}>
+                <h1 style={{paddingRight: 20}}>{currentQText}</h1>
+                <button onClick={()=>{statusFunc(true)}}>{nextText}</button>
                 </div>
-            <button onClick={()=>{statusFunc(true)}}>{nextText}</button>
+                <Leaderboard players={midLb || []} correctAnswer={correct} lb={false}/>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'center',
+                    marginBottom: 10,
+                    marginLeft: 0,
+                    padding: 0
+                }}>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/6,
+                        backgroundColor: 'red',
+                        marginRight: 20,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        fontSize: '2rem',
+                        display: 'flex',
+                        alignItems: 'center'
+                        }}>
+                            <img src={getIcon(0)} style={{ width: '50%', height: '50%' }} />{answer1}
+                        </button>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/6,
+                        backgroundColor: 'blue',
+                        marginLeft: 20,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        fontSize: '2rem',
+                        display: 'flex',
+                        alignItems: 'center'
+                        }}>
+                            <img src={getIcon(1)} style={{ width: '50%', height: '50%' }} />{answer2}
+                        </button>
+                </div>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'center',
+                    marginTop: 20,
+                    marginLeft: 0,
+                    padding: 0
+                }}>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/6,
+                        backgroundColor: 'green',
+                        marginRight: 20,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        fontSize: '2rem',
+                        display: 'flex',
+                        alignItems: 'center'
+                        }}>
+                            <img src={getIcon(2)} style={{ width: '50%', height: '50%' }} />{answer3}
+                        </button>
+                    <button style={{
+                        width: window.innerWidth/2,
+                        height: window.innerHeight/6,
+                        backgroundColor: 'goldenRod',
+                        marginLeft: 20,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        fontSize: '2rem',
+                        display: 'flex',
+                        alignItems: 'center'
+                        }}>
+                            <img src={getIcon(3)} style={{ width: '50%', height: '50%' }} />
+                            {answer4}
+                        </button>
+                </div>
+                </div>
             </div>
         )}
         {lb && (
