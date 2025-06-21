@@ -9,6 +9,7 @@ import FavoritesPanel from './FavoritesPanel';
 function Home() {
     const [showJoinMenu, setShowJoinMenu] = React.useState(false);
     const [joincode, setJoincode] = React.useState("");
+    const [isMobile, setIsMobile] = React.useState(false);
     const navigate = useNavigate();
 
     // Get session ID once and use for both sidebars
@@ -17,6 +18,18 @@ function Home() {
             .split("; ")
             .find((c) => c.startsWith("session_id="))
             ?.split("=")[1];
+    }, []);
+
+    React.useEffect(() => {
+        const checkIsMobile = () => {
+            setIsMobile(window.innerWidth <= 768); // You can adjust this breakpoint
+        };
+
+        checkIsMobile();
+
+        window.addEventListener('resize', checkIsMobile);
+
+        return () => window.removeEventListener('resize', checkIsMobile);
     }, []);
 
     const handleJoin = () => {
@@ -39,7 +52,7 @@ function Home() {
 
 
             <div className={styles.mainContent}>
-              <Header show={true} hideSpacer={true} />
+              <Header show={true} hideSpacer={isMobile} />
                 <h1>Welcome to Kahootn't!</h1>
                 <div className={styles["button-container"]}>
                     <Link to="/my-quizzes">
