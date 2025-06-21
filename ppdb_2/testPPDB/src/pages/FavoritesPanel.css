@@ -1,7 +1,7 @@
 .favorites-panel {
     position: fixed;
     left: 0;
-    top: 170px;
+    top: 16vh;
     bottom: 0;
     width: 400px;
     background: rgba(255, 255, 255, 0.12);
