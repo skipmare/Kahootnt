@@ -97,8 +97,8 @@
   overflow-y: auto;
   padding-right: 10px; /* Add padding to the right */
   margin-bottom: 0rem;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  /*scrollbar-width: none;
+  -ms-overflow-style: none;*/
 }
 
 .question-block {

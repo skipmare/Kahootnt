@@ -356,8 +356,8 @@
     gap: 1rem;
     height: 40vh;
     overflow-y: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    /*scrollbar-width: none;
+    -ms-overflow-style: none;*/
 }
 
 /* Shared between quiz editor and collaborators */

@@ -338,8 +338,8 @@ def validate_username(username : string):
     length = len(username)
     if length < 4:
         return "Username must be at least 4 characters long!"
-    if length > 15:
-        return "Username must be less than 15 characters long!"
+    if length > 10:
+        return "Username must be less than 10 characters long!"
     if username.startswith("DeletedUser"):
         return "You cannot name yourself 'DeletedUser'. Please try another name."
     return None
