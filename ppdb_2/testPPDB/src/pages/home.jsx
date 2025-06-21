@@ -39,7 +39,7 @@ function Home() {
 
 
             <div className={styles.mainContent}>
-                <Header />
+              <Header show={true} hideSpacer={true} />
                 <h1>Welcome to Kahootn't!</h1>
                 <div className={styles["button-container"]}>
                     <Link to="/my-quizzes">
