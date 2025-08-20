@@ -1,4 +1,4 @@
-readme_content = """# Kahootnt 🎮
+# Kahootn't 🎮
 *A Kahoot-style quiz website where users can create, host, and play quizzes in real time.*  
 
 ## 📖 Overview  
