@@ -1,34 +1,32 @@
+# nginx site config (redacted for public sharing)
+
 server {
-    server_name 35.240.2.78 team9.ua-ppdb.me;
+    server_name <PUBLIC_IP> <DOMAIN>;
 
     location / {
-        root /home/app/PPDB_G9/ppdb_2/testPPDB/dist;
+        root <APP_ROOT_DIST>;               # e.g., /var/www/myapp/dist
         try_files $uri /index.html;
     }
+
     location /api/ {
         include proxy_params;
-        proxy_pass http://unix:/home/app/PPDB_G9/src/webapp.sock;
+        proxy_pass http://unix:<WEBAPP_SOCKET_PATH>;  # e.g., /run/myapp/webapp.sock;
     }
 
     listen 443 ssl; # managed by Certbot
-    ssl_certificate /etc/letsencrypt/live/team9.ua-ppdb.me/fullchain.pem; # managed by Certbot
-    ssl_certificate_key /etc/letsencrypt/live/team9.ua-ppdb.me/privkey.pem; # managed by Certbot
-    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
-    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
-
+    ssl_certificate <LE_FULLCHAIN_PATH>;        # e.g., /etc/letsencrypt/live/<DOMAIN>/fullchain.pem
+    ssl_certificate_key <LE_PRIVKEY_PATH>;      # e.g., /etc/letsencrypt/live/<DOMAIN>/privkey.pem
+    include /etc/letsencrypt/options-ssl-nginx.conf;   # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;     # managed by Certbot
 }
 
 server {
-    if ($host = team9.ua-ppdb.me) {
+    if ($host = <DOMAIN>) {
         return 301 https://$host$request_uri;
-    } # managed by Certbot
-    if ($host = 35.240.2.78) {
+    }
+    if ($host = <PUBLIC_IP>) {
         return 301 https://$host$request_uri;
     }
 
     listen 80;
-    server_name 35.240.2.78 team9.ua-ppdb.me;
-    return 404; # managed by Certbot
-
-
-}
+    server
