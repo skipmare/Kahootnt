@@ -1,6 +1,6 @@
 import Header from './Header.jsx'
 import { Link, useNavigate, useLocation, useParams } from 'react-router-dom';
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import axios from "axios";  // Import axios
 import './lognup.css';
 import AnimatedBackground from '../AnimatedBackground'; // Import AnimatedBackground component (adjust path if needed)
@@ -190,7 +190,7 @@ async function makeSession({identifier, password, code}) {
     }
 }
 
-function getLink() {
+function useLink() {
     const location = useLocation();
     const currentPath = location.pathname;
     const thing = currentPath.slice(currentPath.search("/") + 1)
@@ -206,7 +206,7 @@ function getLink() {
 
 export function Login() {
     const navigate = useNavigate();
-    const thelink = getLink();
+    const thelink = useLink();
     const [nameormail, setNameormail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
@@ -257,32 +257,6 @@ const [verifiedPair, setVerifiedPair] = useState(false);
     setReset(false);
 };
 
-    const handleReset = async() => {
-        setResetWait(true)
-        const userData = {identifier: nameormail};
-        try {
-        const response = await axios.post("/api/reset_password", userData, {
-            headers: {
-                "Content-Type": "application/json",
-            },
-        });
-
-        if (response.status === 200) {
-            setReset(true)
-        } else {
-            setResetError(response.data.message);
-        }
-    } catch (error) {
-        if (error.response) {
-            setResetError(error.response.data.message || error.response.statusText);
-        } else if (error.request) {
-            setResetError("No response received from server");
-        } else {
-            setResetError(error.message);
-        }
-    }
-    setResetWait(false)
-    }
     const sigurl = `/signup/${thelink}`;
 
     return (
@@ -459,7 +433,7 @@ export function Signup() {
     const [code, setCode] = React.useState("");
     const [wait, setWait] = React.useState(false)
 
-    const thelink = getLink();
+    const thelink = useLink();
     const url = `/${thelink}`;
 
     // Refs for focusing
@@ -667,7 +641,7 @@ export function Confirm() {
       .find((row) => row.startsWith(`${cookieName}=`))
       ?.split("=")[1];
   };
-    const verify =async() => {
+    const verify = useCallback(async() => {
       try {
             let userData = {code};
             const session_id = getCookieValue("session_id");
@@ -700,10 +674,10 @@ export function Confirm() {
                 setError(error.message);
             }
         }
-      }
+      }, [code]);
     useEffect(() => {
         verify()
-    }, []);
+    }, [verify]);
     return (
         <div>
             <Header show={false}/>

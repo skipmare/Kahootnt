@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { QRCode } from 'react-qrcode';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import axios from "axios";
@@ -16,9 +16,14 @@ import SquareClick from '../assets/square-clicked.svg?react';
 import CircleClick from '../assets/circle-clicked.svg?react';
 import PentagonClick from '../assets/pentagon-clicked.svg?react';
 
+const getCookieValue = (cookieName) => document.cookie
+  .split('; ')
+  .find((row) => row.startsWith(`${cookieName}=`))
+  ?.split('=')[1];
+
 export default function Host() {
   const { code } = useParams();
-  const url = `http://team9.ua-ppdb.me/join/${code}`;
+  const url = `${window.location.origin}/join/${code}`;
   const [isQrCodeClicked, setIsQrCodeClicked] = useState(false);
   const [username, setUsername] = useState("User");
   const [id, setId] = useState(1);
@@ -43,21 +48,13 @@ export default function Host() {
   const [nextText, setNextText] = useState("leaderboard");
       const [players, setPlayers] = useState(["1", "9", "10"]);
       const [noQuiz, setNoQuiz] = useState(false);
-      const [showLb, setShowLb] = useState(true);
       const [maxPlayers, setMaxPlayers] = useState(0);
       const [qtime, setQTime] = useState(0);
       const [pqtime, setPQTime] = useState(0);
   const navigate = useNavigate();
       const [pAmt, setPAmt] = useState(0);
       const [aAmt, setAAmt] = useState(0);
-      let initialPop = true;
 
-  const getCookieValue = (cookieName) => {
-    return document.cookie
-      .split("; ")
-      .find((row) => row.startsWith(`${cookieName}=`))
-      ?.split("=")[1];
-  };
   const getIcon = (answer) => {
   if (correctID === answer) {
     switch (answer) {
@@ -111,7 +108,7 @@ export default function Host() {
           console.error("Error updating settings:", error);
       }
     }
-    const statusFunc = async(advance)=>{
+    const statusFunc = useCallback(async(advance = false)=>{
         const session_id = getCookieValue("session_id");
         if (!session_id) return;
         try {
@@ -163,7 +160,6 @@ export default function Host() {
             console.log(response.data)
             if (response.data.id===response.data.length){
                 setNextText("podium")
-                setShowLb(false)
             }
             setCurrentQText(response.data.question)
             setTimeLeft(Math.round(response.data.timeleft))
@@ -221,7 +217,7 @@ export default function Host() {
           setData(false)
           setLb(false)
       }
-        }
+    }, [code]);
     useEffect(() => {
         const handleBeforeUnload = () => {
 
@@ -229,7 +225,7 @@ export default function Host() {
             const session_id = getCookieValue("session_id");
               if (!session_id) return;
               try {
-                  const response = await axios.delete(`/api/remove_instance?session_id=${session_id}&instance_id=${code}`);
+                  await axios.delete(`/api/remove_instance?session_id=${session_id}&instance_id=${code}`);
               } catch (error){
                   console.error("Error removing instance:", error);
               }
@@ -248,17 +244,17 @@ export default function Host() {
           window.removeEventListener('beforeunload', handleBeforeUnload);
           window.removeEventListener('popstate', handleBeforeUnload);
         };
-      }, []);
+      }, [code]);
     const removePlayer=async(player)=>{
         const session_id = getCookieValue("session_id");
         if (!session_id) return;
         try {
-            const response = await axios.delete(`/api/remove_player?session_id=${session_id}&instance_id=${code}&username=${player}`);
+            await axios.delete(`/api/remove_player?session_id=${session_id}&instance_id=${code}&username=${player}`);
         } catch (error){
             alert(error);
         }
     }
-    const fetchUsername = async () => {
+    const fetchUsername = useCallback(async () => {
       const session_id = getCookieValue("session_id");
       if (!session_id) return;
 
@@ -270,7 +266,7 @@ export default function Host() {
       } catch (error) {
         console.error("Error fetching status:", error);
       }
-    };
+    }, []);
 
     const handleQrCodeClick = () => {
         setIsQrCodeClicked(!isQrCodeClicked);
@@ -290,7 +286,7 @@ export default function Host() {
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [noQuiz, podium, data, showSettingsMenu]);
+    }, [noQuiz, podium, data, showSettingsMenu, fetchUsername, statusFunc]);
 const Spacer = ({ height = '50px' }) => (
   <div
     style={{

@@ -4,14 +4,13 @@ from datetime import timedelta  # optional, if you use it
 from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from sqlalchemy import or_, and_
+from sqlalchemy import and_, exists, func, or_, text
 from config import config_data as config
 import psycopg
-from sqlalchemy import text, exists, and_, func
 from flask_mail import Mail, Message
 import random
+import secrets
 import string
-from werkzeug.security import generate_password_hash
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 import re
@@ -36,7 +35,9 @@ db_password = config['db_password']
 db_host = config['db_host']
 db_port = config['db_port']
 db_name = config['db_name']
-app.config['SQLALCHEMY_DATABASE_URI'] = f'postgresql://{db_username}:{db_password}@{db_host}:{db_port}/{db_name}'
+app.config['SQLALCHEMY_DATABASE_URI'] = config['DATABASE_URL'] or (
+    f'postgresql://{db_username}:{db_password}@{db_host}:{db_port}/{db_name}'
+)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False  # Disable modification tracking to save resources
 
 # Configure mail
@@ -47,7 +48,12 @@ app.config['MAIL_PASSWORD'] = config['MAIL_PASSWORD']
 app.config['MAIL_USE_TLS'] = config['MAIL_USE_TLS']
 app.config['MAIL_USE_SSL'] = config['MAIL_USE_SSL']
 app.config['MAIL_DEFAULT_SENDER'] = config['MAIL_DEFAULT_SENDER']
+app.config['MAIL_SUPPRESS_SEND'] = config['MAIL_SUPPRESS_SEND']
 mail = Mail(app)
+
+
+def confirmation_url(code):
+    return f"{config['PUBLIC_BASE_URL']}/confirm/{code}"
 
 # Initialize the SQLAlchemy object to interact with the database
 db = SQLAlchemy(app)
@@ -334,7 +340,7 @@ def get_next_user_id():
     result = db.session.execute(text("SELECT COALESCE(MAX(user_id), 0) FROM users"))
     return result.scalar() + 1
 
-def validate_username(username : string):
+def validate_username(username: str):
     length = len(username)
     if length < 4:
         return "Username must be at least 4 characters long!"
@@ -344,7 +350,7 @@ def validate_username(username : string):
         return "You cannot name yourself 'DeletedUser'. Please try another name."
     return None
 
-def validate_email(email : string):
+def validate_email(email: str):
     if "@" not in email:
         return "Email must contain an @ symbol"
     if "." not in email:
@@ -352,7 +358,7 @@ def validate_email(email : string):
     return None
 
 
-def validate_password(password: string):
+def validate_password(password: str):
     length = len(password)
     if len(password) < 8:
         return "Password must be at least 8 characters long!"
@@ -541,13 +547,13 @@ def create_quiz():
                 db.session.commit()
                 msg = Message(
                     subject="Collaboration invite",
-                    recipients=[user.email],
+                    recipients=[collab_user.email],
                 )
                 msg.html = (
                     "<div style='font-family: Arial, sans-serif; color: #333;'>"
                     f"<h1 style='color: #4A90E2;'>Hi {collab_user.username}!</h1>"
                     f"<p>{user.username} has invited you to collaborate on their quiz \"{quiz_name}\"</p>"
-                    f"<p>To accept, <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
+                    f"<p>To accept, <a href='{confirmation_url(code)}' style='color: #4A90E2;'>follow this link</a></p>"
                     f"<p>This link expires in 24 hours</p>"
                     "<p>— The Kahootn't Team</p>"
                     "</div>"
@@ -910,7 +916,7 @@ def pre_create_user():
             f"<p>Here's your verification code:</p>"
             f"<div style='background-color: #f0f0f0; padding: 1em; border: 1px dashed #4A90E2;'>"
             f"<strong>{code}</strong></div>"
-            f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
+            f"<p>Enter it on the site or <a href='{confirmation_url(code)}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
             f"<p>— The Kahootn't Team</p></div>"
         )
         try:
@@ -1074,7 +1080,7 @@ def pre_log_in():
                 f"<p>Here's your verification code:</p>"
                 f"<div style='background-color: #f0f0f0; padding: 1em; border: 1px dashed #4A90E2;'>"
                 f"<strong>{code}</strong></div>"
-                f"<p>Enter it on the site or <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
+                f"<p>Enter it on the site or <a href='{confirmation_url(code)}' style='color: #4A90E2;'>click here to confirm</a>.</p>"
                 f"<p>— The Kahootn't Team</p></div>"
             )
 
@@ -1502,7 +1508,7 @@ def update_user():
                 "<div style='font-family: Arial, sans-serif; color: #333;'>"
                 f"<h1 style='color: #4A90E2;'>Hi {user.username}!</h1>"
                 f"<p>Please confirm your email</p>"
-                f"<p>Click on <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>this link</a></p>"
+                f"<p>Click on <a href='{confirmation_url(code)}' style='color: #4A90E2;'>this link</a></p>"
                 f"<p>This link expires in 15 minutes</p>"
                 "<p>— The Kahootn't Team</p>"
                 "</div>"
@@ -1550,13 +1556,14 @@ def check_username():
         # Username does not exist
         return jsonify({"exists": False}), 200
 
-@app.route('/api/check_current_password', methods=['GET'])
+@app.route('/api/check_current_password', methods=['POST'])
 def check_current_password():
     try:
-        session_id = request.args.get('session_id')
-        password = request.args.get('password')
-        if not session_id:
-            return jsonify({"message": "Session ID is missing"}), 400
+        payload = request.get_json(silent=True) or {}
+        session_id = payload.get('session_id')
+        password = payload.get('password')
+        if not session_id or not password:
+            return jsonify({"message": "Session ID and password are required"}), 400
 
         user = User.query.filter_by(session_id=session_id).first()
 
@@ -2252,12 +2259,12 @@ def keep_quizzes_delete():
 
         # 2. Generate random email and password
         random_email = f"{''.join(random.choices(string.ascii_letters + string.digits, k=12))}@deleted.com"
-        random_password = ''.join(random.choices(string.ascii_letters + string.digits + "!@#$%^&*", k=16))
+        random_password = secrets.token_urlsafe(24)
 
         # 3. Anonymize user
         user.username = generate_unique_username()
         user.email = random_email
-        user.password = random_password
+        user.password = generate_password_hash(random_password, method='pbkdf2:sha256', salt_length=16)
         user.session_id = None  # Invalidate session
 
         # 4. Delete associated (but not quiz-related) data
@@ -2436,7 +2443,7 @@ def add_collaborators():
                 "<div style='font-family: Arial, sans-serif; color: #333;'>"
                 f"<h1 style='color: #4A90E2;'>Hi {user.username}!</h1>"
                 f"<p>{sender.username} has invited you to collaborate on their quiz \"{quiz.q_name}\"</p>"
-                f"<p>To accept, <a href='http://team9.ua-ppdb.me/confirm/{code}' style='color: #4A90E2;'>follow this link</a></p>"
+                f"<p>To accept, <a href='{confirmation_url(code)}' style='color: #4A90E2;'>follow this link</a></p>"
                 f"<p>This link expires in 24 hours</p>"
                 "<p>— The Kahootn't Team</p>"
                 "</div>"

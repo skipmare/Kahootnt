@@ -1,15 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import kalogo from './../assets/favicon.ico'
 import profile from './../assets/person-symbolic.svg'
 import logoutIcon from './../assets/logout.svg'
 import axios from "axios";  // Import axios
 import {Link, useNavigate, useLocation} from 'react-router-dom';
 import './../Header.css';
-// At the top of the file
-let cachedName = '';
 const getCachedName = () => localStorage.getItem('cachedName');
 const setCachedName = (val) => localStorage.setItem('cachedName', val);
 const clearCachedName = () => localStorage.removeItem('cachedName');
+const getCookieValue = (cookieName) => document.cookie
+  .split('; ')
+  .find((row) => row.startsWith(`${cookieName}=`))
+  ?.split('=')[1];
 
 const Spacer = ({ height = '20px' }) => (
   <div
@@ -32,12 +34,7 @@ const [name, setName] = useState(getCachedName() || '');
 
   const navigate = useNavigate();
   const location = useLocation();
-  const getCookieValue = (cookieName) => {
-    return document.cookie.split('; ')
-      .find(row => row.startsWith(`${cookieName}=`))
-      ?.split('=')[1];
-  };
-    const checkLoggedIn = async () => {
+    const checkLoggedIn = useCallback(async () => {
   const session_id = getCookieValue('session_id');
   if (!session_id) return false;
 
@@ -65,7 +62,7 @@ const [name, setName] = useState(getCachedName() || '');
     clearCachedName(); // Invalidate cache if error
     return false;
   }
-};
+}, []);
     const handleCancel = () => {
         setShowLogoutMenu(false);
     };
@@ -84,24 +81,21 @@ const [name, setName] = useState(getCachedName() || '');
         thelink = thing.slice(thing.search("/")+1)
     }
     console.log(thelink)
-    const pathParts = currentPath.split('/');
     const firstPart = currentPath.split('/')[1];
     const secondPart = thelink;
     const noredir = firstPart === 'login' || firstPart === 'signup'|| firstPart === 'confirm';
     const loggedin=await checkLoggedIn();
-    if (firstPart === 'confirm') {
-
-    } else if (!noredir && !loggedin) {
+    if (firstPart !== 'confirm' && !noredir && !loggedin) {
       const redirectTo = `/login${currentPath}`;
       navigate(redirectTo, { replace: true });
     }
-    else if (noredir && loggedin){
+    else if (firstPart !== 'confirm' && noredir && loggedin){
       const redirectTo = `/${secondPart}`;
       navigate(redirectTo, { replace: true });
     }
 }
     wrapit();
-  }, [location]);
+  }, [checkLoggedIn, location, navigate]);
 
     if(!show){
         return (<p> </p>);

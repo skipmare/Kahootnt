@@ -25,7 +25,7 @@ const linkie=`${thelink}`
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [navigate, thelink]);
+  }, [navigate, linkie]);
 
   return (
     <div>

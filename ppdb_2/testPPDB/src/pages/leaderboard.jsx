@@ -1,35 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Chart } from "react-google-charts";
-import Header from "./Header";
 import "./leaderboard.css";
 import TriangleIcon from '../assets/triangle.svg?react';
 import SquareIcon from '../assets/square.svg?react';
 import CircleIcon from '../assets/circle.svg?react';
 import PentagonIcon from '../assets/pentagon.svg?react';
-
-const players = [
-  { name: "Alice", score: 95 },
-  { name: "Bob", score: 90 },
-  { name: "Charlie", score: 85 },
-  { name: "Dave", score: 80 },
-  { name: "Eve", score: 75 },
-  { name: "Frank", score: 70 },
-  { name: "Grace", score: 65 },
-  { name: "Heidi", score: 60 },
-  { name: "Ivan", score: 55 },
-  { name: "Judy", score: 50 },
-  { name: "Mallory", score: 45 },
-  { name: "Niaj", score: 40 },
-  { name: "Olivia", score: 35 },
-  { name: "Peggy", score: 30 },
-  { name: "Rupert", score: 25 },
-    { name: "Sybil", score: 20 },
-    { name: "Trent", score: 15 },
-    { name: "Victor", score: 10 },
-    { name: "Walter", score: 5 },
-    { name: "Xena", score: 0 },
-];
-
 
 const chartOptions = {
   backgroundColor: "transparent",
@@ -54,32 +29,19 @@ const chartOptions = {
   },
 };
 
+const numberToLetter = { 0: "A", 1: "B", 2: "C", 3: "D" };
+const colorMapping = { A: "red", B: "blue", C: "green", D: "goldenRod" };
+const iconMapping = {
+  A: TriangleIcon,
+  B: SquareIcon,
+  C: PentagonIcon,
+  D: CircleIcon,
+};
 
-const Leaderboard = ({ players, correctAnswer, lb=true }) => {
+
+const Leaderboard = ({ players, lb=true }) => {
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
   const [answerStats, setAnswerStats] = React.useState([]);
-
-  // Mapping from numbers to letters
-  const numberToLetter = {
-    0: "A",
-    1: "B",
-    2: "C",
-    3: "D",
-  };
-
-  const colorMapping = {
-    A: "red",
-    B: "blue",
-    C: "green",
-    D: "goldenRod",
-  };
-
-  const iconMapping = {
-    A: TriangleIcon,
-    B: SquareIcon,
-    C: PentagonIcon,
-    D: CircleIcon
-  };
 
   useEffect(() => {
     // Initialize answerStats with all options set to 0
@@ -103,7 +65,7 @@ const Leaderboard = ({ players, correctAnswer, lb=true }) => {
     });
 
     setAnswerStats(initialStats);
-  }, []);
+  }, [players]);
 
   return (
     <div>

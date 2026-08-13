@@ -71,7 +71,7 @@ const reject=async(code)=>{
     const session_id = getCookieValue('session_id');
     if (!session_id) return false;
     try {
-          const response = await axios.delete(`/api/reject_invite?session_id=${session_id}&code=${code}`);
+          await axios.delete(`/api/reject_invite?session_id=${session_id}&code=${code}`);
           collabInvites()
       } catch (error){
           console.error("Error rejecting instance:", error);
@@ -129,7 +129,7 @@ useEffect(() => {
   }, 1000);
 
   return () => clearInterval(interval);
-}, [editingQuizId, editingQuizData, currentUser]); // ⬅️ include currentUser!
+}, [editingQuizId, editingQuizData, currentUser, currentQuizId]);
 
 
 const getCounterClass = (current, max) =>

@@ -3,7 +3,6 @@ import Header from "./Header";
 import axios from "axios";
 import {useNavigate, useParams} from "react-router-dom";
 import styles from "./Profile.module.css";
-import {} from "./Header.jsx";
 
 export default function Profile() {
       const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false);
@@ -102,18 +101,19 @@ export default function Profile() {
       useEffect(() => {
         // Fetch user data from the backend
         const fetchUserData = async () => {
+         let profileUsername = username;
 
          const session_id = getCookieValue("session_id");
          if (!session_id) {
            navigate('/login');
            return;
          }
-         if (!username) {
+         if (!profileUsername) {
            setOwnProfile(true);
            try {
              const user_response = await axios.get(`/api/get_user?session_id=${session_id}`);
              if (user_response.status === 200) {
-               username = user_response.data.username;
+               profileUsername = user_response.data.username;
              }
            } catch (error) {
              console.error("Error fetching username", error);
@@ -124,7 +124,7 @@ export default function Profile() {
          }
 
          try {
-            const response = await axios.get(`/api/get_statistics?username=${username}`);
+            const response = await axios.get(`/api/get_statistics?username=${profileUsername}`);
             const data = response.data;
             const response2 = await axios.get(`/api/get_user?session_id=${session_id}`);
             const data2 = response2.data;
@@ -150,9 +150,6 @@ export default function Profile() {
 
               setTwoFA(data3.twofa)
               setInvites(data3.invites)
-              if(data3.invites===0){setInviteText("noone")}
-              if(data3.invites===0){setInviteText("friends")}
-              if(data3.invites===0){setInviteText("everyone")}
               setUserSettings({
                   invites: data3.invites,
                   twofa: data3.twofa
@@ -249,9 +246,10 @@ export default function Profile() {
     const session_id = getCookieValue("session_id");
 
     try {
-      const checkResponse = await axios.get(
-        `/api/check_current_password?session_id=${session_id}&password=${editableInfo.currentPassword}`
-      );
+      const checkResponse = await axios.post('/api/check_current_password', {
+        session_id,
+        password: editableInfo.currentPassword,
+      });
 
       if (checkResponse.status !== 200) {
         setPasswordError("Current password is incorrect.");
@@ -416,7 +414,7 @@ export default function Profile() {
           ||password.includes("/")||password.includes("\\")
           ||password.includes("(")||password.includes(")")
           ||password.includes("$")||password.includes("%")
-          ||password.includes(".")||password.includes("\'"))) {
+          ||password.includes(".")||password.includes("'"))) {
           setPasswordError("Password must one of the special characters: !, {, }, (, ), -, @, /, \\, ., &, $, %")
           return false;
         }
