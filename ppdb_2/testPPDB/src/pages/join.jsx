@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {useNavigate, Link, useParams} from 'react-router-dom';
 import Header from './Header.jsx';
 import "./bg2.css"
@@ -12,9 +12,13 @@ import SquareClick from '../assets/square-clicked.svg?react';
 import CircleClick from '../assets/circle-clicked.svg?react';
 import PentagonClick from '../assets/pentagon-clicked.svg?react';
 
+const getCookieValue = (cookieName) => document.cookie
+  .split('; ')
+  .find((row) => row.startsWith(`${cookieName}=`))
+  ?.split('=')[1];
+
 export default function Join() {
     const { code } = useParams();
-    const [username, setUsername] = useState("User");
     const [id, setId] = useState(1);
     const [notStarted, setNotStarted] = useState(false);
     const [prequestion, setPrequestion] = useState(false);
@@ -23,7 +27,6 @@ export default function Join() {
     const [data, setData] = useState(false);
     const [podium, setPodium] = useState(false);
       const [players, setPlayers] = useState(["1","2","3","4","5","6","7","8"]);
-      const [length, setLength] = useState(1);
   const [timeLeft, setTimeLeft] = useState(0);
 
     const [selected, setSelected] = useState("");
@@ -32,14 +35,9 @@ export default function Join() {
     const [success, setSuccess] = useState("");
     const [noQuiz, setNoQuiz] = useState(false);
     const navigate = useNavigate();
-    const getCookieValue = (cookieName) => {
-    return document.cookie
-      .split("; ")
-      .find((row) => row.startsWith(`${cookieName}=`))
-      ?.split("=")[1];
-  };
     const setAnswer=(answer)=>{
         setSelectedID(answer)
+        setSelected(answer >= 0 ? `Selected answer ${String.fromCharCode(65 + answer)}` : "")
   }
   const selectAnswer =async(answer) => {
       const session_id = getCookieValue("session_id");
@@ -48,7 +46,7 @@ export default function Join() {
           const selected_answer = answer
           const instance_id = code
           const quizData = {session_id, selected_answer, instance_id}
-          const response = await axios.post("/api/select_answer", quizData, {
+          await axios.post("/api/select_answer", quizData, {
               headers: {
                   "Content-Type": "application/json",
               },
@@ -89,7 +87,7 @@ export default function Join() {
   }
 
       }
-  const statusFunc = async()=>{
+  const statusFunc = useCallback(async()=>{
         const session_id = getCookieValue("session_id");
         if (!session_id) return;
         try {
@@ -106,7 +104,6 @@ export default function Join() {
           setPrequestion(false)
           setData(false)
           setLb(false)
-            setLength(response.data.length)
             setPlayers(response.data.players)
         } else if (status==="prequestion") {
             setNoQuiz(false)
@@ -173,14 +170,14 @@ export default function Join() {
 
         console.error("Error fetching status:", error);
       }
-        }
-    const addPlayer=async()=>{
+    }, [code]);
+    const addPlayer=useCallback(async()=>{
         const session_id = getCookieValue("session_id");
       if (!session_id) return;
       try {
           const instance_id=code
           const quizData={session_id,instance_id}
-            const response = await axios.post("/api/add_player", quizData, {
+            await axios.post("/api/add_player", quizData, {
                 headers: {
                     "Content-Type": "application/json",
                 },
@@ -188,10 +185,10 @@ export default function Join() {
       } catch (error){
           console.error("Error adding player:", error);
       }
-        }
+        }, [code]);
     useEffect(() => {
         addPlayer()
-    }, []);
+    }, [addPlayer]);
      useEffect(() => {
         const interval = setInterval(() => {
             if (noQuiz){
@@ -204,7 +201,7 @@ export default function Join() {
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [noQuiz, podium]);
+    }, [noQuiz, podium, statusFunc]);
 
     useEffect(() => {
         const handleBeforeUnload = () => {
@@ -213,7 +210,7 @@ export default function Join() {
             const session_id = getCookieValue("session_id");
               if (!session_id) return;
               try {
-                  const response = await axios.delete(`/api/remove_player?session_id=${session_id}&instance_id=${code}`);
+                  await axios.delete(`/api/remove_player?session_id=${session_id}&instance_id=${code}`);
               } catch (error){
                   console.error("Error removing player:", error);
               }
@@ -232,7 +229,7 @@ export default function Join() {
           window.removeEventListener('beforeunload', handleBeforeUnload);
           window.removeEventListener('popstate', handleBeforeUnload);
         };
-      }, []);
+      }, [code]);
     return (
         <div className="bg2-container">
         <Header show={noQuiz}/>

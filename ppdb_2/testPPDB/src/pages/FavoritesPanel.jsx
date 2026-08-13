@@ -4,9 +4,7 @@ import { useNavigate } from "react-router-dom";
 import random from "random";
 import "./FavoritesPanel.css";
 
-// Props include sessionId for consistency with FriendSidebar
-
-const FavoritesPanel = ({ sessionId }) => {
+const FavoritesPanel = () => {
     const navigate = useNavigate();
     const [allQuizzes, setAllQuizzes] = useState([]); // Keep all initial quizzes
     const [favoritedQuizzes, setFavoritedQuizzes] = useState([]); // Track currently favorited quiz IDs
@@ -160,6 +158,7 @@ const FavoritesPanel = ({ sessionId }) => {
                 { selectedQuiz ? (
                     // View selected quiz details
                     <div className="quiz-details">
+                        <button type="button" onClick={() => setSelectedQuiz(null)}>Back to favorites</button>
                         <h3>{selectedQuiz.name}</h3>
                         <p className="quiz-creator">Created by {selectedQuiz.creator || "Unknown"}</p>
 
@@ -181,7 +180,13 @@ const FavoritesPanel = ({ sessionId }) => {
                                 allQuizzes.map((quiz) => (
                                     <div className="quiz-item" key={quiz.id}>
                                         <div className="quiz-content">
-                                            <span className="quiz-name">{quiz.name}</span>
+                                            <button
+                                                type="button"
+                                                className="quiz-name"
+                                                onClick={() => setSelectedQuiz(quiz)}
+                                            >
+                                                {quiz.name}
+                                            </button>
                                             <div className="quiz-buttons">
                                                 <button
                                                     className={`favorite-btn ${favoritedQuizzes.includes(quiz.id) ? 'favorited' : ''}`}
